@@ -14,3 +14,9 @@ Decisions: schedule quality first; four grades (Again/Hard/Good/Easy); due-queue
 **Found / changed:** Created `AGENTS.md` (`## Agent skills`), `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`. `docs/agents/workspace.yaml` already existed from the deck plugin (`backendId: github`, `source: user`) and gained `layout: single`. Nine labels created on GitHub (`needs-triage` fbca04, `needs-info` d4c5f9, `ready-for-agent` 0e8a16, `ready-for-human` 1d76db, `wayfinder:map` 5319e7, `wayfinder:research` 006b75, `wayfinder:prototype` c2e0c6, `wayfinder:grilling` b60205, `wayfinder:task` fef2c0). Verified via `deck_context` (`initialized: true`, `preflight.ok: true`) and `gh label list` (all 9 present).
 **Artefacts:** `AGENTS.md`, `docs/agents/{issue-tracker,triage-labels,domain}.md`, `docs/agents/workspace.yaml`.
 **Status:** ⚠️ provisional — files not yet committed.
+
+### 2026-11-29 15:07 — Committed the matt-pocock setup
+**What happened:** Committed the four config files created at 14:41, unchanged.
+**Found / changed:** Nothing edited; they are now tracked. `docs/agents/workspace.yaml` ships with its `layout: single` line.
+**Artefacts:** `AGENTS.md`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`, `docs/agents/workspace.yaml`.
+**Status:** ✅ confirmed
