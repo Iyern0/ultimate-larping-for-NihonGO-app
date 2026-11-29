@@ -90,3 +90,13 @@ Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only
 - Still unverified: the `file_picker` call, `path_provider` locations and every pixel — no device and no AVD exists here.
 **Artefacts:** `test/{apkg_import_test,anki_database_test,anki_template_test}.dart`, `lib/data/database.dart`, spec Amendments §3, `pubspec.yaml` (dev: `sqflite_common_ffi`, `sqlite3`).
 **Status:** ⚠️ provisional — logic proven on desktop SQLite, phone-only pieces untested.
+
+### 2026-11-29 18:35 — 0.6.0 released; the real defect was version discipline
+**What happened:** The owner reported the release page still showed the old build. He was right: `pubspec.yaml` had stayed at `0.5.0+5`, so every APK built after the Anki work carried versionName `0.5.0` / versionCode `5` — the same version as the October APK, and no release had been published since.
+**Found / changed:**
+- Root cause: three separate gaps, not one. (a) no version bump, so the artifact was indistinguishable from the shipped one — `aapt dump badging` on the old build would have shown `0.5.0`; (b) no release step encoded anywhere, so v0.5.0 was a one-off and later batches stopped at `build/`; (c) verification stopped at "build exit 0" and never looked at the releases page.
+- Fixed: `version: 0.6.0+6`; `CHANGELOG.md` created with 0.6.0 and 0.5.0; `docs/release.md` checklist (bump → analyze/test → build → hash → tag → `gh release create` → verify asset state); tag `v0.6.0` at `cff1d16`; release published with `koe-0.6.0.apk`, 51,880,033 B, sha256 `40c068bd8ccab60f6cf6e88f2c6bcd9ae8acce5c3739d1e00e4fedb73a441da5`.
+- Verified after publishing, not before: `aapt` shows `versionName='0.6.0' versionCode='6'`; `/releases/latest` is `v0.6.0`; downloaded asset hash equals the local hash; asset state `uploaded`.
+- v0.5.0 left intact; both releases now list two distinct APKs.
+**Artefacts:** `pubspec.yaml`, `CHANGELOG.md`, `docs/release.md`, `.gitignore`, GitHub release v0.6.0.
+**Status:** ✅ confirmed
