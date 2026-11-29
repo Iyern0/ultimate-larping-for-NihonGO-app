@@ -111,3 +111,14 @@ Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only
 - Verified: `flutter analyze` → `No issues found!`; `flutter test` → 28/28 passed (unit, FFI SQLite, and headless widget tests at `390×844` and `360×640` @ `1.3×` text scale); `Scaffold(` appears only in `lib/main.dart` and `lib/ui/page.dart`. Still needs a real Android device for `file_picker`, audio playback, and visual inspection.
 **Artefacts:** `lib/data/anki/{template,apkg,importer}.dart`, `lib/data/database.dart`, `lib/{main,theme,widgets}.dart`, `lib/ui/{page,card_face,furigana}.dart`, `lib/screens/{anki_study,decks,retell_screen,speaking_drill,review,progress,vocab_drill,kana_gate,grammar_drill,naturalness_drill}.dart`, `test/{anki_template_test,apkg_import_test,anki_database_test,ui_screens_test}.dart`, deleted `lib/screens/speak.dart`, GitHub Issue #1 (closed).
 **Status:** ⚠️ provisional — analyzer + 28 automated tests green; visual/device check pending APK build & phone install.
+
+
+### 2026-11-29 19:20 — 0.7.0 released
+**What happened:** Bumped Koe to `0.7.0+7`, verified analyzer/tests and release APK build, tagged `v0.7.0`, and published the APK on GitHub Releases (and updated the user-level `impeccable` skill to `v4.12.0` — recorded in `~/.dsh/CHANGELOG.md`).
+**Found / changed:**
+- `flutter analyze` → `No issues found!`; `flutter test` → `28/28` passed; `flutter build apk --release` → `build/app/outputs/flutter-apk/app-release.apk` (`49.9MB` printed, `52,355,825` B exact).
+- `aapt` dump badging on `koe-0.7.0.apk`: `versionCode='7' versionName='0.7.0'`, sha256 `a81f5789b6bcc9ff1037184cee507d9731169703bce5eb7337e44361de4ebcd9`.
+- Commit `d1ab8b7`, tag `v0.7.0`, release `https://github.com/Iyern0/ultimate-larping-for-NihonGO-app/releases/tag/v0.7.0`, asset `koe-0.7.0.apk` (`52,355,825` B, sha256 matches local file, state `uploaded`).
+- Still pending phone verification: installing `koe-0.7.0.apk` over `0.6.0`, opening an Anki deck, re-importing `.apkg` for modern zstd audio/images, and checking rendering by eye.
+**Artefacts:** `pubspec.yaml`, `CHANGELOG.md`, `WORKLOG.md`, `koe-0.7.0.apk` (gitignored), GitHub release `v0.7.0`.
+**Status:** ✅ confirmed — release live and asset verified; on-device visual check pending user install.
