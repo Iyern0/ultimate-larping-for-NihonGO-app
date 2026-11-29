@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/database.dart';
+import '../data/ruby.dart';
 import '../data/vocabulary.dart';
 import '../theme.dart';
+import '../ui/furigana.dart';
 
 /// Word drill.
 ///
@@ -210,8 +212,8 @@ class _VocabDrillScreenState extends State<VocabDrillScreen> {
                 ),
                 child: Column(
                   children: [
-                    Text(
-                      card.example,
+                    FuriganaText(
+                      exampleRuby[card.id] ?? card.example,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.titleMedium,
                     ),

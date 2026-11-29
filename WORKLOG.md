@@ -34,3 +34,11 @@ Decisions: keep the 4 tabs and clarify labels; front is a guess and the explanat
 Anki format facts that shape batch 2: modern exports are zstd-compressed `collection.anki21b` (default since 2.1.50) and ship a **dummy** `collection.anki2` that must not be parsed first; `archive` 4.7.1 already has a zstd decoder and streams entries; the hard part is the three protobuf blobs (`notetypes.config`, `fields.config`, `templates.config`); no Flutter HTML widget applies a notetype's `<style>` block, so fidelity means a WebView.
 **Artefacts:** `docs/superpowers/specs/2026-11-29-ui-overhaul-design.md` (new), `docs/research/anki-apkg-format.md` (new).
 **Status:** ⚠️ provisional — UI spec approved, not planned or implemented; Anki import is batch 2 and unwritten.
+
+### 2026-11-29 15:37 — Furigana on vocab examples (first slice of the UI spec)
+**What happened:** Owner asked for furigana over every kanji, then answered "after Show answer only". Implemented that slice before starting Anki import.
+**Found / changed:** Flutter has no native ruby, so `lib/ui/furigana.dart` renders each `{base|reading}` annotation as a `WidgetSpan` holding a two-line column (reading at 44 % of the base size, 70 % opacity). Notation wraps only the kanji run — `{食|た}べた` — so okurigana stays at full size. Readings live in one table, `lib/data/ruby.dart`, keyed by card id; a card with no entry renders plain, because a wrong reading is worse than none.
+Coverage: **46 of 46** examples that contain kanji are annotated (60 cards total, 14 examples have no kanji). Verified by script, not by eye: stripped annotations equal the original `example` string for all 46, zero mismatches. One gap was caught this way — `v-chotto` and `v-matsu` share the example `ちょっと待って。`, and only one had an entry.
+Wired into the reveal block at `lib/screens/vocab_drill.dart` (replaces the plain `Text(card.example)`).
+**Artefacts:** `lib/ui/furigana.dart` (new), `lib/data/ruby.dart` (new), `lib/screens/vocab_drill.dart` (import + one widget swap).
+**Status:** ⚠️ provisional — `flutter analyze` clean; **visual result unverified**, no device or AVD in this environment, so ruby baseline alignment is unproven until seen on the phone.
