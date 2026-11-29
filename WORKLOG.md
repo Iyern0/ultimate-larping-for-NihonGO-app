@@ -52,3 +52,12 @@ Re-import policy (decided, not asked): a deck whose name matches an existing one
 Verification path for a machine with no device: `tool/inspect_apkg.dart` CLI over `sqlite3` FFI parses a real `.apkg`, plus one fixture `.apkg` with exact expected front/back strings.
 **Artefacts:** `docs/superpowers/specs/2026-11-29-anki-import-design.md` (new).
 **Status:** ✅ confirmed — spec written and committed; no code written yet.
+
+### 2026-11-29 17:45 — UI shell, tokens and card face (spec batch 1, first half)
+**What happened:** Built the two files every later screen depends on, then converted the tab screens onto them and rebuilt the word card.
+**Found / changed:** `lib/ui/tokens.dart` (spacing 4-32, radii 20/14/999, five type roles, `koeSurface`) and `lib/ui/page.dart` — `KoePage` owns the chrome: eyebrow, purpose sentence, optional `(done, total)` bar, one primary action (or a `footer` slot for the binary pair), one exit (`End` + Android back through one path, warning when cards remain), safe area and keyboard insets once. `pushKoeScreen` replaces hand-built routes.
+`lib/ui/card_face.dart` — fixed slots (reading → meaning → example → translation → chips), ruby through the existing `FuriganaText`, plus `BinaryAnswerRow` as the one widget the FSRS batch will swap.
+Converted: `lib/screens/today.dart` (Speaking/Review blocks now call `onOpenTab` instead of pushing duplicate screens), `lib/screens/review.dart` (FAB replaced by the single primary `Log a correction`), `lib/screens/progress.dart` (read-only, no primary), `lib/screens/vocab_drill.dart` (318 → 219 lines, its `Scaffold`+`AppBar` gone).
+`lib/main.dart` passes `onOpenTab` and drops the outer `SafeArea`; `Scaffold` now appears exactly twice in the app — `lib/main.dart` and `lib/ui/page.dart`.
+**Artefacts:** `lib/ui/tokens.dart`, `lib/ui/page.dart`, `lib/ui/card_face.dart`, `lib/main.dart`, `lib/screens/{today,review,progress,vocab_drill}.dart`, `docs/superpowers/plans/2026-11-29-ui-shell-and-anki-import.md`. Commit `0d9607f` plus a follow-up for the card face.
+**Status:** ⚠️ provisional — `flutter analyze` clean, **nothing visually verified** (no device, no AVD); five drill screens still carry their own chrome.

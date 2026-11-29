@@ -4,7 +4,9 @@ import '../data/database.dart';
 import '../data/ruby.dart';
 import '../data/vocabulary.dart';
 import '../theme.dart';
-import '../ui/furigana.dart';
+import '../ui/card_face.dart';
+import '../ui/page.dart';
+import '../ui/tokens.dart';
 
 /// Word drill.
 ///
@@ -93,226 +95,115 @@ class _VocabDrillScreenState extends State<VocabDrillScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(icon: const Icon(Icons.close), onPressed: _close),
-        title: Text(
-          'WORDS',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: _buildBody(theme, scheme),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBody(ThemeData theme, ColorScheme scheme) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-    }
-    if (_error != null) {
-      return Center(
-        child: Text(
-          _error!,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall,
+      return const KoePage(
+        eyebrow: 'WORDS',
+        purpose: 'Dealing your cards.',
+        child: Padding(
+          padding: EdgeInsets.only(top: KoeSpace.s32),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
         ),
       );
     }
-    if (_finished) return _buildFinished(theme, scheme);
 
-    final card = _cards[_index];
-
-    return Column(
-      children: [
-        Row(
+    if (_error != null) {
+      return KoePage(
+        eyebrow: 'WORDS',
+        purpose: 'Your words could not be read.',
+        onEnd: _close,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${_index + 1} / ${_cards.length}',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
+              'Something went wrong while loading this set.',
+              style: KoeType.body.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-            const Spacer(),
-            Text(
-              '$_seenTotal / $_scriptTotal seen',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: KoeColor.matcha,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
+            const SizedBox(height: KoeSpace.s12),
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  _loading = true;
+                  _error = null;
+                });
+                _load();
+              },
+              child: const Text('Retry'),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: (_index + 1) / _cards.length,
-            minHeight: 4,
-            backgroundColor: scheme.surfaceContainerHighest,
-            valueColor: const AlwaysStoppedAnimation(KoeColor.vermilion),
-          ),
-        ),
-        const Spacer(),
-        Text(
-          card.display,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 64,
-            height: 1.25,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        const SizedBox(height: 10),
-        AnimatedOpacity(
-          opacity: _revealed ? 1 : 0,
-          duration: const Duration(milliseconds: 140),
-          child: Column(
-            children: [
-              Text(
-                '${card.kana}  ·  ${card.romaji}',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: KoeColor.vermilion,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                card.gloss,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 18),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  children: [
-                    FuriganaText(
-                      exampleRuby[card.id] ?? card.example,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      card.exampleGloss,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Spacer(),
-        if (!_revealed) ...[
-          Text(
-            'Say it out loud, then say what it means.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => setState(() => _revealed = true),
-            child: const Text('Show me'),
-          ),
-        ] else ...[
-          Text(
-            'Did you get it before the answer appeared?',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _answer(false),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    side: BorderSide(color: scheme.outline),
-                    foregroundColor: scheme.onSurface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text('Not yet'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => _answer(true),
-                  child: const Text('I knew it'),
-                ),
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 8),
-      ],
+      );
+    }
+
+    if (_finished) return _finishedPage();
+
+    final card = _cards[_index];
+    final left = _cards.length - _index;
+
+    return KoePage(
+      eyebrow: 'WORDS',
+      purpose: _revealed
+          ? 'Did you know it before the answer appeared?'
+          : 'Say it out loud, then say what it means.',
+      progress: (_index + 1, _cards.length),
+      scroll: false,
+      onEnd: _close,
+      exitWarning: '$left ${left == 1 ? 'card' : 'cards'} left in this session.',
+      primary: _revealed ? null : 'Show answer',
+      onPrimary: () => setState(() => _revealed = true),
+      footer: _revealed
+          ? BinaryAnswerRow(
+              onMissed: () => _answer(false),
+              onKnown: () => _answer(true),
+            )
+          : null,
+      child: CardFace(
+        prompt: card.display,
+        revealed: _revealed,
+        reading: '${card.kana}  ·  ${card.romaji}',
+        meaning: card.gloss,
+        example: exampleRuby[card.id] ?? card.example,
+        translation: card.exampleGloss,
+        chips: ['word', '$_seenTotal / $_scriptTotal seen'],
+      ),
     );
   }
 
-  Widget _buildFinished(ThemeData theme, ColorScheme scheme) {
+  Widget _finishedPage() {
+    final scheme = Theme.of(context).colorScheme;
     final total = _cards.length;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(
-          total == 0 ? Icons.check_circle_outline : Icons.done_all,
-          size: 44,
-          color: KoeColor.matcha,
+    return KoePage(
+      eyebrow: 'WORDS',
+      purpose: total == 0 ? 'Nothing due right now.' : 'Session finished.',
+      primary: 'Back to Today',
+      onPrimary: _close,
+      scroll: false,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              total == 0 ? Icons.check_circle_outline : Icons.done_all,
+              size: 44,
+              color: KoeColor.matcha,
+            ),
+            const SizedBox(height: KoeSpace.s16),
+            Text(
+              total == 0 ? 'Nothing due' : '$_known of $total',
+              style: KoeType.display.copyWith(fontSize: 40),
+            ),
+            const SizedBox(height: KoeSpace.s8),
+            Text(
+              total == 0
+                  ? 'Every word in this set is resting until its next review.'
+                  : 'Words you marked "not yet" come back tomorrow, not in a month.',
+              textAlign: TextAlign.center,
+              style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        Text(
-          total == 0 ? 'Nothing due' : '$_known of $total',
-          style: theme.textTheme.displaySmall,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          total == 0
-              ? 'Every word in this set is resting until its next review.'
-              : 'Words you marked "not yet" come back tomorrow, not in a month.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 28),
-        FilledButton(onPressed: _close, child: const Text('Done')),
-      ],
+      ),
     );
   }
 }

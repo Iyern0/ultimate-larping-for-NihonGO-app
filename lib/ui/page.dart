@@ -19,6 +19,7 @@ class KoePage extends StatelessWidget {
     this.progress,
     this.primary,
     this.onPrimary,
+    this.footer,
     this.onEnd,
     this.exitWarning,
     this.scroll = true,
@@ -37,6 +38,10 @@ class KoePage extends StatelessWidget {
   /// Label of the single filled button. Null for read-only screens.
   final String? primary;
   final VoidCallback? onPrimary;
+
+  /// Replaces the primary button slot. Card screens use it for the binary
+  /// `Didn't get it` / `Got it` pair, which the FSRS batch swaps for four grades.
+  final Widget? footer;
 
   /// The only way out. Null means this page is a tab root and has no exit.
   final VoidCallback? onEnd;
@@ -186,7 +191,17 @@ class KoePage extends StatelessWidget {
                         child: body,
                       ),
               ),
-              if (primary != null)
+              if (footer != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    KoeSpace.s24,
+                    KoeSpace.s8,
+                    KoeSpace.s24,
+                    KoeSpace.s16 + MediaQuery.viewInsetsOf(context).bottom,
+                  ),
+                  child: footer,
+                )
+              else if (primary != null)
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     KoeSpace.s24,
