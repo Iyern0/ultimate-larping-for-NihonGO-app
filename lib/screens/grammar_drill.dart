@@ -24,6 +24,8 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
   final _patterns = <GrammarPattern>[];
   int _index = 0;
   int _spoken = 0;
+  int _answered = 0;
+  bool _submitting = false;
   bool _loading = true;
   bool _finished = false;
   String? _error;
@@ -64,23 +66,35 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
   }
 
   Future<void> _answer(bool saidThree) async {
-    await AppDatabase.instance
-        .recordDrill(_table, _patterns[_index].id, correct: saidThree);
-    final progress = await AppDatabase.instance.drillProgress(_table);
-    if (!mounted) return;
-    setState(() {
-      if (saidThree) _spoken++;
-      _seenTotal = progress.seen;
-      if (_index + 1 >= _patterns.length) {
-        _finished = true;
-      } else {
-        _index++;
-      }
-    });
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await AppDatabase.instance
+          .recordDrill(_table, _patterns[_index].id, correct: saidThree);
+      final progress = await AppDatabase.instance.drillProgress(_table);
+      if (!mounted) return;
+      setState(() {
+        _answered++;
+        if (saidThree) _spoken++;
+        _seenTotal = progress.seen;
+        _submitting = false;
+        if (_index + 1 >= _patterns.length) {
+          _finished = true;
+        } else {
+          _index++;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save review: $e')),
+      );
+    }
   }
 
   Future<void> _close() async {
-    if (widget.sessionId != null && _patterns.isNotEmpty) {
+    if (widget.sessionId != null && _answered > 0) {
       await AppDatabase.instance
           .completeSession(widget.sessionId!, spokenMinutes: 0);
     }
@@ -105,17 +119,34 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
         eyebrow: 'GRAMMAR',
         purpose: 'Your patterns could not be read.',
         onEnd: _close,
-        child: Text(
-          'Something went wrong while loading this set.',
-          style: KoeType.body.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Something went wrong while loading this set.',
+              style: KoeType.body.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: KoeSpace.s12),
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  _loading = true;
+                  _error = null;
+                });
+                _load();
+              },
+              child: const Text('Retry'),
+            ),
+          ],
         ),
       );
     }
 
     if (_finished) return _finishedPage();
 
+    final scheme = Theme.of(context).colorScheme;
     final pattern = _patterns[_index];
     final left = _patterns.length - _index;
 
@@ -126,6 +157,7 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
       onEnd: _close,
       exitWarning: '$left ${left == 1 ? 'pattern' : 'patterns'} left in this session.',
       footer: BinaryAnswerRow(
+        enabled: !_submitting,
         onMissed: () => _answer(false),
         onKnown: () => _answer(true),
       ),
@@ -143,9 +175,8 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
               vertical: KoeSpace.s12,
             ),
             decoration: koeSurface(
-              Theme.of(context).colorScheme.surfaceContainerHighest
-                  .withValues(alpha: 0.4),
-              Theme.of(context).colorScheme.outline,
+              scheme.surfaceContainerLow,
+              scheme.outline,
               radius: KoeRadius.field,
             ),
             child: Column(
@@ -157,7 +188,7 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
                   textAlign: TextAlign.center,
                   style: KoeType.body.copyWith(
                     fontSize: 13,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -166,7 +197,7 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
           const SizedBox(height: KoeSpace.s24),
           Text(
             'NOW SAY THREE OF YOUR OWN',
-            style: KoeType.label(Theme.of(context).colorScheme.onSurfaceVariant),
+            style: KoeType.label(scheme.onSurfaceVariant),
           ),
           const SizedBox(height: KoeSpace.s12),
           for (var i = 0; i < pattern.prompts.length; i++)
@@ -186,10 +217,10 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
                     child: Center(
                       child: Text(
                         '${i + 1}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: Colors.black,
+                          color: scheme.onPrimary,
                         ),
                       ),
                     ),
@@ -207,9 +238,7 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
           const SizedBox(height: KoeSpace.s8),
           Text(
             '$_seenTotal / $_allTotal patterns seen',
-            style: KoeType.number.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            style: KoeType.number.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -217,8 +246,7 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
   }
 
   Widget _finishedPage() {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final total = _patterns.length;
     return KoePage(
       eyebrow: 'GRAMMAR',
@@ -230,11 +258,16 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(total == 0 ? Icons.check_circle_outline : Icons.done_all,
-                size: 44, color: KoeColor.matcha),
+            Icon(
+              total == 0 ? Icons.check_circle_outline : Icons.done_all,
+              size: 44,
+              color: KoeColor.matcha,
+            ),
             const SizedBox(height: KoeSpace.s16),
-            Text(total == 0 ? 'Nothing due' : '$_spoken of $total',
-                style: KoeType.display.copyWith(fontSize: 40)),
+            Text(
+              total == 0 ? 'Nothing due' : '$_spoken of $total',
+              style: KoeType.display.copyWith(fontSize: 40),
+            ),
             const SizedBox(height: KoeSpace.s8),
             Text(
               total == 0

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'models.dart';
 import 'theme.dart';
+import 'ui/tokens.dart';
 
 /// Accent colour per block kind — meaningful, not decorative.
 Color accentFor(BlockKind kind, ColorScheme scheme) => switch (kind) {
@@ -21,18 +22,13 @@ class SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: KoeSpace.s8),
       child: Row(
         children: [
           Expanded(
             child: Text(
               text.toUpperCase(),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.1,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: KoeType.label(scheme.onSurfaceVariant),
             ),
           ),
           ?trailing,
@@ -61,11 +57,20 @@ class BlockCard extends StatelessWidget {
     final accent = accentFor(block.kind, scheme);
 
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KoeRadius.field),
+        side: BorderSide(color: scheme.outline),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(KoeRadius.field),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(
+            KoeSpace.s16,
+            KoeSpace.s12,
+            KoeSpace.s12,
+            KoeSpace.s12,
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -73,12 +78,11 @@ class BlockCard extends StatelessWidget {
                 width: 26,
                 child: Text(
                   position.toString().padLeft(2, '0'),
-                  style: TextStyle(
+                  style: KoeType.number.copyWith(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    height: 2.2,
+                    height: 2.0,
                     color: scheme.onSurfaceVariant,
-                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -98,38 +102,48 @@ class BlockCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          block.kind.label,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.6,
-                            color: accent,
-                          ),
+                          block.kind.label.toUpperCase(),
+                          style: KoeType.label(accent),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: KoeSpace.s4),
                     Text(block.title, style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: KoeSpace.s4),
                     Text(
                       block.instruction,
-                      style: theme.textTheme.bodySmall?.copyWith(
+                      style: KoeType.body.copyWith(
+                        fontSize: 13,
                         color: scheme.onSurfaceVariant,
-                        height: 1.4,
+                        height: 1.45,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Text(
-                '${block.minutes}m',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+              const SizedBox(width: KoeSpace.s8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const SizedBox(height: 2),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${block.minutes}m',
+                        style: KoeType.number.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -165,12 +179,7 @@ class StatTile extends StatelessWidget {
           children: [
             Text(
               label.toUpperCase(),
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.9,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: KoeType.label(theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 6),
             Text(
@@ -217,21 +226,22 @@ class EmptyNote extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: scheme.outline),
+      decoration: koeSurface(
+        scheme.surfaceContainerLow,
+        scheme.outline,
+        radius: KoeRadius.field,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 22, color: scheme.onSurfaceVariant),
-          const SizedBox(height: 12),
+          const SizedBox(height: KoeSpace.s12),
           Text(title, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 6),
+          const SizedBox(height: KoeSpace.s4),
           Text(
             body,
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: KoeType.body.copyWith(
+              fontSize: 13,
               color: scheme.onSurfaceVariant,
               height: 1.45,
             ),

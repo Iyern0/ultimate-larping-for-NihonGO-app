@@ -1,7 +1,16 @@
 # Changelog
 
-Newest first. One section per published release; the version here must match
-`pubspec.yaml` and the Git tag.
+Newer-first changelog: one section per published release; the version here must match `pubspec.yaml` and the Git tag.
+
+## 0.7.0 — 2026-11-29
+
+Fixes broken formatting and layout inside Anki decks, resolves P0/P1/P2 bugs across the app, and polishes the UI shell.
+
+- **Anki deck formatting & layout fixed.** Both Anki fields and card templates are sanitized into Koe text (`cleanAnkiHtml`), converting `<hr>` to section dividers and `<ruby>/<rb>/<rp>/<rt>` to `{base|reading}`, stripping `<style>`/`<script>`/comments, preserving `[sound:]` and `[img:]` markers inside bracket filters, and supporting `{{kanji:}}`, `{{kana:}}`, chained filters, `{{cloze:}}`, `{{type:}}`, and `{{Tags}}`/`{{Deck}}`.
+- **Modern `.apkg` media & templates.** Extracts zstd-compressed `MediaEntries` protobuf indexes and media blobs, orders schema 18 `fields` by `ord`, reads `templates.config` / `notetypes.config` protobuf tags, imports all cloze ordinals, and removes stale media folders when replacing or deleting decks.
+- **Redesigned deck study & library.** `AnkiStudyScreen` now uses scroll-safe framed front/answer cards with `<hr>` prompt headers, typographic hierarchy, lazy audio playback, `End` confirmation, and batch finish summaries. `DecksScreen` gains study progress bars, `PopupMenuButton` actions, and styled error banners.
+- **Database v5 migration.** Automatically sanitizes HTML already stored in existing `anki_cards` rows on upgrade, fixes `>999`-card delete/replace crashes (`SQLiteException: too many SQL variables`), and fixes due-before-unseen ordering across all drills.
+- **Shell & screen bug fixes.** Added `SafeArea(bottom: true)` and a `secondary` action slot to `KoePage` (fixing swallowed primary buttons on `RetellScreen` and `SpeakingDrillScreen`), fixed the `SpeakingDrillScreen` tab-root pop crash, aligned `FuriganaText` to `PlaceholderAlignment.bottom`, and unified Material 3 surface/dialog/sheet/button themes.
 
 ## 0.6.0 — 2026-11-29
 

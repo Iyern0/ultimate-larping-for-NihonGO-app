@@ -29,7 +29,9 @@ enum _Phase { ready, recording, analysing, result, unavailable }
 
 class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
   final _recorder = AudioRecorder();
-  final _player = AudioPlayer();
+  AudioPlayer? _player;
+
+  AudioPlayer _ensurePlayer() => _player ??= AudioPlayer();
 
   _Phase _phase = _Phase.ready;
   int _index = 0;
@@ -40,8 +42,12 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
   int _attempts = 0;
   int _spokenSeconds = 0;
   Timer? _timer;
+  StreamSubscription<Uint8List>? _pendingSub;
+  List<int>? _pendingChunks;
 
   SpeakingPrompt get _prompt => speakingPrompts[_index];
+
+  bool get _isTabRoot => widget.sessionId == null;
 
   @override
   void initState() {
@@ -52,20 +58,36 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _pendingSub?.cancel();
     _recorder.dispose();
-    _player.dispose();
+    _player?.dispose();
     super.dispose();
   }
 
   Future<void> _checkMic() async {
-    final available = await _recorder.hasPermission();
-    if (!mounted) return;
-    if (!available) {
+    try {
+      final available = await _recorder.hasPermission();
+      if (!mounted) return;
+      if (available) {
+        if (_phase == _Phase.unavailable) {
+          setState(() {
+            _phase = _Phase.ready;
+            _unavailableReason = null;
+          });
+        }
+      } else {
+        setState(() {
+          _phase = _Phase.unavailable;
+          _unavailableReason =
+              'No microphone permission. Allow mic access to record and measure timing.';
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
       setState(() {
         _phase = _Phase.unavailable;
         _unavailableReason =
-            'No microphone. This block needs one — it is the only part of '
-            'the app that listens.';
+            'Microphone is unavailable on this device or environment.';
       });
     }
   }
@@ -112,9 +134,6 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
     }
   }
 
-  StreamSubscription<Uint8List>? _pendingSub;
-  List<int>? _pendingChunks;
-
   Future<void> _stop([
     StreamSubscription<Uint8List>? sub,
     List<int>? chunks,
@@ -122,9 +141,14 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
     _timer?.cancel();
     final subscription = sub ?? _pendingSub;
     final buffer = chunks ?? _pendingChunks;
+    _pendingSub = null;
+    _pendingChunks = null;
     if (subscription == null || buffer == null) return;
-    await _recorder.stop();
-    await subscription.cancel();
+    try {
+      await _recorder.stop();
+    } finally {
+      await subscription.cancel();
+    }
     if (!mounted) return;
     setState(() => _phase = _Phase.analysing);
     final bytes = Uint8List.fromList(buffer);
@@ -142,11 +166,13 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
     final pcm = _pcm;
     if (pcm == null) return;
     final wav = _wrapWav(pcm, 16000);
-    await _player.stop();
-    await _player.play(BytesSource(wav));
+    final player = _ensurePlayer();
+    await player.stop();
+    await player.play(BytesSource(wav));
   }
 
   Future<void> _next() async {
+    await _player?.stop();
     if (_index + 1 >= speakingPrompts.length) {
       await _finish();
       return;
@@ -160,7 +186,24 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
   }
 
   Future<void> _finish() async {
-    if (widget.sessionId != null) {
+    await _player?.stop();
+    if (_isTabRoot) {
+      setState(() {
+        _index = 0;
+        _phase = _Phase.ready;
+        _result = null;
+        _pcm = null;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Set complete — starting from prompt 1.')),
+          );
+      }
+      return;
+    }
+    if (widget.sessionId != null && _attempts > 0) {
       await AppDatabase.instance
           .completeSession(widget.sessionId!, spokenMinutes: _attempts);
     }
@@ -176,26 +219,37 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
         eyebrow: 'SPEAKING',
         purpose: 'This block needs a microphone.',
         scroll: false,
-        onEnd: _finish,
-        primary: 'Skip today',
-        onPrimary: _finish,
+        onEnd: _isTabRoot ? null : _finish,
+        primary: _isTabRoot ? 'Check mic again' : 'Skip today',
+        onPrimary: _isTabRoot ? _checkMic : _finish,
         child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.mic_off, size: 44, color: scheme.onSurfaceVariant),
-              const SizedBox(height: KoeSpace.s16),
-              Text('No mic here', style: KoeType.display.copyWith(fontSize: 34)),
-              const SizedBox(height: KoeSpace.s8),
-              Text(
-                _unavailableReason ?? 'The microphone is unavailable.',
-                textAlign: TextAlign.center,
-                style: KoeType.body.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 13,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(KoeSpace.s24),
+            decoration: koeSurface(
+              scheme.surfaceContainerLow,
+              scheme.outline,
+              radius: KoeRadius.card,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.mic_off_outlined,
+                    size: 40, color: scheme.onSurfaceVariant),
+                const SizedBox(height: KoeSpace.s16),
+                Text('No mic here',
+                    style: KoeType.display.copyWith(fontSize: 30)),
+                const SizedBox(height: KoeSpace.s8),
+                Text(
+                  _unavailableReason ?? 'The microphone is unavailable.',
+                  textAlign: TextAlign.center,
+                  style: KoeType.body.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -213,89 +267,135 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
               : 'Read the target, then record it out loud.'),
       progress: (_index + 1, speakingPrompts.length),
       scroll: false,
-      onEnd: _finish,
+      onEnd: _isTabRoot ? null : _finish,
       exitWarning: recording
           ? 'One recording in progress. Leaving throws it away.'
           : null,
       primary: recording
           ? 'Stop'
-          : (_phase == _Phase.result ? (last ? 'Finish' : 'Next prompt') : 'Record'),
+          : (_phase == _Phase.result
+              ? (last ? (_isTabRoot ? 'Start over' : 'Finish') : 'Next prompt')
+              : 'Record'),
       onPrimary: recording
           ? () => _stop()
           : (_phase == _Phase.result ? _next : _start),
-      footer: _phase == _Phase.result
-          ? Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _replay,
-                icon: const Icon(Icons.play_arrow, size: 18),
-                label: Text(
-                  'Hear it',
-                  style: KoeType.body.copyWith(fontSize: 13),
-                ),
-              ),
+      secondary: _phase == _Phase.result
+          ? OutlinedButton.icon(
+              onPressed: _replay,
+              icon: const Icon(Icons.play_arrow_rounded, size: 18),
+              label: const Text('Hear it'),
             )
           : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                recording ? 'REC $_spokenSeconds s' : 'attempts $_attempts',
-                style: KoeType.number.copyWith(
-                  color: recording ? KoeColor.vermilion : scheme.onSurfaceVariant,
-                ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: recording
+                                  ? KoeColor.vermilion
+                                  : scheme.outline,
+                            ),
+                          ),
+                          const SizedBox(width: KoeSpace.s8),
+                          Text(
+                            recording
+                                ? 'REC $_spokenSeconds s'
+                                : 'attempts $_attempts',
+                            style: KoeType.number.copyWith(
+                              color: recording
+                                  ? KoeColor.vermilion
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: KoeSpace.s16),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(KoeSpace.s16),
+                        decoration: koeSurface(
+                          scheme.surfaceContainerLow,
+                          scheme.outline,
+                          radius: KoeRadius.card,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _prompt.situation,
+                              style: KoeType.body.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 13,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: KoeSpace.s12),
+                            Text(
+                              _prompt.target,
+                              style: KoeType.title.copyWith(
+                                fontSize: 28,
+                                height: 1.45,
+                                color: KoeColor.vermilion,
+                              ),
+                            ),
+                            const SizedBox(height: KoeSpace.s8),
+                            Text(
+                              _prompt.note,
+                              style: KoeType.body.copyWith(
+                                fontSize: 13,
+                                height: 1.55,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: KoeSpace.s16),
+                  Column(
+                    children: [
+                      if (_phase == _Phase.analysing)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.only(bottom: KoeSpace.s24),
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      if (_phase == _Phase.result && _result != null)
+                        _resultBlock(),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: KoeSpace.s12),
+                          child: Text(
+                            _error!,
+                            style: KoeType.body.copyWith(
+                              fontSize: 13,
+                              color: scheme.error,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: KoeSpace.s24),
-          Text(
-            _prompt.situation,
-            style: KoeType.body.copyWith(
-              color: scheme.onSurfaceVariant,
-              height: 1.45,
             ),
-          ),
-          const SizedBox(height: KoeSpace.s16),
-          Text(
-            _prompt.target,
-            style: KoeType.title.copyWith(
-              fontSize: 30,
-              height: 1.5,
-              color: KoeColor.vermilion,
-            ),
-          ),
-          const SizedBox(height: KoeSpace.s8),
-          Text(
-            _prompt.note,
-            style: KoeType.body.copyWith(
-              fontSize: 13,
-              height: 1.55,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const Spacer(),
-          if (_phase == _Phase.analysing)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: KoeSpace.s24),
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          if (_phase == _Phase.result && _result != null) _resultBlock(),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: KoeSpace.s12),
-              child: Text(
-                _error!,
-                style: KoeType.body.copyWith(
-                  fontSize: 13,
-                  color: scheme.error,
-                ),
-              ),
-            ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -317,7 +417,7 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
         vertical: KoeSpace.s12,
       ),
       decoration: koeSurface(
-        scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        scheme.surfaceContainerLow,
         scheme.outline,
         radius: KoeRadius.field,
       ),
@@ -326,7 +426,8 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
         children: [
           Row(
             children: [
-              _metric('BEATS', r.nuclei.toString(), 'expected ${_prompt.morae}  $diffLabel'),
+              _metric('BEATS', r.nuclei.toString(),
+                  'expected ${_prompt.morae}  $diffLabel'),
               const SizedBox(width: KoeSpace.s16),
               _metric(
                   'EVENNESS',

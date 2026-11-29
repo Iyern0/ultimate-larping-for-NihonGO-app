@@ -17,8 +17,19 @@ class DecksScreen extends StatefulWidget {
   State<DecksScreen> createState() => _DecksScreenState();
 }
 
+typedef _DeckSummary = ({
+  int id,
+  String name,
+  String? sourceFile,
+  int importedAt,
+  int total,
+  int studied,
+  int fresh,
+  int due,
+});
+
 class _DecksScreenState extends State<DecksScreen> {
-  var _decks = <({int id, String name, String? sourceFile, int total, int fresh, int due})>[];
+  var _decks = <_DeckSummary>[];
   bool _loading = true;
   bool _busy = false;
   String? _phase;
@@ -52,17 +63,21 @@ class _DecksScreenState extends State<DecksScreen> {
     if (_busy) return;
     List<PlatformFile> picked;
     try {
-      picked = await FilePicker.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['apkg'],
       );
+      picked = result;
     } catch (e) {
       _toast('Could not open the file picker: $e');
       return;
     }
     if (picked.isEmpty) return;
     final file = picked.first;
-    if (file.path == null) return;
+    if (file.path == null) {
+      setState(() => _error = 'Could not read that file path on this device.');
+      return;
+    }
 
     setState(() {
       _busy = true;
@@ -115,6 +130,7 @@ class _DecksScreenState extends State<DecksScreen> {
   }
 
   Future<void> _remove(int deckId, String name) async {
+    final scheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -130,20 +146,21 @@ class _DecksScreenState extends State<DecksScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: scheme.error),
             child: const Text('Remove'),
           ),
         ],
       ),
     );
     if (confirmed != true) return;
-    await AppDatabase.instance.deleteDeck(deckId);
+    await AnkiImporter.deleteDeck(deckId);
     if (mounted) await _load();
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -160,26 +177,60 @@ class _DecksScreenState extends State<DecksScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_busy) ...[
-            Text(
-              _phase ?? 'Importing',
-              style: KoeType.body.copyWith(
-                color: scheme.onSurfaceVariant,
-                fontSize: 13,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(KoeSpace.s16),
+              decoration: koeSurface(
+                scheme.surfaceContainerLow,
+                scheme.outline,
+                radius: KoeRadius.field,
               ),
-            ),
-            const SizedBox(height: KoeSpace.s8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(KoeRadius.chip),
-              child: const LinearProgressIndicator(minHeight: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _phase ?? 'Importing',
+                    style: KoeType.body.copyWith(
+                      color: scheme.onSurface,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: KoeSpace.s8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(KoeRadius.chip),
+                    child: const LinearProgressIndicator(minHeight: 4),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: KoeSpace.s16),
           ],
           if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: KoeSpace.s16),
-              child: Text(
-                _error!,
-                style: KoeType.body.copyWith(color: scheme.error, fontSize: 13),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: KoeSpace.s16),
+              padding: const EdgeInsets.all(KoeSpace.s12),
+              decoration: koeSurface(
+                scheme.error.withValues(alpha: 0.12),
+                scheme.error.withValues(alpha: 0.45),
+                radius: KoeRadius.field,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.error_outline, size: 18, color: scheme.error),
+                  const SizedBox(width: KoeSpace.s8),
+                  Expanded(
+                    child: Text(
+                      _error!,
+                      style: KoeType.body.copyWith(
+                        color: scheme.onSurface,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           if (_loading)
@@ -201,19 +252,21 @@ class _DecksScreenState extends State<DecksScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(KoeSpace.s16),
       decoration: koeSurface(
-        scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        scheme.surfaceContainerLow,
         scheme.outline,
         radius: KoeRadius.field,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('No decks yet', style: KoeType.body.copyWith(fontWeight: FontWeight.w600)),
+          Icon(Icons.style_outlined, size: 22, color: scheme.onSurfaceVariant),
+          const SizedBox(height: KoeSpace.s12),
+          Text('No decks yet', style: KoeType.title.copyWith(fontSize: 17)),
           const SizedBox(height: KoeSpace.s4),
           Text(
-            'An .apkg file is what Anki exports. Download one from a deck '
-            'site, then import it here — the cards, the sentences and the '
-            'audio all come along.',
+            'Download an .apkg deck (for example from ankiweb.net) and tap '
+            'Import deck below. Cards, furigana, images and audio stay on '
+            'this phone.',
             style: KoeType.body.copyWith(
               fontSize: 13,
               height: 1.5,
@@ -225,61 +278,127 @@ class _DecksScreenState extends State<DecksScreen> {
     );
   }
 
-  Widget _deckRow(
-    ({int id, String name, String? sourceFile, int total, int fresh, int due}) deck,
-    ColorScheme scheme,
-  ) {
-    final counts = [
-      if (deck.due > 0) '${deck.due} due',
-      if (deck.fresh > 0) '${deck.fresh} new',
-      if (deck.due == 0 && deck.fresh == 0) 'resting',
-      '${deck.total} cards',
-    ];
+  Widget _deckRow(_DeckSummary deck, ColorScheme scheme) {
+    final hasWork = deck.due > 0 || deck.fresh > 0;
+    final progress = deck.total == 0
+        ? 0.0
+        : (deck.studied / deck.total).clamp(0.0, 1.0);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: KoeSpace.s8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(KoeRadius.field),
-        onTap: () => _study(deck.id, deck.name),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(
-            horizontal: KoeSpace.s16,
-            vertical: KoeSpace.s12,
-          ),
-          decoration: koeSurface(
-            scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-            scheme.outline,
-            radius: KoeRadius.field,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.only(bottom: KoeSpace.s12),
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(KoeRadius.field),
+          side: BorderSide(color: scheme.outline),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(KoeRadius.field),
+          onTap: () => _study(deck.id, deck.name),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              KoeSpace.s16,
+              KoeSpace.s12,
+              KoeSpace.s8,
+              KoeSpace.s12,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      deck.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: KoeType.body.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: KoeSpace.s4),
-                    Text(
-                      counts.join(' · '),
-                      style: KoeType.number.copyWith(
-                        color: deck.due > 0 ? KoeColor.vermilion : scheme.onSurfaceVariant,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            deck.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: KoeType.title.copyWith(fontSize: 16),
+                          ),
+                          const SizedBox(height: KoeSpace.s4),
+                          Wrap(
+                            spacing: KoeSpace.s8,
+                            runSpacing: KoeSpace.s4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (deck.due > 0)
+                                Text(
+                                  '${deck.due} due',
+                                  style: KoeType.number.copyWith(
+                                    color: KoeColor.vermilion,
+                                  ),
+                                ),
+                              if (deck.fresh > 0)
+                                Text(
+                                  '${deck.fresh} new',
+                                  style: KoeType.number.copyWith(
+                                    color: KoeColor.matcha,
+                                  ),
+                                ),
+                              if (!hasWork)
+                                Text(
+                                  'resting',
+                                  style: KoeType.number.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              Text(
+                                '· ${deck.total} cards',
+                                style: KoeType.number.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
+                    ),
+                    PopupMenuButton<String>(
+                      tooltip: 'Deck actions',
+                      icon: Icon(
+                        Icons.more_vert_rounded,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      onSelected: (value) {
+                        if (value == 'study') {
+                          _study(deck.id, deck.name);
+                        } else if (value == 'remove') {
+                          _remove(deck.id, deck.name);
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: 'study',
+                          child: Text('Study now'),
+                        ),
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Text(
+                            'Remove deck',
+                            style: TextStyle(color: scheme.error),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: 'Remove deck',
-                onPressed: () => _remove(deck.id, deck.name),
-                icon: Icon(Icons.more_horiz, color: scheme.onSurfaceVariant),
-              ),
-            ],
+                const SizedBox(height: KoeSpace.s8),
+                Padding(
+                  padding: const EdgeInsets.only(right: KoeSpace.s8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(KoeRadius.chip),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 3,
+                      backgroundColor: scheme.surfaceContainerHighest,
+                      valueColor: const AlwaysStoppedAnimation(KoeColor.matcha),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

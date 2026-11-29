@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'anki/models.dart';
+import 'anki/template.dart';
 
 /// Single SQLite database. Everything is local: no accounts, no sync, no
 /// network. Deleting the app deletes the data, which is the intended
@@ -14,13 +16,25 @@ class AppDatabase {
 
   Database? _cache;
 
+  @visibleForTesting
+  String? testDbPath;
+
+  @visibleForTesting
+  Future<void> resetForTest() async {
+    final cached = _cache;
+    _cache = null;
+    if (cached != null && cached.isOpen) {
+      await cached.close();
+    }
+  }
+
   Future<Database> get db async {
     final cached = _cache;
     if (cached != null) return cached;
-    final dir = await getDatabasesPath();
+    final path = testDbPath ?? p.join(await getDatabasesPath(), 'koe.db');
     final opened = await openDatabase(
-      p.join(dir, 'koe.db'),
-      version: 4,
+      path,
+      version: 5,
       onConfigure: (d) => d.execute('PRAGMA foreign_keys = ON'),
       onCreate: _createSchema,
       onUpgrade: (d, oldVersion, newVersion) async {
@@ -30,6 +44,7 @@ class AppDatabase {
           await _createDrillTable(d, 'grammar_state');
         }
         if (oldVersion < 4) await _createAnkiTables(d);
+        if (oldVersion < 5) await _cleanExistingAnkiCards(d);
       },
     );
     _cache = opened;
@@ -165,11 +180,43 @@ class AppDatabase {
         last_seen_at INTEGER
       )
     ''');
-    await d.execute('CREATE INDEX IF NOT EXISTS idx_anki_state_due ON anki_state(due_at)');
-    await d.execute('CREATE INDEX IF NOT EXISTS idx_anki_cards_deck ON anki_cards(deck_id)');
-    await d.execute('CREATE INDEX IF NOT EXISTS idx_anki_notes_deck ON anki_notes(deck_id)');
+    await d.execute(
+      'CREATE INDEX IF NOT EXISTS idx_anki_state_due ON anki_state(due_at)',
+    );
+    await d.execute(
+      'CREATE INDEX IF NOT EXISTS idx_anki_cards_deck ON anki_cards(deck_id)',
+    );
+    await d.execute(
+      'CREATE INDEX IF NOT EXISTS idx_anki_notes_deck ON anki_notes(deck_id)',
+    );
   }
 
+  /// v4 -> v5: strip raw template HTML left behind in already-imported cards.
+  Future<void> _cleanExistingAnkiCards(Database d) async {
+    final rows = await d.query('anki_cards', columns: ['id', 'front', 'back']);
+    if (rows.isEmpty) return;
+    final batch = d.batch();
+    var updates = 0;
+    for (final row in rows) {
+      final id = row['id'] as int;
+      final front = row['front'] as String? ?? '';
+      final back = row['back'] as String? ?? '';
+      final cleanedFront = cleanAnkiHtml(front).text;
+      final cleanedBack = cleanAnkiHtml(back).text;
+      if (cleanedFront != front || cleanedBack != back) {
+        batch.update(
+          'anki_cards',
+          {'front': cleanedFront, 'back': cleanedBack},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        updates++;
+      }
+    }
+    if (updates > 0) {
+      await batch.commit(noResult: true);
+    }
+  }
 
   // ---------------------------------------------------------------- settings
 
@@ -193,31 +240,37 @@ class AppDatabase {
   }
 
   /// Days since the first launch, 0-based. Writes the start date on first
-  /// call so the rotation always begins at day 0.
+  /// call so the rotation always begins at day 0. Uses UTC calendar dates so
+  /// DST transitions cannot shift the day count.
   Future<int> dayIndex() async {
     final stored = await getSetting('start_date');
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final todayUtc = DateTime.utc(now.year, now.month, now.day);
     if (stored == null) {
-      await setSetting('start_date', today.toIso8601String());
+      await setSetting(
+        'start_date',
+        DateTime(now.year, now.month, now.day).toIso8601String(),
+      );
       return 0;
     }
-    final start = DateTime.parse(stored);
-    return today.difference(start).inDays;
+    final parsed = DateTime.parse(stored);
+    final startUtc = DateTime.utc(parsed.year, parsed.month, parsed.day);
+    final diff = todayUtc.difference(startUtc).inDays;
+    return diff < 0 ? 0 : diff;
   }
 
   // -------------------------------------------------------------------- kana
 
-  /// Kana that are due now, least-recently-seen first. Unseen cards come
-  /// last so a session never opens on something completely new when there
-  /// is review work waiting.
+  /// Kana that are due now: due reviews first, then unseen material.
   Future<List<String>> dueKana(String script, {int limit = 10}) async {
     final rows = await (await db).rawQuery(
       '''
       SELECT id FROM kana_state
       WHERE script = ?
         AND (due_at IS NULL OR due_at <= ?)
-      ORDER BY seen ASC, COALESCE(last_seen_at, 0) ASC
+      ORDER BY (CASE WHEN seen > 0 THEN 0 ELSE 1 END) ASC,
+        COALESCE(due_at, 0) ASC,
+        COALESCE(last_seen_at, 0) ASC
       LIMIT ?
       ''',
       [script, DateTime.now().millisecondsSinceEpoch, limit],
@@ -240,7 +293,7 @@ class AppDatabase {
   Future<void> recordKana(String id, {required bool correct}) =>
       _recordCard(table: 'kana_state', id: id, correct: correct);
 
-  /// Shared review bookkeeping for kana and words.
+  /// Shared review bookkeeping for kana, words, drills, and Anki cards.
   ///
   /// Fixed ladder, no tuning UI. Equal and expanding schedules perform the
   /// same in the evidence, so the app picks one and never asks.
@@ -310,15 +363,15 @@ class AppDatabase {
 
   // ------------------------------------------------------------------- words
 
-  /// Words due now. Same policy as kana: review first, new words only when
-  /// nothing is waiting, so a session never opens on unknown material while
-  /// yesterday's words are still shaky.
+  /// Words due now: review first, new words only when nothing is waiting.
   Future<List<String>> dueVocab({int limit = 10}) async {
     final rows = await (await db).rawQuery(
       '''
       SELECT id FROM vocab_state
       WHERE due_at IS NULL OR due_at <= ?
-      ORDER BY seen ASC, COALESCE(last_seen_at, 0) ASC
+      ORDER BY (CASE WHEN seen > 0 THEN 0 ELSE 1 END) ASC,
+        COALESCE(due_at, 0) ASC,
+        COALESCE(last_seen_at, 0) ASC
       LIMIT ?
       ''',
       [DateTime.now().millisecondsSinceEpoch, limit],
@@ -367,7 +420,9 @@ class AppDatabase {
       '''
       SELECT id FROM $table
       WHERE due_at IS NULL OR due_at <= ?
-      ORDER BY seen ASC, COALESCE(last_seen_at, 0) ASC
+      ORDER BY (CASE WHEN seen > 0 THEN 0 ELSE 1 END) ASC,
+        COALESCE(due_at, 0) ASC,
+        COALESCE(last_seen_at, 0) ASC
       LIMIT ?
       ''',
       [DateTime.now().millisecondsSinceEpoch, limit],
@@ -533,23 +588,48 @@ class AppDatabase {
   Future<int> totalSessions() async {
     final d = await db;
     return Sqflite.firstIntValue(
-          await d.rawQuery('SELECT COUNT(*) FROM sessions'),
+          await d.rawQuery(
+            'SELECT COUNT(*) FROM sessions WHERE completed_at IS NOT NULL',
+          ),
         ) ??
         0;
   }
 
   // ------------------------------------------------------------- anki decks
 
+  Future<List<int>> deckIdsByName(String name) async {
+    final d = await db;
+    final rows = await d.query(
+      'decks',
+      columns: ['id'],
+      where: 'name = ?',
+      whereArgs: [name],
+    );
+    return rows.map((r) => r['id'] as int).toList();
+  }
+
   /// Deck rows with their live counts. `fresh` is never-seen material, `due` is
-  /// material whose review date has arrived.
-  Future<List<({int id, String name, String? sourceFile, int total, int fresh, int due})>>
-      deckSummaries() async {
+  /// material whose review date has arrived, `studied` is cards seen at least once.
+  Future<
+      List<
+          ({
+            int id,
+            String name,
+            String? sourceFile,
+            int importedAt,
+            int total,
+            int studied,
+            int fresh,
+            int due,
+          })>> deckSummaries() async {
     final d = await db;
     final now = DateTime.now().millisecondsSinceEpoch;
     final rows = await d.rawQuery(
       '''
-      SELECT k.id, k.name, k.source_file,
+      SELECT k.id, k.name, k.source_file, k.imported_at,
         (SELECT COUNT(*) FROM anki_cards c WHERE c.deck_id = k.id) AS total,
+        (SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
+           WHERE c.deck_id = k.id AND s.seen > 0) AS studied,
         (SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
            WHERE c.deck_id = k.id AND s.seen = 0) AS fresh,
         (SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
@@ -561,21 +641,27 @@ class AppDatabase {
       [now],
     );
     return rows
-        .map((r) => (
-              id: r['id'] as int,
-              name: r['name'] as String,
-              sourceFile: r['source_file'] as String?,
-              total: r['total'] as int? ?? 0,
-              fresh: r['fresh'] as int? ?? 0,
-              due: r['due'] as int? ?? 0,
-            ))
+        .map(
+          (r) => (
+            id: r['id'] as int,
+            name: r['name'] as String,
+            sourceFile: r['source_file'] as String?,
+            importedAt: r['imported_at'] as int? ?? 0,
+            total: r['total'] as int? ?? 0,
+            studied: r['studied'] as int? ?? 0,
+            fresh: r['fresh'] as int? ?? 0,
+            due: r['due'] as int? ?? 0,
+          ),
+        )
         .toList();
   }
 
-  /// Cards to study now: reviews before unseen material, like every other
+  /// Cards to study now: due reviews before unseen material, like every other
   /// drill in the app.
-  Future<List<Map<String, Object?>>> dueAnkiCards(int deckId,
-      {int limit = 10}) async {
+  Future<List<Map<String, Object?>>> dueAnkiCards(
+    int deckId, {
+    int limit = 10,
+  }) async {
     final d = await db;
     final now = DateTime.now().millisecondsSinceEpoch;
     return d.rawQuery(
@@ -585,7 +671,9 @@ class AppDatabase {
       JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
       WHERE c.deck_id = ?
         AND (s.due_at IS NULL OR s.due_at <= ?)
-      ORDER BY s.seen ASC, COALESCE(s.last_seen_at, 0) ASC
+      ORDER BY (CASE WHEN s.seen > 0 THEN 0 ELSE 1 END) ASC,
+        COALESCE(s.due_at, 0) ASC,
+        c.id ASC
       LIMIT ?
       ''',
       [deckId, now, limit],
@@ -615,6 +703,27 @@ class AppDatabase {
     );
   }
 
+  Future<({int deckCount, int seen, int solid, int total})>
+      totalAnkiProgress() async {
+    final d = await db;
+    Future<int> count(String sql) async =>
+        Sqflite.firstIntValue(await d.rawQuery(sql)) ?? 0;
+    final deckCount = await count('SELECT COUNT(*) FROM decks');
+    if (deckCount == 0) {
+      return (deckCount: 0, seen: 0, solid: 0, total: 0);
+    }
+    return (
+      deckCount: deckCount,
+      seen: await count(
+        'SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT) WHERE s.seen > 0',
+      ),
+      solid: await count(
+        'SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT) WHERE s.streak >= 2',
+      ),
+      total: await count('SELECT COUNT(*) FROM anki_cards'),
+    );
+  }
+
   /// Write a whole deck in one transaction. A deck with the same name is
   /// replaced, so re-importing the same file cannot duplicate material.
   Future<int> replaceDeck(AnkiImportDeck deck) async {
@@ -629,19 +738,11 @@ class AppDatabase {
       );
       for (final row in existing) {
         final oldId = row['id'] as int;
-        final cardIds = await txn.query(
-          'anki_cards',
-          columns: ['id'],
-          where: 'deck_id = ?',
-          whereArgs: [oldId],
+        await txn.rawDelete(
+          'DELETE FROM anki_state WHERE id IN '
+          '(SELECT CAST(id AS TEXT) FROM anki_cards WHERE deck_id = ?)',
+          [oldId],
         );
-        if (cardIds.isNotEmpty) {
-          // anki_state.id is TEXT, so the parameters must be strings or SQLite
-          // compares text to integers and matches nothing.
-          final ids = cardIds.map((c) => '${c['id']}').toList();
-          final marks = List.filled(ids.length, '?').join(',');
-          await txn.delete('anki_state', where: 'id IN ($marks)', whereArgs: ids);
-        }
         await txn.delete('decks', where: 'id = ?', whereArgs: [oldId]);
       }
 
@@ -678,17 +779,11 @@ class AppDatabase {
   Future<void> deleteDeck(int deckId) async {
     final d = await db;
     await d.transaction((txn) async {
-      final cardIds = await txn.query(
-        'anki_cards',
-        columns: ['id'],
-        where: 'deck_id = ?',
-        whereArgs: [deckId],
+      await txn.rawDelete(
+        'DELETE FROM anki_state WHERE id IN '
+        '(SELECT CAST(id AS TEXT) FROM anki_cards WHERE deck_id = ?)',
+        [deckId],
       );
-      if (cardIds.isNotEmpty) {
-        final ids = cardIds.map((c) => '${c['id']}').toList();
-        final marks = List.filled(ids.length, '?').join(',');
-        await txn.delete('anki_state', where: 'id IN ($marks)', whereArgs: ids);
-      }
       await txn.delete('decks', where: 'id = ?', whereArgs: [deckId]);
     });
   }

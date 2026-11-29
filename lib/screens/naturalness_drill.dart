@@ -24,6 +24,8 @@ class _NaturalnessDrillScreenState extends State<NaturalnessDrillScreen> {
   final _cards = <NaturalnessCard>[];
   int _index = 0;
   int _said = 0;
+  int _answered = 0;
+  bool _submitting = false;
   bool _loading = true;
   bool _finished = false;
   String? _error;
@@ -64,23 +66,35 @@ class _NaturalnessDrillScreenState extends State<NaturalnessDrillScreen> {
   }
 
   Future<void> _answer(bool saidIt) async {
-    await AppDatabase.instance
-        .recordDrill(_table, _cards[_index].id, correct: saidIt);
-    final progress = await AppDatabase.instance.drillProgress(_table);
-    if (!mounted) return;
-    setState(() {
-      if (saidIt) _said++;
-      _seenTotal = progress.seen;
-      if (_index + 1 >= _cards.length) {
-        _finished = true;
-      } else {
-        _index++;
-      }
-    });
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await AppDatabase.instance
+          .recordDrill(_table, _cards[_index].id, correct: saidIt);
+      final progress = await AppDatabase.instance.drillProgress(_table);
+      if (!mounted) return;
+      setState(() {
+        _answered++;
+        if (saidIt) _said++;
+        _seenTotal = progress.seen;
+        _submitting = false;
+        if (_index + 1 >= _cards.length) {
+          _finished = true;
+        } else {
+          _index++;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save review: $e')),
+      );
+    }
   }
 
   Future<void> _close() async {
-    if (widget.sessionId != null && _cards.isNotEmpty) {
+    if (widget.sessionId != null && _answered > 0) {
       await AppDatabase.instance
           .completeSession(widget.sessionId!, spokenMinutes: 0);
     }
@@ -105,11 +119,27 @@ class _NaturalnessDrillScreenState extends State<NaturalnessDrillScreen> {
         eyebrow: 'NATURALNESS',
         purpose: 'Your phrases could not be read.',
         onEnd: _close,
-        child: Text(
-          'Something went wrong while loading this set.',
-          style: KoeType.body.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Something went wrong while loading this set.',
+              style: KoeType.body.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: KoeSpace.s12),
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  _loading = true;
+                  _error = null;
+                });
+                _load();
+              },
+              child: const Text('Retry'),
+            ),
+          ],
         ),
       );
     }
@@ -128,53 +158,80 @@ class _NaturalnessDrillScreenState extends State<NaturalnessDrillScreen> {
       onEnd: _close,
       exitWarning: '$left ${left == 1 ? 'card' : 'cards'} left in this session.',
       footer: BinaryAnswerRow(
+        enabled: !_submitting,
         onMissed: () => _answer(false),
         onKnown: () => _answer(true),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: KoeSpace.s8,
-              vertical: KoeSpace.s4,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(KoeSpace.s24),
+                    decoration: koeSurface(
+                      scheme.surfaceContainerLow,
+                      scheme.outline,
+                      radius: KoeRadius.card,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: KoeSpace.s8,
+                            vertical: KoeSpace.s4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: KoeColor.matcha.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(KoeRadius.chip),
+                          ),
+                          child: Text(
+                            card.kind.label.toUpperCase(),
+                            style: KoeType.label(KoeColor.matcha),
+                          ),
+                        ),
+                        const SizedBox(height: KoeSpace.s16),
+                        Text(card.prompt,
+                            style: KoeType.title.copyWith(height: 1.45)),
+                        const SizedBox(height: KoeSpace.s16),
+                        Text(
+                          card.target,
+                          style: KoeType.title.copyWith(
+                            fontSize: 28,
+                            height: 1.4,
+                            color: KoeColor.vermilion,
+                          ),
+                        ),
+                        const SizedBox(height: KoeSpace.s12),
+                        Text(
+                          card.note,
+                          style: KoeType.body.copyWith(
+                            fontSize: 13,
+                            height: 1.55,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: KoeSpace.s16),
+                        Text(
+                          '$_seenTotal / $_allTotal seen',
+                          style: KoeType.number
+                              .copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            decoration: BoxDecoration(
-              color: KoeColor.matcha.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(KoeRadius.chip),
-            ),
-            child: Text(
-              card.kind.label.toUpperCase(),
-              style: KoeType.label(KoeColor.matcha),
-            ),
-          ),
-          const SizedBox(height: KoeSpace.s16),
-          Text(card.prompt, style: KoeType.title.copyWith(height: 1.45)),
-          const SizedBox(height: KoeSpace.s16),
-          Text(
-            card.target,
-            style: KoeType.title.copyWith(
-              fontSize: 30,
-              height: 1.4,
-              color: KoeColor.vermilion,
-            ),
-          ),
-          const SizedBox(height: KoeSpace.s12),
-          Text(
-            card.note,
-            style: KoeType.body.copyWith(
-              fontSize: 13,
-              height: 1.55,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: KoeSpace.s16),
-          Text(
-            '$_seenTotal / $_allTotal seen',
-            style: KoeType.number.copyWith(color: scheme.onSurfaceVariant),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -192,11 +249,16 @@ class _NaturalnessDrillScreenState extends State<NaturalnessDrillScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(total == 0 ? Icons.check_circle_outline : Icons.record_voice_over,
-                size: 44, color: KoeColor.matcha),
+            Icon(
+              total == 0 ? Icons.check_circle_outline : Icons.record_voice_over,
+              size: 44,
+              color: KoeColor.matcha,
+            ),
             const SizedBox(height: KoeSpace.s16),
-            Text(total == 0 ? 'Nothing due' : '$_said of $total',
-                style: KoeType.display.copyWith(fontSize: 40)),
+            Text(
+              total == 0 ? 'Nothing due' : '$_said of $total',
+              style: KoeType.display.copyWith(fontSize: 40),
+            ),
             const SizedBox(height: KoeSpace.s8),
             Text(
               total == 0

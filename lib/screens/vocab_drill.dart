@@ -27,7 +27,9 @@ class _VocabDrillScreenState extends State<VocabDrillScreen> {
   final _cards = <VocabCard>[];
   int _index = 0;
   bool _revealed = false;
+  bool _submitting = false;
   int _known = 0;
+  int _answered = 0;
   bool _loading = true;
   bool _finished = false;
   String? _error;
@@ -67,24 +69,36 @@ class _VocabDrillScreenState extends State<VocabDrillScreen> {
   }
 
   Future<void> _answer(bool correct) async {
-    final card = _cards[_index];
-    await AppDatabase.instance.recordVocab(card.id, correct: correct);
-    final progress = await AppDatabase.instance.vocabProgress();
-    if (!mounted) return;
-    setState(() {
-      if (correct) _known++;
-      _seenTotal = progress.seen;
-      if (_index + 1 >= _cards.length) {
-        _finished = true;
-      } else {
-        _index++;
-        _revealed = false;
-      }
-    });
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    try {
+      final card = _cards[_index];
+      await AppDatabase.instance.recordVocab(card.id, correct: correct);
+      final progress = await AppDatabase.instance.vocabProgress();
+      if (!mounted) return;
+      setState(() {
+        _answered++;
+        if (correct) _known++;
+        _seenTotal = progress.seen;
+        _submitting = false;
+        if (_index + 1 >= _cards.length) {
+          _finished = true;
+        } else {
+          _index++;
+          _revealed = false;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save review: $e')),
+      );
+    }
   }
 
   Future<void> _close() async {
-    if (widget.sessionId != null && _cards.isNotEmpty) {
+    if (widget.sessionId != null && _answered > 0) {
       await AppDatabase.instance.completeSession(
         widget.sessionId!,
         spokenMinutes: 0,
@@ -154,6 +168,7 @@ class _VocabDrillScreenState extends State<VocabDrillScreen> {
       onPrimary: () => setState(() => _revealed = true),
       footer: _revealed
           ? BinaryAnswerRow(
+              enabled: !_submitting,
               onMissed: () => _answer(false),
               onKnown: () => _answer(true),
             )

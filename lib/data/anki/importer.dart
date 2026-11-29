@@ -29,7 +29,8 @@ class AnkiImporter {
   const AnkiImporter._();
 
   /// Parse [path] and write every deck it contains. Re-importing a deck with
-  /// the same name replaces it instead of duplicating it.
+  /// the same name replaces it instead of duplicating it, and cleans up the
+  /// replaced deck's media folder once the new rows land.
   static Future<List<ImportedDeck>> importApkg({
     required String path,
     required String fileName,
@@ -43,44 +44,61 @@ class AnkiImporter {
 
     final docs = await getApplicationDocumentsDirectory();
     final imported = <ImportedDeck>[];
-    var mediaMoved = false;
 
     try {
       for (final deck in parsed.decks) {
+        final previousIds = await AppDatabase.instance.deckIdsByName(deck.name);
         final id = await AppDatabase.instance.replaceDeck(deck);
         final simplified = deck.notes
             .expand((n) => n.cards)
             .where((c) => c.simplified)
             .length;
 
-        // Media lives beside the deck it belongs to. One package with several
-        // decks shares the same blobs, so the first deck keeps the folder and
-        // the rest get a copy.
+        // Always copy rather than rename across filesystems, and so multi-deck
+        // packages copy cleanly to every deck without losing the source folder.
         final target = Directory(p.join(docs.path, 'decks', '$id', 'media'));
-        if (parsed.mediaNames.isNotEmpty) {
-          await target.parent.create(recursive: true);
-          if (!mediaMoved) {
-            if (target.existsSync()) await target.delete(recursive: true);
-            await parsed.mediaDir.rename(target.path);
-            mediaMoved = true;
-          } else {
-            await _copyDir(parsed.mediaDir, target);
+        if (parsed.mediaNames.isNotEmpty && await parsed.mediaDir.exists()) {
+          if (await target.exists()) await target.delete(recursive: true);
+          await _copyDir(parsed.mediaDir, target);
+        }
+
+        // Remove stale media directories left behind by replaced decks.
+        for (final oldId in previousIds) {
+          if (oldId == id) continue;
+          final oldDir = Directory(p.join(docs.path, 'decks', '$oldId'));
+          if (await oldDir.exists()) {
+            await oldDir.delete(recursive: true).catchError((_) => oldDir);
           }
         }
 
-        imported.add(ImportedDeck(
-          id: id,
-          name: deck.name,
-          cards: deck.cardCount,
-          simplified: simplified,
-        ));
+        imported.add(
+          ImportedDeck(
+            id: id,
+            name: deck.name,
+            cards: deck.cardCount,
+            simplified: simplified,
+          ),
+        );
       }
     } finally {
-      if (await parsed.mediaDir.exists()) {
+      final tempRoot = parsed.mediaDir.parent;
+      if (await tempRoot.exists() && p.basename(tempRoot.path).startsWith('koe_anki_')) {
+        await tempRoot.delete(recursive: true).catchError((_) => tempRoot);
+      } else if (await parsed.mediaDir.exists()) {
         await parsed.mediaDir.delete(recursive: true).catchError((_) => parsed.mediaDir);
       }
     }
     return imported;
+  }
+
+  /// Delete a deck and its local media folder.
+  static Future<void> deleteDeck(int deckId) async {
+    await AppDatabase.instance.deleteDeck(deckId);
+    final docs = await getApplicationDocumentsDirectory();
+    final dir = Directory(p.join(docs.path, 'decks', '$deckId'));
+    if (await dir.exists()) {
+      await dir.delete(recursive: true).catchError((_) => dir);
+    }
   }
 
   static String _stripExtension(String name) {

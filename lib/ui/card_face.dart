@@ -46,107 +46,146 @@ class CardFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    return Column(
-      children: [
-        Expanded(
-          child: Center(
-            child: Text(
-              prompt,
-              textAlign: TextAlign.center,
-              style: KoeType.display.copyWith(fontSize: promptSize),
-            ),
-          ),
-        ),
-        if (revealed) ...[
-          if (reading != null)
-            Text(
-              reading!,
-              textAlign: TextAlign.center,
-              style: KoeType.title.copyWith(
-                fontSize: 15,
-                color: KoeColor.vermilion,
-                letterSpacing: 0.5,
-              ),
-            ),
-          if (meaning != null) ...[
-            const SizedBox(height: KoeSpace.s8),
-            Text(
-              meaning!,
-              textAlign: TextAlign.center,
-              style: KoeType.title,
-            ),
-          ],
-          if (example != null) ...[
-            const SizedBox(height: KoeSpace.s16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: KoeSpace.s16,
-                vertical: KoeSpace.s12,
-              ),
-              decoration: koeSurface(
-                scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                scheme.outline,
-                radius: KoeRadius.field,
-              ),
-              child: Column(
-                children: [
-                  FuriganaText(
-                    example!,
-                    textAlign: TextAlign.center,
-                    style: KoeType.title.copyWith(fontSize: 17),
+    final answerBlock = !revealed
+        ? const SizedBox.shrink(key: ValueKey('hidden'))
+        : Column(
+            key: const ValueKey('revealed'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Divider(height: 1),
+              const SizedBox(height: KoeSpace.s16),
+              if (reading != null)
+                Text(
+                  reading!,
+                  textAlign: TextAlign.center,
+                  style: KoeType.title.copyWith(
+                    fontSize: 15,
+                    color: KoeColor.vermilion,
+                    letterSpacing: 0.5,
                   ),
-                  if (translation != null) ...[
-                    const SizedBox(height: KoeSpace.s4),
-                    Text(
-                      translation!,
-                      textAlign: TextAlign.center,
-                      style: KoeType.body.copyWith(
-                        fontSize: 13,
-                        color: scheme.onSurfaceVariant,
+                ),
+              if (meaning != null) ...[
+                const SizedBox(height: KoeSpace.s8),
+                Text(
+                  meaning!,
+                  textAlign: TextAlign.center,
+                  style: KoeType.title,
+                ),
+              ],
+              if (example != null) ...[
+                const SizedBox(height: KoeSpace.s16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: KoeSpace.s16,
+                    vertical: KoeSpace.s12,
+                  ),
+                  decoration: koeSurface(
+                    scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                    scheme.outline,
+                    radius: KoeRadius.field,
+                  ),
+                  child: Column(
+                    children: [
+                      FuriganaText(
+                        example!,
+                        textAlign: TextAlign.center,
+                        style: KoeType.title.copyWith(fontSize: 17),
                       ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-          if (extra != null) ...[
-            const SizedBox(height: KoeSpace.s12),
-            extra!,
-          ],
-          if (chips.isNotEmpty) ...[
-            const SizedBox(height: KoeSpace.s12),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: KoeSpace.s8,
-              runSpacing: KoeSpace.s8,
-              children: [
-                for (final chip in chips)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: KoeSpace.s12,
-                      vertical: 6,
-                    ),
-                    decoration: koeSurface(
-                      scheme.surfaceContainerHighest,
-                      scheme.outline,
-                      radius: KoeRadius.chip,
-                    ),
-                    child: Text(
-                      chip.toUpperCase(),
-                      style: KoeType.label(scheme.onSurfaceVariant),
-                    ),
+                      if (translation != null) ...[
+                        const SizedBox(height: KoeSpace.s4),
+                        Text(
+                          translation!,
+                          textAlign: TextAlign.center,
+                          style: KoeType.body.copyWith(
+                            fontSize: 13,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
+                ),
+              ],
+              if (extra != null) ...[
+                const SizedBox(height: KoeSpace.s12),
+                extra!,
+              ],
+              if (chips.isNotEmpty) ...[
+                const SizedBox(height: KoeSpace.s12),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: KoeSpace.s8,
+                  runSpacing: KoeSpace.s8,
+                  children: [
+                    for (final chip in chips)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: KoeSpace.s12,
+                          vertical: 6,
+                        ),
+                        decoration: koeSurface(
+                          scheme.surfaceContainerHighest,
+                          scheme.outline,
+                          radius: KoeRadius.chip,
+                        ),
+                        child: Text(
+                          chip.toUpperCase(),
+                          style: KoeType.label(scheme.onSurfaceVariant),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: KoeSpace.s16,
+                    vertical: KoeSpace.s24,
+                  ),
+                  decoration: koeSurface(
+                    scheme.surfaceContainerLow,
+                    scheme.outline,
+                    radius: KoeRadius.card,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        prompt,
+                        textAlign: TextAlign.center,
+                        style: KoeType.display.copyWith(fontSize: promptSize),
+                      ),
+                      if (revealed) const SizedBox(height: KoeSpace.s24),
+                      AnimatedSwitcher(
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        switchInCurve: Curves.easeOutCubic,
+                        child: answerBlock,
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ],
-          const SizedBox(height: KoeSpace.s8),
-        ],
-      ],
+          ),
+        );
+      },
     );
   }
 }
@@ -158,10 +197,12 @@ class BinaryAnswerRow extends StatelessWidget {
     super.key,
     required this.onMissed,
     required this.onKnown,
+    this.enabled = true,
   });
 
   final VoidCallback onMissed;
   final VoidCallback onKnown;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -169,8 +210,8 @@ class BinaryAnswerRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: OutlinedButton(
-            onPressed: onMissed,
+          child: OutlinedButton.icon(
+            onPressed: enabled ? onMissed : null,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               side: BorderSide(color: scheme.outline),
@@ -179,14 +220,16 @@ class BinaryAnswerRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(KoeRadius.field),
               ),
             ),
-            child: const Text("Didn't get it"),
+            icon: const Icon(Icons.close_rounded, size: 18),
+            label: const Text("Didn't get it"),
           ),
         ),
         const SizedBox(width: KoeSpace.s8),
         Expanded(
-          child: FilledButton(
-            onPressed: onKnown,
-            child: const Text('Got it'),
+          child: FilledButton.icon(
+            onPressed: enabled ? onKnown : null,
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Got it'),
           ),
         ),
       ],

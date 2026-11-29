@@ -20,6 +20,7 @@ class ProgressScreen extends StatefulWidget {
 
 class _ProgressScreenState extends State<ProgressScreen> {
   bool _loading = true;
+  String? _error;
   int _streak = 0;
   int _sessions = 0;
   ({int seen, int solid, int total}) _kana =
@@ -30,6 +31,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
       (seen: 0, solid: 0, total: 0);
   ({int seen, int solid, int total}) _grammar =
       (seen: 0, solid: 0, total: 0);
+  ({int deckCount, int seen, int solid, int total}) _anki =
+      (deckCount: 0, seen: 0, solid: 0, total: 0);
   int _openErrors = 0;
 
   @override
@@ -39,25 +42,36 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Future<void> _load() async {
-    final db = AppDatabase.instance;
-    final streak = await db.streakDays();
-    final sessions = await db.totalSessions();
-    final kana = await db.kanaProgress('hiragana');
-    final words = await db.vocabProgress();
-    final natural = await db.drillProgress('naturalness_state');
-    final grammar = await db.drillProgress('grammar_state');
-    final errors = await db.errorStats();
-    if (!mounted) return;
-    setState(() {
-      _streak = streak;
-      _sessions = sessions;
-      _kana = kana;
-      _words = words;
-      _natural = natural;
-      _grammar = grammar;
-      _openErrors = errors.open;
-      _loading = false;
-    });
+    try {
+      final db = AppDatabase.instance;
+      final streak = await db.streakDays();
+      final sessions = await db.totalSessions();
+      final kana = await db.kanaProgress('hiragana');
+      final words = await db.vocabProgress();
+      final natural = await db.drillProgress('naturalness_state');
+      final grammar = await db.drillProgress('grammar_state');
+      final anki = await db.totalAnkiProgress();
+      final errors = await db.errorStats();
+      if (!mounted) return;
+      setState(() {
+        _streak = streak;
+        _sessions = sessions;
+        _kana = kana;
+        _words = words;
+        _natural = natural;
+        _grammar = grammar;
+        _anki = anki;
+        _openErrors = errors.open;
+        _loading = false;
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not read your progress: $e';
+      });
+    }
   }
 
   @override
@@ -66,12 +80,31 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final scheme = theme.colorScheme;
 
     if (_loading) {
-      return KoePage(
+      return const KoePage(
         eyebrow: 'PROGRESS',
         purpose: 'Counting what you have produced.',
-        child: const Padding(
+        child: Padding(
           padding: EdgeInsets.only(top: KoeSpace.s32),
           child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
+      );
+    }
+
+    if (_error != null) {
+      return KoePage(
+        eyebrow: 'PROGRESS',
+        purpose: 'Your progress could not be read.',
+        primary: 'Retry',
+        onPrimary: () {
+          setState(() {
+            _loading = true;
+            _error = null;
+          });
+          _load();
+        },
+        child: Text(
+          _error!,
+          style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
         ),
       );
     }
@@ -87,7 +120,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
             label: 'KANA',
             seen: _kana.seen,
             solid: _kana.solid,
-            total: _kana.total == 0 ? (kanaByScript['hiragana']?.length ?? 46) : _kana.total,
+            total: _kana.total == 0
+                ? (kanaByScript['hiragana']?.length ?? 46)
+                : _kana.total,
             note: 'solid = answered right twice in a row',
           ),
           _CoverageCard(
@@ -111,32 +146,44 @@ class _ProgressScreenState extends State<ProgressScreen> {
             total: _grammar.total == 0 ? grammarPatterns.length : _grammar.total,
             note: 'three own sentences per pattern',
           ),
-          const SizedBox(height: 8),
+          if (_anki.deckCount > 0)
+            _CoverageCard(
+              label: 'IMPORTED DECKS',
+              seen: _anki.seen,
+              solid: _anki.solid,
+              total: _anki.total,
+              note:
+                  '${_anki.deckCount} ${_anki.deckCount == 1 ? 'deck' : 'decks'} imported locally',
+            ),
+          const SizedBox(height: KoeSpace.s4),
           Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-              borderRadius: BorderRadius.circular(14),
+            padding: const EdgeInsets.all(KoeSpace.s16),
+            decoration: koeSurface(
+              scheme.surfaceContainerLow,
+              scheme.outline,
+              radius: KoeRadius.field,
             ),
             child: Row(
               children: [
                 const Icon(Icons.history_edu,
                     size: 20, color: KoeColor.vermilion),
-                const SizedBox(width: 12),
+                const SizedBox(width: KoeSpace.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('$_openErrors in the error ledger',
                           style: theme.textTheme.titleSmall),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: KoeSpace.s4),
                       Text(
                         _openErrors == 0
                             ? 'Nothing filed. That means either accuracy or '
                                 'not listening — you know which.'
                             : 'Each one leaves after you say it right.',
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: scheme.onSurfaceVariant),
+                        style: KoeType.body.copyWith(
+                          fontSize: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -144,19 +191,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: KoeSpace.s24),
           Text(
             'What this app will not do',
             style: theme.textTheme.titleSmall,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: KoeSpace.s8),
           Text(
             'It will not tell you that a Japanese person would find you '
             'charming. It cannot hear pitch accent. It has no idea whether your '
             'particles are idiomatic. Those need a human — one conversation a '
             'week with a real speaker does more for that than any app.',
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.6),
+            style: KoeType.body.copyWith(
+              fontSize: 13,
+              color: scheme.onSurfaceVariant,
+              height: 1.6,
+            ),
           ),
         ],
       ),
@@ -181,45 +231,36 @@ class _CoverageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final value = total == 0 ? 0.0 : (seen / total).clamp(0.0, 1.0);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(14),
+      margin: const EdgeInsets.only(bottom: KoeSpace.s12),
+      padding: const EdgeInsets.all(KoeSpace.s16),
+      decoration: koeSurface(
+        scheme.surfaceContainerLow,
+        scheme.outline,
+        radius: KoeRadius.field,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1,
-                  color: KoeColor.matcha,
-                ),
-              ),
+              Text(label, style: KoeType.label(KoeColor.matcha)),
               const Spacer(),
               Text(
                 '$seen / $total',
-                style: const TextStyle(
+                style: KoeType.number.copyWith(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  color: scheme.onSurface,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: KoeSpace.s8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(KoeRadius.chip),
             child: LinearProgressIndicator(
               value: value,
               minHeight: 4,
@@ -227,11 +268,13 @@ class _CoverageCard extends StatelessWidget {
               valueColor: const AlwaysStoppedAnimation(KoeColor.matcha),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: KoeSpace.s8),
           Text(
             '$solid solid · $note',
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant),
+            style: KoeType.body.copyWith(
+              fontSize: 12,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),

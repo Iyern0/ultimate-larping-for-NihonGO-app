@@ -9,8 +9,7 @@ import 'package:flutter/material.dart';
 /// degrades to plain text rather than inventing one.
 ///
 /// Flutter has no native ruby, so each annotation is a [WidgetSpan] holding a
-/// two-line column. That is why the reading is sized as a fraction of the base
-/// style and why the surrounding paragraph's height grows by one small line.
+/// two-line column aligned to the baseline/bottom of surrounding text.
 class FuriganaText extends StatelessWidget {
   const FuriganaText(
     this.text, {
@@ -29,7 +28,7 @@ class FuriganaText extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = style ?? DefaultTextStyle.of(context).style;
 
-    if (!text.contains('{')) {
+    if (!text.contains('{') || !_annotation.hasMatch(text)) {
       return Text(text, style: base, textAlign: textAlign);
     }
 
@@ -41,7 +40,7 @@ class FuriganaText extends StatelessWidget {
       }
       spans.add(
         WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
+          alignment: PlaceholderAlignment.bottom,
           child: _Ruby(
             base: match.group(1)!,
             reading: match.group(2)!,
@@ -72,25 +71,35 @@ class _Ruby extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = style.fontSize ?? 16;
+    final size = (style.fontSize ?? 16).clamp(10.0, 96.0);
+    final readingSize = (size * 0.44).clamp(9.0, 26.0);
     final color = style.color ?? DefaultTextStyle.of(context).style.color;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          reading,
-          maxLines: 1,
-          softWrap: false,
-          style: style.copyWith(
-            fontSize: size * 0.44,
-            height: 1.05,
-            fontWeight: FontWeight.w500,
-            color: color?.withValues(alpha: 0.7),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 0.5),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            reading,
+            maxLines: 1,
+            softWrap: false,
+            style: style.copyWith(
+              fontSize: readingSize,
+              height: 1.05,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0,
+              color: color?.withValues(alpha: 0.72),
+            ),
           ),
-        ),
-        Text(base, maxLines: 1, softWrap: false, style: style),
-      ],
+          Text(
+            base,
+            maxLines: 1,
+            softWrap: false,
+            style: style.copyWith(height: 1.15),
+          ),
+        ],
+      ),
     );
   }
 }

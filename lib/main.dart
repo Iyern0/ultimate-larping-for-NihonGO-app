@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'screens/decks.dart';
 import 'screens/progress.dart';
@@ -14,13 +15,20 @@ class KoeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Koe',
-      debugShowCheckedModeBanner: false,
-      theme: buildKoeTheme(Brightness.light),
-      darkTheme: buildKoeTheme(Brightness.dark),
-      themeMode: ThemeMode.dark,
-      home: const HomeShell(),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: KoeColor.inkRaised,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: MaterialApp(
+        title: 'Koe',
+        debugShowCheckedModeBanner: false,
+        theme: buildKoeTheme(Brightness.light),
+        darkTheme: buildKoeTheme(Brightness.dark),
+        themeMode: ThemeMode.dark,
+        home: const HomeShell(),
+      ),
     );
   }
 }
@@ -52,38 +60,47 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       body: _tab(_index),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            selectedIcon: Icon(Icons.today),
-            label: 'Today',
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: scheme.outline, width: 1),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.graphic_eq_outlined),
-            selectedIcon: Icon(Icons.graphic_eq),
-            label: 'Speak',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.refresh_outlined),
-            selectedIcon: Icon(Icons.refresh),
-            label: 'Review',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.style_outlined),
-            selectedIcon: Icon(Icons.style),
-            label: 'Decks',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Progress',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: _select,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.today_outlined),
+              selectedIcon: Icon(Icons.today),
+              label: 'Today',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.graphic_eq_outlined),
+              selectedIcon: Icon(Icons.graphic_eq),
+              label: 'Speak',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.refresh_outlined),
+              selectedIcon: Icon(Icons.refresh),
+              label: 'Review',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.style_outlined),
+              selectedIcon: Icon(Icons.style),
+              label: 'Decks',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights),
+              label: 'Progress',
+            ),
+          ],
+        ),
       ),
     );
   }

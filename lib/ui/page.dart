@@ -7,7 +7,7 @@ import 'tokens.dart';
 /// its own `Scaffold`, `AppBar` or back button.
 ///
 /// Four guarantees are enforced here so they cannot regress per screen:
-/// 1. exactly one primary action (the bottom button),
+/// 1. at most one primary action (the bottom filled button),
 /// 2. exactly one exit — the `End` button and Android back share one path,
 /// 3. the eyebrow and the purpose sentence always render,
 /// 4. safe area and keyboard insets are handled once.
@@ -19,6 +19,7 @@ class KoePage extends StatelessWidget {
     this.progress,
     this.primary,
     this.onPrimary,
+    this.secondary,
     this.footer,
     this.onEnd,
     this.exitWarning,
@@ -38,6 +39,10 @@ class KoePage extends StatelessWidget {
   /// Label of the single filled button. Null for read-only screens.
   final String? primary;
   final VoidCallback? onPrimary;
+
+  /// Quiet secondary control rendered above [primary] (e.g. `Reset timer`,
+  /// `Hear it`) without hiding [primary].
+  final Widget? secondary;
 
   /// Replaces the primary button slot. Card screens use it for the binary
   /// `Didn't get it` / `Got it` pair, which the FSRS batch swaps for four grades.
@@ -59,12 +64,12 @@ class KoePage extends StatelessWidget {
     if (onEnd == null) return;
     final warning = exitWarning;
     if (warning != null) {
+      final scheme = Theme.of(context).colorScheme;
       final leave = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          backgroundColor: KoeColor.inkRaised,
-          title: const Text('Leave this session?', style: KoeType.title),
-          content: Text(warning, style: KoeType.body),
+          title: const Text('Leave this session?'),
+          content: Text(warning),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -72,6 +77,7 @@ class KoePage extends StatelessWidget {
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
+              style: TextButton.styleFrom(foregroundColor: scheme.primary),
               child: const Text('Leave'),
             ),
           ],
@@ -85,7 +91,8 @@ class KoePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
+    final scheme = theme.colorScheme;
+    final muted = scheme.onSurfaceVariant;
     final total = progress?.$2 ?? 0;
     final done = progress?.$1 ?? 0;
 
@@ -93,6 +100,8 @@ class KoePage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: KoeSpace.s24),
       child: child,
     );
+
+    final hasDock = footer != null || primary != null || secondary != null;
 
     return PopScope(
       canPop: onEnd == null,
@@ -102,7 +111,7 @@ class KoePage extends StatelessWidget {
       },
       child: Scaffold(
         body: SafeArea(
-          bottom: false,
+          bottom: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -118,12 +127,14 @@ class KoePage extends StatelessWidget {
                     Expanded(
                       child: Text(
                         eyebrow.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: KoeType.label(muted),
                       ),
                     ),
                     if (progress != null)
                       Padding(
-                        padding: const EdgeInsets.only(right: KoeSpace.s8),
+                        padding: const EdgeInsets.only(right: KoeSpace.s4),
                         child: Text(
                           '$done / $total',
                           style: KoeType.number.copyWith(color: muted),
@@ -135,9 +146,9 @@ class KoePage extends StatelessWidget {
                         style: TextButton.styleFrom(
                           foregroundColor: muted,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: KoeSpace.s8,
+                            horizontal: KoeSpace.s12,
                           ),
-                          minimumSize: const Size(0, 36),
+                          minimumSize: const Size(48, 48),
                         ),
                         child: const Text('End', style: TextStyle(fontSize: 14)),
                       ),
@@ -169,7 +180,7 @@ class KoePage extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: total == 0 ? 0 : done / total,
                       minHeight: 2,
-                      backgroundColor: theme.colorScheme.outline,
+                      backgroundColor: scheme.outline,
                       valueColor: const AlwaysStoppedAnimation(
                         KoeColor.vermilion,
                       ),
@@ -191,27 +202,36 @@ class KoePage extends StatelessWidget {
                         child: body,
                       ),
               ),
-              if (footer != null)
-                Padding(
+              if (hasDock)
+                Container(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: scheme.outline, width: 1),
+                    ),
+                  ),
                   padding: EdgeInsets.fromLTRB(
                     KoeSpace.s24,
-                    KoeSpace.s8,
+                    KoeSpace.s12,
                     KoeSpace.s24,
                     KoeSpace.s16 + MediaQuery.viewInsetsOf(context).bottom,
                   ),
-                  child: footer,
-                )
-              else if (primary != null)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    KoeSpace.s24,
-                    KoeSpace.s8,
-                    KoeSpace.s24,
-                    KoeSpace.s16 + MediaQuery.viewInsetsOf(context).bottom,
-                  ),
-                  child: FilledButton(
-                    onPressed: onPrimary,
-                    child: Text(primary!),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (secondary != null) ...[
+                        secondary!,
+                        if (footer != null || primary != null)
+                          const SizedBox(height: KoeSpace.s8),
+                      ],
+                      if (footer != null)
+                        footer!
+                      else if (primary != null)
+                        FilledButton(
+                          onPressed: onPrimary,
+                          child: Text(primary!),
+                        ),
+                    ],
                   ),
                 ),
             ],
