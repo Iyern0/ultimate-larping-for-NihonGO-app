@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../data/database.dart';
 import '../data/grammar.dart';
 import '../theme.dart';
+import '../ui/card_face.dart';
+import '../ui/page.dart';
+import '../ui/tokens.dart';
 
 /// One pattern, then three sentences of your own, out loud. Reading the
 /// explanation is not the pass condition; producing three sentences is.
@@ -86,126 +89,89 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(icon: const Icon(Icons.close), onPressed: _close),
-        title: Text(
-          'GRAMMAR',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: _buildBody(theme, scheme),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBody(ThemeData theme, ColorScheme scheme) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-    }
-    if (_error != null) {
-      return Center(
-        child: Text(_error!,
-            textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+      return const KoePage(
+        eyebrow: 'GRAMMAR',
+        purpose: 'Dealing your patterns.',
+        child: Padding(
+          padding: EdgeInsets.only(top: KoeSpace.s32),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
       );
     }
-    if (_finished) return _buildFinished(theme, scheme);
+
+    if (_error != null) {
+      return KoePage(
+        eyebrow: 'GRAMMAR',
+        purpose: 'Your patterns could not be read.',
+        onEnd: _close,
+        child: Text(
+          'Something went wrong while loading this set.',
+          style: KoeType.body.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+
+    if (_finished) return _finishedPage();
 
     final pattern = _patterns[_index];
+    final left = _patterns.length - _index;
 
-    return SingleChildScrollView(
+    return KoePage(
+      eyebrow: 'GRAMMAR',
+      purpose: 'Use it in three sentences of your own, out loud.',
+      progress: (_index + 1, _patterns.length),
+      onEnd: _close,
+      exitWarning: '$left ${left == 1 ? 'pattern' : 'patterns'} left in this session.',
+      footer: BinaryAnswerRow(
+        onMissed: () => _answer(false),
+        onKnown: () => _answer(true),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                '${_index + 1} / ${_patterns.length}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '$_seenTotal / $_allTotal seen',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: KoeColor.matcha,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: (_index + 1) / _patterns.length,
-              minHeight: 4,
-              backgroundColor: scheme.surfaceContainerHighest,
-              valueColor: const AlwaysStoppedAnimation(KoeColor.vermilion),
-            ),
-          ),
-          const SizedBox(height: 28),
-          Text(pattern.name, style: theme.textTheme.displaySmall),
-          const SizedBox(height: 10),
-          Text(
-            pattern.frame,
-            style: theme.textTheme.bodyMedium?.copyWith(height: 1.55),
-          ),
-          const SizedBox(height: 22),
+          Text(pattern.name, style: KoeType.display.copyWith(fontSize: 34)),
+          const SizedBox(height: KoeSpace.s8),
+          Text(pattern.frame, style: KoeType.body),
+          const SizedBox(height: KoeSpace.s16),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(14),
+            padding: const EdgeInsets.symmetric(
+              horizontal: KoeSpace.s16,
+              vertical: KoeSpace.s12,
+            ),
+            decoration: koeSurface(
+              Theme.of(context).colorScheme.surfaceContainerHighest
+                  .withValues(alpha: 0.4),
+              Theme.of(context).colorScheme.outline,
+              radius: KoeRadius.field,
             ),
             child: Column(
               children: [
-                Text(pattern.example, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 4),
+                Text(pattern.example, style: KoeType.title.copyWith(fontSize: 17)),
+                const SizedBox(height: KoeSpace.s4),
                 Text(
                   pattern.exampleGloss,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
+                  textAlign: TextAlign.center,
+                  style: KoeType.body.copyWith(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: KoeSpace.s24),
           Text(
             'NOW SAY THREE OF YOUR OWN',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1,
-              color: scheme.onSurfaceVariant,
-            ),
+            style: KoeType.label(Theme.of(context).colorScheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: KoeSpace.s12),
           for (var i = 0; i < pattern.prompts.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: KoeSpace.s8),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -232,66 +198,54 @@ class _GrammarDrillScreenState extends State<GrammarDrillScreen> {
                   Expanded(
                     child: Text(
                       pattern.prompts[i],
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                      style: KoeType.body,
                     ),
                   ),
                 ],
               ),
             ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _answer(false),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    side: BorderSide(color: scheme.outline),
-                    foregroundColor: scheme.onSurface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text('Not yet'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => _answer(true),
-                  child: const Text('Said all three'),
-                ),
-              ),
-            ],
+          const SizedBox(height: KoeSpace.s8),
+          Text(
+            '$_seenTotal / $_allTotal patterns seen',
+            style: KoeType.number.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(height: 16),
         ],
       ),
     );
   }
 
-  Widget _buildFinished(ThemeData theme, ColorScheme scheme) {
+  Widget _finishedPage() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final total = _patterns.length;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(total == 0 ? Icons.check_circle_outline : Icons.done_all,
-            size: 44, color: KoeColor.matcha),
-        const SizedBox(height: 16),
-        Text(total == 0 ? 'Nothing due' : '$_spoken of $total',
-            style: theme.textTheme.displaySmall),
-        const SizedBox(height: 8),
-        Text(
-          total == 0
-              ? 'Every pattern is resting until its next review.'
-              : 'A pattern you have said out loud is a pattern you can use.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: scheme.onSurfaceVariant),
+    return KoePage(
+      eyebrow: 'GRAMMAR',
+      purpose: total == 0 ? 'Nothing due right now.' : 'Session finished.',
+      primary: 'Back to Today',
+      onPrimary: _close,
+      scroll: false,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(total == 0 ? Icons.check_circle_outline : Icons.done_all,
+                size: 44, color: KoeColor.matcha),
+            const SizedBox(height: KoeSpace.s16),
+            Text(total == 0 ? 'Nothing due' : '$_spoken of $total',
+                style: KoeType.display.copyWith(fontSize: 40)),
+            const SizedBox(height: KoeSpace.s8),
+            Text(
+              total == 0
+                  ? 'Every pattern is resting until its next review.'
+                  : 'A pattern you have said out loud is a pattern you can use.',
+              textAlign: TextAlign.center,
+              style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
         ),
-        const SizedBox(height: 28),
-        FilledButton(onPressed: _close, child: const Text('Done')),
-      ],
+      ),
     );
   }
 }

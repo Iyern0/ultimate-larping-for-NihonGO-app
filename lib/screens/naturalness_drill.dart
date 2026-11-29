@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../data/database.dart';
 import '../data/naturalness.dart';
 import '../theme.dart';
+import '../ui/card_face.dart';
+import '../ui/page.dart';
+import '../ui/tokens.dart';
 
 /// Production drill: the target is always visible. You are not being tested on
 /// recall — you are rehearsing something that has to come out without thought.
@@ -86,177 +89,125 @@ class _NaturalnessDrillScreenState extends State<NaturalnessDrillScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(icon: const Icon(Icons.close), onPressed: _close),
-        title: Text(
-          'NATURALNESS',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: _buildBody(theme, scheme),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBody(ThemeData theme, ColorScheme scheme) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-    }
-    if (_error != null) {
-      return Center(
-        child: Text(_error!,
-            textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+      return const KoePage(
+        eyebrow: 'NATURALNESS',
+        purpose: 'Dealing your phrases.',
+        child: Padding(
+          padding: EdgeInsets.only(top: KoeSpace.s32),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
       );
     }
-    if (_finished) return _buildFinished(theme, scheme);
+
+    if (_error != null) {
+      return KoePage(
+        eyebrow: 'NATURALNESS',
+        purpose: 'Your phrases could not be read.',
+        onEnd: _close,
+        child: Text(
+          'Something went wrong while loading this set.',
+          style: KoeType.body.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+
+    if (_finished) return _finishedPage();
 
     final card = _cards[_index];
+    final scheme = Theme.of(context).colorScheme;
+    final left = _cards.length - _index;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              '${_index + 1} / ${_cards.length}',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+    return KoePage(
+      eyebrow: 'NATURALNESS',
+      purpose: 'Say the target out loud. It stays on screen on purpose.',
+      progress: (_index + 1, _cards.length),
+      scroll: false,
+      onEnd: _close,
+      exitWarning: '$left ${left == 1 ? 'card' : 'cards'} left in this session.',
+      footer: BinaryAnswerRow(
+        onMissed: () => _answer(false),
+        onKnown: () => _answer(true),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: KoeSpace.s8,
+              vertical: KoeSpace.s4,
             ),
-            const Spacer(),
-            Text(
-              '$_seenTotal / $_allTotal seen',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: KoeColor.matcha,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
+            decoration: BoxDecoration(
+              color: KoeColor.matcha.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(KoeRadius.chip),
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: (_index + 1) / _cards.length,
-            minHeight: 4,
-            backgroundColor: scheme.surfaceContainerHighest,
-            valueColor: const AlwaysStoppedAnimation(KoeColor.vermilion),
-          ),
-        ),
-        const SizedBox(height: 40),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: KoeColor.matcha.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            card.kind.label.toUpperCase(),
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.9,
-              color: KoeColor.matcha,
+            child: Text(
+              card.kind.label.toUpperCase(),
+              style: KoeType.label(KoeColor.matcha),
             ),
           ),
-        ),
-        const SizedBox(height: 18),
-        Text(
-          card.prompt,
-          style: theme.textTheme.titleLarge?.copyWith(height: 1.45),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          card.target,
-          style: const TextStyle(
-            fontSize: 30,
-            height: 1.4,
-            fontWeight: FontWeight.w500,
-            color: KoeColor.vermilion,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          card.note,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            height: 1.55,
-          ),
-        ),
-        const Spacer(),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => _answer(false),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  side: BorderSide(color: scheme.outline),
-                  foregroundColor: scheme.onSurface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: const Text('Skipped'),
-              ),
+          const SizedBox(height: KoeSpace.s16),
+          Text(card.prompt, style: KoeType.title.copyWith(height: 1.45)),
+          const SizedBox(height: KoeSpace.s16),
+          Text(
+            card.target,
+            style: KoeType.title.copyWith(
+              fontSize: 30,
+              height: 1.4,
+              color: KoeColor.vermilion,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton(
-                onPressed: () => _answer(true),
-                child: const Text('Said it'),
-              ),
+          ),
+          const SizedBox(height: KoeSpace.s12),
+          Text(
+            card.note,
+            style: KoeType.body.copyWith(
+              fontSize: 13,
+              height: 1.55,
+              color: scheme.onSurfaceVariant,
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-      ],
+          ),
+          const SizedBox(height: KoeSpace.s16),
+          Text(
+            '$_seenTotal / $_allTotal seen',
+            style: KoeType.number.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildFinished(ThemeData theme, ColorScheme scheme) {
+  Widget _finishedPage() {
+    final scheme = Theme.of(context).colorScheme;
     final total = _cards.length;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(total == 0 ? Icons.check_circle_outline : Icons.record_voice_over,
-            size: 44, color: KoeColor.matcha),
-        const SizedBox(height: 16),
-        Text(total == 0 ? 'Nothing due' : '$_said of $total',
-            style: theme.textTheme.displaySmall),
-        const SizedBox(height: 8),
-        Text(
-          total == 0
-              ? 'Every card is resting until its next review.'
-              : 'A filler you decided on beats a filler that never came.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: scheme.onSurfaceVariant),
+    return KoePage(
+      eyebrow: 'NATURALNESS',
+      purpose: total == 0 ? 'Nothing due right now.' : 'Session finished.',
+      primary: 'Back to Today',
+      onPrimary: _close,
+      scroll: false,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(total == 0 ? Icons.check_circle_outline : Icons.record_voice_over,
+                size: 44, color: KoeColor.matcha),
+            const SizedBox(height: KoeSpace.s16),
+            Text(total == 0 ? 'Nothing due' : '$_said of $total',
+                style: KoeType.display.copyWith(fontSize: 40)),
+            const SizedBox(height: KoeSpace.s8),
+            Text(
+              total == 0
+                  ? 'Every card is resting until its next review.'
+                  : 'A filler you decided on beats a filler that never came.',
+              textAlign: TextAlign.center,
+              style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
         ),
-        const SizedBox(height: 28),
-        FilledButton(onPressed: _close, child: const Text('Done')),
-      ],
+      ),
     );
   }
 }

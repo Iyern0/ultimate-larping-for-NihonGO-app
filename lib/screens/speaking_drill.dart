@@ -9,6 +9,8 @@ import '../data/database.dart';
 import '../data/prompts.dart';
 import '../services/mora.dart';
 import '../theme.dart';
+import '../ui/page.dart';
+import '../ui/tokens.dart';
 
 /// Record the prompt, look at your timing, hear it back.
 ///
@@ -167,137 +169,139 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        leading: widget.sessionId == null
-            ? null
-            : IconButton(icon: const Icon(Icons.close), onPressed: _finish),
-        title: Text(
-          'SPEAKING',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-            color: scheme.onSurfaceVariant,
+    if (_phase == _Phase.unavailable) {
+      return KoePage(
+        eyebrow: 'SPEAKING',
+        purpose: 'This block needs a microphone.',
+        scroll: false,
+        onEnd: _finish,
+        primary: 'Skip today',
+        onPrimary: _finish,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.mic_off, size: 44, color: scheme.onSurfaceVariant),
+              const SizedBox(height: KoeSpace.s16),
+              Text('No mic here', style: KoeType.display.copyWith(fontSize: 34)),
+              const SizedBox(height: KoeSpace.s8),
+              Text(
+                _unavailableReason ?? 'The microphone is unavailable.',
+                textAlign: TextAlign.center,
+                style: KoeType.body.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 13,
+                ),
+              ),
+            ],
           ),
         ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: _phase == _Phase.unavailable
-              ? _buildUnavailable(theme, scheme)
-              : _buildMain(theme, scheme),
-        ),
-      ),
-    );
-  }
+      );
+    }
 
-  Widget _buildUnavailable(ThemeData theme, ColorScheme scheme) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.mic_off, size: 44, color: scheme.onSurfaceVariant),
-        const SizedBox(height: 16),
-        Text('No mic here', style: theme.textTheme.displaySmall),
-        const SizedBox(height: 10),
-        Text(
-          _unavailableReason ?? 'The microphone is unavailable.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5),
-        ),
-        const SizedBox(height: 26),
-        FilledButton(onPressed: _finish, child: const Text('Skip today')),
-      ],
-    );
-  }
+    final recording = _phase == _Phase.recording;
+    final last = _index + 1 >= speakingPrompts.length;
 
-  Widget _buildMain(ThemeData theme, ColorScheme scheme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              '${_index + 1} / ${speakingPrompts.length}',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
+    return KoePage(
+      eyebrow: 'SPEAKING',
+      purpose: recording
+          ? 'Recording — keep talking.'
+          : (_phase == _Phase.result
+              ? 'Listen back, then move on.'
+              : 'Read the target, then record it out loud.'),
+      progress: (_index + 1, speakingPrompts.length),
+      scroll: false,
+      onEnd: _finish,
+      exitWarning: recording
+          ? 'One recording in progress. Leaving throws it away.'
+          : null,
+      primary: recording
+          ? 'Stop'
+          : (_phase == _Phase.result ? (last ? 'Finish' : 'Next prompt') : 'Record'),
+      onPrimary: recording
+          ? () => _stop()
+          : (_phase == _Phase.result ? _next : _start),
+      footer: _phase == _Phase.result
+          ? Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _replay,
+                icon: const Icon(Icons.play_arrow, size: 18),
+                label: Text(
+                  'Hear it',
+                  style: KoeType.body.copyWith(fontSize: 13),
+                ),
+              ),
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                recording ? 'REC $_spokenSeconds s' : 'attempts $_attempts',
+                style: KoeType.number.copyWith(
+                  color: recording ? KoeColor.vermilion : scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: KoeSpace.s24),
+          Text(
+            _prompt.situation,
+            style: KoeType.body.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: KoeSpace.s16),
+          Text(
+            _prompt.target,
+            style: KoeType.title.copyWith(
+              fontSize: 30,
+              height: 1.5,
+              color: KoeColor.vermilion,
+            ),
+          ),
+          const SizedBox(height: KoeSpace.s8),
+          Text(
+            _prompt.note,
+            style: KoeType.body.copyWith(
+              fontSize: 13,
+              height: 1.55,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const Spacer(),
+          if (_phase == _Phase.analysing)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: KoeSpace.s24),
+                child: CircularProgressIndicator(strokeWidth: 2),
               ),
             ),
-            const Spacer(),
-            Text(
-              _phase == _Phase.recording ? 'REC $_spokenSeconds s' : 'attempts $_attempts',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: _phase == _Phase.recording
-                    ? KoeColor.vermilion
-                    : scheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
+          if (_phase == _Phase.result && _result != null) _resultBlock(),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: KoeSpace.s12),
+              child: Text(
+                _error!,
+                style: KoeType.body.copyWith(
+                  fontSize: 13,
+                  color: scheme.error,
+                ),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 26),
-        Text(
-          _prompt.situation,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-            height: 1.45,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          _prompt.target,
-          style: const TextStyle(
-            fontSize: 30,
-            height: 1.5,
-            fontWeight: FontWeight.w500,
-            color: KoeColor.vermilion,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          _prompt.note,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            height: 1.55,
-          ),
-        ),
-        const Spacer(),
-        if (_phase == _Phase.result && _result != null)
-          _buildResult(theme, scheme),
-        if (_phase == _Phase.analysing)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: 24),
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(_error!,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.error)),
-          ),
-        _buildControls(theme, scheme),
-        const SizedBox(height: 8),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildResult(ThemeData theme, ColorScheme scheme) {
+  Widget _resultBlock() {
+    final scheme = Theme.of(context).colorScheme;
     final r = _result!;
     final diff = r.nuclei - _prompt.morae;
     final diffLabel = diff == 0
@@ -308,11 +312,14 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 18),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(14),
+      padding: const EdgeInsets.symmetric(
+        horizontal: KoeSpace.s16,
+        vertical: KoeSpace.s12,
+      ),
+      decoration: koeSurface(
+        scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        scheme.outline,
+        radius: KoeRadius.field,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -320,22 +327,19 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
           Row(
             children: [
               _metric('BEATS', r.nuclei.toString(), 'expected ${_prompt.morae}  $diffLabel'),
-              const SizedBox(width: 18),
+              const SizedBox(width: KoeSpace.s16),
               _metric(
                   'EVENNESS',
                   (1 - r.rhythmVariation).clamp(0.0, 1.0).toStringAsFixed(2),
                   'want > 0.62'),
-              const SizedBox(width: 18),
+              const SizedBox(width: KoeSpace.s16),
               _metric('GAP', '${r.meanIntervalMs.round()}', 'ms between beats'),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: KoeSpace.s12),
           Text(
             r.verdict,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurface,
-              height: 1.5,
-            ),
+            style: KoeType.body.copyWith(fontSize: 13, height: 1.5),
           ),
         ],
       ),
@@ -347,74 +351,18 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-              color: KoeColor.matcha,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-          ),
+          Text(label, style: KoeType.label(KoeColor.matcha)),
+          const SizedBox(height: KoeSpace.s4),
+          Text(value, style: KoeType.title.copyWith(fontSize: 22)),
           Text(
             sub,
-            style: const TextStyle(fontSize: 10, color: Colors.grey),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildControls(ThemeData theme, ColorScheme scheme) {
-    if (_phase == _Phase.result) {
-      return Row(
-        children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: _replay,
-              icon: const Icon(Icons.play_arrow, size: 18),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                side: BorderSide(color: scheme.outline),
-                foregroundColor: scheme.onSurface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              label: const Text('Hear it'),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton(
-              onPressed: _next,
-              child: Text(_index + 1 >= speakingPrompts.length
-                  ? 'Finish'
-                  : 'Next prompt'),
+            style: KoeType.body.copyWith(
+              fontSize: 10,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],
-      );
-    }
-
-    final recording = _phase == _Phase.recording;
-    return FilledButton.icon(
-      onPressed: recording ? _stop : _start,
-      icon: Icon(recording ? Icons.stop : Icons.mic, size: 20),
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
-        backgroundColor: recording ? scheme.error : KoeColor.vermilion,
       ),
-      label: Text(recording ? 'Stop' : 'Record'),
     );
   }
 }

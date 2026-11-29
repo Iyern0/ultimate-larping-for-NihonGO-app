@@ -61,3 +61,11 @@ Converted: `lib/screens/today.dart` (Speaking/Review blocks now call `onOpenTab`
 `lib/main.dart` passes `onOpenTab` and drops the outer `SafeArea`; `Scaffold` now appears exactly twice in the app — `lib/main.dart` and `lib/ui/page.dart`.
 **Artefacts:** `lib/ui/tokens.dart`, `lib/ui/page.dart`, `lib/ui/card_face.dart`, `lib/main.dart`, `lib/screens/{today,review,progress,vocab_drill}.dart`, `docs/superpowers/plans/2026-11-29-ui-shell-and-anki-import.md`. Commit `0d9607f` plus a follow-up for the card face.
 **Status:** ⚠️ provisional — `flutter analyze` clean, **nothing visually verified** (no device, no AVD); five drill screens still carry their own chrome.
+
+### 2026-11-29 18:05 — Remaining five drill screens converted (batch 1 complete)
+**What happened:** Finished the chrome unification: the last five screens that still built their own `Scaffold`+`AppBar`+close-X now return `KoePage` bodies.
+**Found / changed:** `lib/screens/kana_gate.dart` (glyph as the card face, romaji in the reading slot, `Show answer` → binary pair), `lib/screens/grammar_drill.dart` (pattern block + numbered prompts, binary pair pinned in the footer), `lib/screens/naturalness_drill.dart` (target stays visible, kind chip, binary pair), `lib/screens/retell_screen.dart` (timer ring, `Start talking`/`Finish` as the single primary, `Reset timer` demoted to the footer), `lib/screens/speaking_drill.dart` (record/stop/next as the primary, `Hear it` in the footer, metrics block rebuilt on the type scale).
+Every screen now states its purpose in one sentence and carries exactly one primary action; exits go through `End`/back with a confirm when work remains.
+Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only in `lib/main.dart` and `lib/ui/page.dart` (grep), down from 8 screen files.
+**Artefacts:** `lib/screens/{kana_gate,grammar_drill,naturalness_drill,retell_screen,speaking_drill}.dart`.
+**Status:** ⚠️ provisional — compiles and analyses clean; **still not seen on a screen** (no device, no AVD).
