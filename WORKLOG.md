@@ -79,3 +79,14 @@ Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only
 - Unproven: the ZIP/SQLite path cannot execute on this host (`sqflite` needs a device) and there is no device or AVD, so import on a real `.apkg` is untested end to end.
 **Artefacts:** `lib/data/anki/{models,template,apkg,importer}.dart`, `lib/screens/{decks,anki_study}.dart`, `lib/data/database.dart`, `lib/main.dart`, `pubspec.yaml`, `test/anki_template_test.dart`, spec Amendments.
 **Status:** ⚠️ provisional — code complete, `analyze` + unit tests green, no runtime evidence.
+
+### 2026-11-29 18:25 — Anki import verified on a real SQLite engine; debug APK built
+**What happened:** Replaced "no runtime evidence" with three test files that run the production import code on the desktop SQLite engine, and built a debug APK to prove the app compiles.
+**Found / changed:**
+- `test/apkg_import_test.dart` builds a real `.apkg` on disk (ZIP via `archive`, SQLite via `sqflite_common_ffi`) and asserts deck name `Core` from `Japanese::Core`, the rendered front/back, the extracted `a.mp3`, that `collection.anki21b` wins over the dummy `collection.anki2`, and both failure messages.
+- `test/anki_database_test.dart` drives `replaceDeck` → `deckSummaries` → `dueAnkiCards` → `recordAnkiCard` → re-import → `deleteDeck`. First assertion written ("an int parameter does not match a TEXT key") was **wrong**: SQLite applies the column's TEXT affinity, so 7 matches '7'. Production still passes strings.
+- `_deleteDeck`/`replaceDeck` now pass `id` as strings into the `anki_state` delete (was ints; no behaviour change on SQLite, but it is what the schema says).
+- `flutter test` 16/16. `flutter build apk --debug` → `buildpp\outputslutter-apkpp-debug.apk`, 181.5 s, exit 0.
+- Still unverified: the `file_picker` call, `path_provider` locations and every pixel — no device and no AVD exists here.
+**Artefacts:** `test/{apkg_import_test,anki_database_test,anki_template_test}.dart`, `lib/data/database.dart`, spec Amendments §3, `pubspec.yaml` (dev: `sqflite_common_ffi`, `sqlite3`).
+**Status:** ⚠️ provisional — logic proven on desktop SQLite, phone-only pieces untested.

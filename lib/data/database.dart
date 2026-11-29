@@ -636,7 +636,9 @@ class AppDatabase {
           whereArgs: [oldId],
         );
         if (cardIds.isNotEmpty) {
-          final ids = cardIds.map((c) => c['id'] as int).toList();
+          // anki_state.id is TEXT, so the parameters must be strings or SQLite
+          // compares text to integers and matches nothing.
+          final ids = cardIds.map((c) => '${c['id']}').toList();
           final marks = List.filled(ids.length, '?').join(',');
           await txn.delete('anki_state', where: 'id IN ($marks)', whereArgs: ids);
         }
@@ -683,7 +685,7 @@ class AppDatabase {
         whereArgs: [deckId],
       );
       if (cardIds.isNotEmpty) {
-        final ids = cardIds.map((c) => c['id'] as int).toList();
+        final ids = cardIds.map((c) => '${c['id']}').toList();
         final marks = List.filled(ids.length, '?').join(',');
         await txn.delete('anki_state', where: 'id IN ($marks)', whereArgs: ids);
       }
