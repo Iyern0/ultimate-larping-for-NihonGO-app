@@ -6,6 +6,8 @@ import '../data/kana.dart';
 import '../data/naturalness.dart';
 import '../data/vocabulary.dart';
 import '../theme.dart';
+import '../ui/page.dart';
+import '../ui/tokens.dart';
 
 /// Proof of work, not a motivational dashboard. Every number here is a count of
 /// something you produced, and every one of them can go down if you skip.
@@ -64,31 +66,23 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final scheme = theme.colorScheme;
 
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+      return KoePage(
+        eyebrow: 'PROGRESS',
+        purpose: 'Counting what you have produced.',
+        child: const Padding(
+          padding: EdgeInsets.only(top: KoeSpace.s32),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
+      );
     }
 
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 96),
+    return KoePage(
+      eyebrow: 'PROGRESS',
+      purpose: '$_sessions session${_sessions == 1 ? '' : 's'} · '
+          '$_streak day${_streak == 1 ? '' : 's'} in a row · read-only',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('PROGRESS',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-                color: scheme.onSurfaceVariant,
-              )),
-          const SizedBox(height: 10),
-          Text('$_sessions session${_sessions == 1 ? '' : 's'}',
-              style: theme.textTheme.displaySmall),
-          const SizedBox(height: 6),
-          Text(
-            '$_streak day${_streak == 1 ? '' : 's'} in a row · every number '
-            'below counts something you produced out loud.',
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5),
-          ),
-          const SizedBox(height: 24),
           _CoverageCard(
             label: 'KANA',
             seen: _kana.seen,

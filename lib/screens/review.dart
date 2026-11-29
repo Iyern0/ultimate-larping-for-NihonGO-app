@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../data/database.dart';
 import '../theme.dart';
+import '../ui/page.dart';
+import '../ui/tokens.dart';
 
 /// The ledger: a mistake gets filed with the version you actually said, comes
 /// back on a fixed interval, and leaves only after you say the corrected one
@@ -145,55 +147,38 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final scheme = theme.colorScheme;
 
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+      return KoePage(
+        eyebrow: 'REVIEW',
+        purpose: 'Reading your ledger.',
+        child: const Padding(
+          padding: EdgeInsets.only(top: KoeSpace.s32),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
+      );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addCorrection,
-        backgroundColor: KoeColor.vermilion,
-        foregroundColor: Colors.black,
-        child: const Icon(Icons.add),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 96),
-          children: [
-            Text('REVIEW',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                  color: scheme.onSurfaceVariant,
-                )),
-            const SizedBox(height: 10),
-            Text(_due.isEmpty ? 'Nothing due yet' : '${_due.length} to re-say',
-                style: theme.textTheme.displaySmall),
-            const SizedBox(height: 8),
-            Text(
-              _due.isEmpty
-                  ? 'Review is where a mistake stops being a mistake.'
-                  : 'Say the corrected version out loud. It leaves the ledger '
-                      'when you get it right.',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5),
-            ),
-            const SizedBox(height: 22),
-            if (_due.isEmpty)
-              _buildEmpty(theme, scheme)
-            else
-              for (final row in _due) _buildCard(theme, scheme, row),
-            const SizedBox(height: 24),
-            Text(
-              _open == 0
-                  ? 'The ledger is empty.'
-                  : '$_open correction${_open == 1 ? '' : 's'} filed so far.',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
-        ),
+    return KoePage(
+      eyebrow: 'REVIEW',
+      purpose: _due.isEmpty
+          ? 'Where a mistake stops being a mistake.'
+          : 'Say the corrected version out loud. It leaves when you get it right.',
+      primary: 'Log a correction',
+      onPrimary: _addCorrection,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_due.isEmpty)
+            _buildEmpty(theme, scheme)
+          else
+            for (final row in _due) _buildCard(theme, scheme, row),
+          const SizedBox(height: KoeSpace.s24),
+          Text(
+            _open == 0
+                ? 'The ledger is empty.'
+                : '$_open correction${_open == 1 ? '' : 's'} filed so far.',
+            style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
       ),
     );
   }

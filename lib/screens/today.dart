@@ -3,16 +3,20 @@ import 'package:flutter/material.dart';
 import '../data/database.dart';
 import '../models.dart';
 import '../theme.dart';
+import '../ui/page.dart';
+import '../ui/tokens.dart';
 import '../widgets.dart';
 import 'grammar_drill.dart';
 import 'kana_gate.dart';
 import 'naturalness_drill.dart';
 import 'retell_screen.dart';
-import 'speaking_drill.dart';
 import 'vocab_drill.dart';
 
 class TodayScreen extends StatefulWidget {
-  const TodayScreen({super.key});
+  const TodayScreen({super.key, this.onOpenTab});
+
+  /// Lets Today send the owner to a tab instead of pushing a duplicate screen.
+  final ValueChanged<int>? onOpenTab;
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
@@ -77,12 +81,22 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   Future<void> _openBlock(SessionBlock block) async {
+    // Speaking and Review are tabs. Pushing them from here was the duplicate
+    // door the UI overhaul removed.
+    if (block.kind == BlockKind.speaking) {
+      widget.onOpenTab?.call(1);
+      return;
+    }
+    if (block.kind == BlockKind.review) {
+      widget.onOpenTab?.call(2);
+      return;
+    }
+
     final Widget Function(int sessionId)? builder = switch (block.kind) {
       BlockKind.kana => (id) => KanaGateScreen(sessionId: id),
       BlockKind.vocab => (id) => VocabDrillScreen(sessionId: id),
       BlockKind.naturalness => (id) => NaturalnessDrillScreen(sessionId: id),
       BlockKind.grammar => (id) => GrammarDrillScreen(sessionId: id),
-      BlockKind.speaking => (id) => SpeakingDrillScreen(sessionId: id),
       BlockKind.retell || BlockKind.input => (id) => RetellScreen(sessionId: id),
       _ => null,
     };
@@ -113,122 +127,94 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final now = DateTime.now();
     final weekday = _weekdays[now.weekday - 1];
 
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-    }
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            'Database error:\n$_error',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall,
-          ),
+      return KoePage(
+        eyebrow: 'TODAY',
+        purpose: 'Reading your plan.',
+        child: const Padding(
+          padding: EdgeInsets.only(top: KoeSpace.s32),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
         ),
       );
     }
 
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${weekday.toUpperCase()} · DAY ${_dayIndex + 1}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text("Today's session", style: theme.textTheme.displaySmall),
-                const SizedBox(height: 6),
-                Text(
-                  '${_plan.blocks.length} blocks · ${_plan.totalMinutes} min · '
-                  'ends with speaking',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _StatusStrip(
-                  streak: _streak,
-                  seen: _kanaSeen,
-                  solid: _kanaSolid,
-                  total: _kanaTotal,
-                  wordSeen: _wordSeen,
-                  wordSolid: _wordSolid,
-                  wordTotal: _wordTotal,
-                ),
-                const SizedBox(height: 12),
-              ],
+    if (_error != null) {
+      return KoePage(
+        eyebrow: 'TODAY',
+        purpose: 'Your plan could not be read.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Something went wrong while loading your data.',
+              style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: KoeSpace.s12),
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  _loading = true;
+                  _error = null;
+                });
+                _load();
+              },
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return KoePage(
+      eyebrow: '${weekday.toUpperCase()} · DAY ${_dayIndex + 1}',
+      purpose: '${_plan.blocks.length} blocks · ${_plan.totalMinutes} min · '
+          'shortest first, ends with speaking',
+      primary: 'Start session',
+      onPrimary: () => _openBlock(_plan.first),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _StatusStrip(
+            streak: _streak,
+            seen: _kanaSeen,
+            solid: _kanaSolid,
+            total: _kanaTotal,
+            wordSeen: _wordSeen,
+            wordSolid: _wordSolid,
+            wordTotal: _wordTotal,
+          ),
+          const SizedBox(height: KoeSpace.s24),
+          SectionLabel(
+            'Today, in order',
+            trailing: Text(
+              '${_plan.blocks.length} blocks',
+              style: KoeType.number.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          sliver: SliverToBoxAdapter(
-            child: SectionLabel(
-              'Order matters',
-              trailing: Text(
-                'shortest first',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 11,
-                ),
-              ),
-            ),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          sliver: SliverList.separated(
-            itemCount: _plan.blocks.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, i) => BlockCard(
+          const SizedBox(height: KoeSpace.s8),
+          for (var i = 0; i < _plan.blocks.length; i++) ...[
+            BlockCard(
               position: i + 1,
               block: _plan.blocks[i],
               onTap: () => _openBlock(_plan.blocks[i]),
             ),
-          ),
-        ),
-        const SliverPadding(padding: EdgeInsets.only(bottom: 16)),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              children: [
-                FilledButton(
-                  onPressed: () => _openBlock(_plan.first),
-                  child: const Text('Start session'),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'One session, then stop. A second one today is how streaks '
-                  'turn into quits.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 11,
-                    height: 1.5,
-                  ),
-                ),
-              ],
+            if (i < _plan.blocks.length - 1) const SizedBox(height: KoeSpace.s8),
+          ],
+          const SizedBox(height: KoeSpace.s16),
+          Text(
+            'One session, then stop. A second one today is how streaks turn '
+            'into quits.',
+            style: KoeType.body.copyWith(
+              fontSize: 11,
+              color: scheme.onSurfaceVariant,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -286,16 +272,14 @@ class _StatusStrip extends StatelessWidget {
                         streak == 0
                             ? 'No streak yet'
                             : '$streak ${streak == 1 ? "day" : "days"} in a row',
-                        style:
-                            theme.textTheme.titleMedium?.copyWith(fontSize: 14),
+                        style: KoeType.title.copyWith(fontSize: 14),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Missing a day is allowed. Coming back is the skill.',
-                        style: theme.textTheme.bodySmall?.copyWith(
+                        style: KoeType.body.copyWith(
                           color: scheme.onSurfaceVariant,
                           fontSize: 11,
-                          height: 1.4,
                         ),
                       ),
                     ],
@@ -304,7 +288,12 @@ class _StatusStrip extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            _CoverageRow(label: 'HIRAGANA', seen: seen, solid: solid, total: total),
+            _CoverageRow(
+              label: 'HIRAGANA',
+              seen: seen,
+              solid: solid,
+              total: total,
+            ),
             const SizedBox(height: 8),
             _CoverageRow(
               label: 'WORDS',
@@ -345,22 +334,12 @@ class _CoverageRow extends StatelessWidget {
           children: [
             Text(
               solid > 0 ? '$label · $solid SOLID' : label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.9,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: KoeType.label(scheme.onSurfaceVariant),
             ),
             const Spacer(),
             Text(
               '$seen / $total',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurface,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: KoeType.number.copyWith(color: scheme.onSurface),
             ),
           ],
         ),

@@ -34,10 +34,15 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
+  void _select(int index) {
+    if (index == _index) return;
+    setState(() => _index = index);
+  }
+
   // Rebuild the selected tab on every switch: these screens read the database
   // in initState, and a stale counter is worse than a lost scroll position.
   Widget _tab(int index) => switch (index) {
-        0 => const TodayScreen(),
+        0 => TodayScreen(onOpenTab: _select),
         1 => const SpeakingDrillScreen(),
         2 => const ReviewScreen(),
         _ => const ProgressScreen(),
@@ -46,10 +51,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: _tab(_index),
-      ),
+      body: _tab(_index),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
