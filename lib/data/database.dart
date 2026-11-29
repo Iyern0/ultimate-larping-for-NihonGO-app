@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+
+import 'anki/models.dart';
 
 /// Single SQLite database. Everything is local: no accounts, no sync, no
 /// network. Deleting the app deletes the data, which is the intended
@@ -16,7 +20,7 @@ class AppDatabase {
     final dir = await getDatabasesPath();
     final opened = await openDatabase(
       p.join(dir, 'koe.db'),
-      version: 3,
+      version: 4,
       onConfigure: (d) => d.execute('PRAGMA foreign_keys = ON'),
       onCreate: _createSchema,
       onUpgrade: (d, oldVersion, newVersion) async {
@@ -25,6 +29,7 @@ class AppDatabase {
           await _createDrillTable(d, 'naturalness_state');
           await _createDrillTable(d, 'grammar_state');
         }
+        if (oldVersion < 4) await _createAnkiTables(d);
       },
     );
     _cache = opened;
@@ -77,6 +82,7 @@ class AppDatabase {
     await _createVocabTable(d);
     await _createDrillTable(d, 'naturalness_state');
     await _createDrillTable(d, 'grammar_state');
+    await _createAnkiTables(d);
   }
 
   /// Every production drill tracks the same six columns, so one schema serves
@@ -115,6 +121,55 @@ class AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_vocab_due ON vocab_state(due_at)',
     );
   }
+
+  /// Imported Anki material. Decks own notes, notes own cards; the review
+  /// state lives in `anki_state`, which is shaped exactly like `vocab_state` so
+  /// the one scheduler in [_recordCard] records imported cards too.
+  Future<void> _createAnkiTables(Database d) async {
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS decks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        source_file TEXT,
+        imported_at INTEGER NOT NULL,
+        card_count INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS anki_notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        deck_id INTEGER NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+        guid TEXT,
+        fields TEXT NOT NULL,
+        tags TEXT
+      )
+    ''');
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS anki_cards (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        note_id INTEGER NOT NULL REFERENCES anki_notes(id) ON DELETE CASCADE,
+        deck_id INTEGER NOT NULL,
+        ordinal INTEGER NOT NULL,
+        front TEXT NOT NULL,
+        back TEXT NOT NULL,
+        simplified INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS anki_state (
+        id TEXT PRIMARY KEY,
+        seen INTEGER NOT NULL DEFAULT 0,
+        streak INTEGER NOT NULL DEFAULT 0,
+        lapses INTEGER NOT NULL DEFAULT 0,
+        due_at INTEGER,
+        last_seen_at INTEGER
+      )
+    ''');
+    await d.execute('CREATE INDEX IF NOT EXISTS idx_anki_state_due ON anki_state(due_at)');
+    await d.execute('CREATE INDEX IF NOT EXISTS idx_anki_cards_deck ON anki_cards(deck_id)');
+    await d.execute('CREATE INDEX IF NOT EXISTS idx_anki_notes_deck ON anki_notes(deck_id)');
+  }
+
 
   // ---------------------------------------------------------------- settings
 
@@ -481,5 +536,158 @@ class AppDatabase {
           await d.rawQuery('SELECT COUNT(*) FROM sessions'),
         ) ??
         0;
+  }
+
+  // ------------------------------------------------------------- anki decks
+
+  /// Deck rows with their live counts. `fresh` is never-seen material, `due` is
+  /// material whose review date has arrived.
+  Future<List<({int id, String name, String? sourceFile, int total, int fresh, int due})>>
+      deckSummaries() async {
+    final d = await db;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final rows = await d.rawQuery(
+      '''
+      SELECT k.id, k.name, k.source_file,
+        (SELECT COUNT(*) FROM anki_cards c WHERE c.deck_id = k.id) AS total,
+        (SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
+           WHERE c.deck_id = k.id AND s.seen = 0) AS fresh,
+        (SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
+           WHERE c.deck_id = k.id AND s.seen > 0
+             AND (s.due_at IS NULL OR s.due_at <= ?)) AS due
+      FROM decks k
+      ORDER BY k.imported_at DESC, k.id DESC
+      ''',
+      [now],
+    );
+    return rows
+        .map((r) => (
+              id: r['id'] as int,
+              name: r['name'] as String,
+              sourceFile: r['source_file'] as String?,
+              total: r['total'] as int? ?? 0,
+              fresh: r['fresh'] as int? ?? 0,
+              due: r['due'] as int? ?? 0,
+            ))
+        .toList();
+  }
+
+  /// Cards to study now: reviews before unseen material, like every other
+  /// drill in the app.
+  Future<List<Map<String, Object?>>> dueAnkiCards(int deckId,
+      {int limit = 10}) async {
+    final d = await db;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return d.rawQuery(
+      '''
+      SELECT c.id, c.front, c.back, c.simplified
+      FROM anki_cards c
+      JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
+      WHERE c.deck_id = ?
+        AND (s.due_at IS NULL OR s.due_at <= ?)
+      ORDER BY s.seen ASC, COALESCE(s.last_seen_at, 0) ASC
+      LIMIT ?
+      ''',
+      [deckId, now, limit],
+    );
+  }
+
+  Future<void> recordAnkiCard(int cardId, {required bool correct}) =>
+      _recordCard(table: 'anki_state', id: '$cardId', correct: correct);
+
+  Future<({int seen, int solid, int total})> ankiProgress(int deckId) async {
+    final d = await db;
+    Future<int> count(String? where) async =>
+        Sqflite.firstIntValue(
+          await d.rawQuery(
+            '''
+            SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
+            WHERE c.deck_id = ?${where == null ? '' : ' AND $where'}
+            ''',
+            [deckId],
+          ),
+        ) ??
+        0;
+    return (
+      seen: await count('s.seen > 0'),
+      solid: await count('s.streak >= 2'),
+      total: await count(null),
+    );
+  }
+
+  /// Write a whole deck in one transaction. A deck with the same name is
+  /// replaced, so re-importing the same file cannot duplicate material.
+  Future<int> replaceDeck(AnkiImportDeck deck) async {
+    final d = await db;
+    final importedAt = DateTime.now().millisecondsSinceEpoch;
+    return d.transaction((txn) async {
+      final existing = await txn.query(
+        'decks',
+        columns: ['id'],
+        where: 'name = ?',
+        whereArgs: [deck.name],
+      );
+      for (final row in existing) {
+        final oldId = row['id'] as int;
+        final cardIds = await txn.query(
+          'anki_cards',
+          columns: ['id'],
+          where: 'deck_id = ?',
+          whereArgs: [oldId],
+        );
+        if (cardIds.isNotEmpty) {
+          final ids = cardIds.map((c) => c['id'] as int).toList();
+          final marks = List.filled(ids.length, '?').join(',');
+          await txn.delete('anki_state', where: 'id IN ($marks)', whereArgs: ids);
+        }
+        await txn.delete('decks', where: 'id = ?', whereArgs: [oldId]);
+      }
+
+      final deckId = await txn.insert('decks', {
+        'name': deck.name,
+        'source_file': deck.sourceFile,
+        'imported_at': importedAt,
+        'card_count': deck.cardCount,
+      });
+
+      for (final note in deck.notes) {
+        final noteId = await txn.insert('anki_notes', {
+          'deck_id': deckId,
+          'guid': note.guid,
+          'fields': jsonEncode(note.fields),
+          'tags': note.tags,
+        });
+        for (final card in note.cards) {
+          final cardId = await txn.insert('anki_cards', {
+            'note_id': noteId,
+            'deck_id': deckId,
+            'ordinal': card.ordinal,
+            'front': card.front,
+            'back': card.back,
+            'simplified': card.simplified ? 1 : 0,
+          });
+          await txn.insert('anki_state', {'id': '$cardId'});
+        }
+      }
+      return deckId;
+    });
+  }
+
+  Future<void> deleteDeck(int deckId) async {
+    final d = await db;
+    await d.transaction((txn) async {
+      final cardIds = await txn.query(
+        'anki_cards',
+        columns: ['id'],
+        where: 'deck_id = ?',
+        whereArgs: [deckId],
+      );
+      if (cardIds.isNotEmpty) {
+        final ids = cardIds.map((c) => c['id'] as int).toList();
+        final marks = List.filled(ids.length, '?').join(',');
+        await txn.delete('anki_state', where: 'id IN ($marks)', whereArgs: ids);
+      }
+      await txn.delete('decks', where: 'id = ?', whereArgs: [deckId]);
+    });
   }
 }

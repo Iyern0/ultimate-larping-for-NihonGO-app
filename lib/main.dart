@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'screens/decks.dart';
 import 'screens/progress.dart';
 import 'screens/review.dart';
 import 'screens/speaking_drill.dart';
@@ -45,6 +46,7 @@ class _HomeShellState extends State<HomeShell> {
         0 => TodayScreen(onOpenTab: _select),
         1 => const SpeakingDrillScreen(),
         2 => const ReviewScreen(),
+        3 => const DecksScreen(),
         _ => const ProgressScreen(),
       };
 
@@ -70,6 +72,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.refresh_outlined),
             selectedIcon: Icon(Icons.refresh),
             label: 'Review',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.style_outlined),
+            selectedIcon: Icon(Icons.style),
+            label: 'Decks',
           ),
           NavigationDestination(
             icon: Icon(Icons.insights_outlined),

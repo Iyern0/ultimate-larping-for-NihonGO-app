@@ -69,3 +69,13 @@ Every screen now states its purpose in one sentence and carries exactly one prim
 Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only in `lib/main.dart` and `lib/ui/page.dart` (grep), down from 8 screen files.
 **Artefacts:** `lib/screens/{kana_gate,grammar_drill,naturalness_drill,retell_screen,speaking_drill}.dart`.
 **Status:** ⚠️ provisional — compiles and analyses clean; **still not seen on a screen** (no device, no AVD).
+
+### 2026-11-29 17:50 — Anki import lands: schema v4, .apkg reader, Decks tab
+**What happened:** Built the Anki half of the batch — database schema 4, an `.apkg` reader (ZIP + zstd + SQLite), the template renderer, the importer, a fifth `Decks` tab and the deck study screen. `flutter analyze` clean; `flutter test` 10/10.
+**Found / changed:**
+- Schema v4 adds `decks`, `anki_notes`, `anki_cards`, `anki_state`; the state table keys on TEXT because `_recordCard` writes a string id (deviation recorded in the spec's Amendments).
+- `lib/data/anki/template.dart` renders `{{Field}}`, `{{#F}}`/`{{^F}}`, `{{FrontSide}}`, `furigana/kanji/kana/cloze/text`; anything else degrades to a `simplified` chip instead of a half-rendered card.
+- First test run failed 6/10 and the failure was in the **test helper** (it reused a fixed note type instead of the templates it was given), not in the renderer. Re-running after fixing the helper is what actually proves the renderer.
+- Unproven: the ZIP/SQLite path cannot execute on this host (`sqflite` needs a device) and there is no device or AVD, so import on a real `.apkg` is untested end to end.
+**Artefacts:** `lib/data/anki/{models,template,apkg,importer}.dart`, `lib/screens/{decks,anki_study}.dart`, `lib/data/database.dart`, `lib/main.dart`, `pubspec.yaml`, `test/anki_template_test.dart`, spec Amendments.
+**Status:** ⚠️ provisional — code complete, `analyze` + unit tests green, no runtime evidence.

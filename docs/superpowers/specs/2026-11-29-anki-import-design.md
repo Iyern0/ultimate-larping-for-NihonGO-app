@@ -189,3 +189,9 @@ Every path returns a sentence, never a stack trace, matching batch 1's error rul
 - **Schema 18 deck naming** is unverified until a real modern file is parsed; fallback is the filename.
 - **Three new dependencies** (`archive`, `file_picker`, `path_provider`). APK grows; `path_provider` is also needed later by the FSRS backup story.
 - **Media extraction is the slow part** (hundreds of MB possible). Cancel must leave no half-deck: the transaction is the last step, and a partial media directory is deleted on failure.
+
+## Amendments (found while building)
+
+1. **`anki_state.id` is `TEXT PRIMARY KEY`, not `INTEGER AUTOINCREMENT`.** `_recordCard` at `lib/data/database.dart:192-229` takes its key as a `String` and every due query joins on it, so the DDL above cannot work unchanged. The table therefore stores the card id as text and joins read `s.id = CAST(c.id AS TEXT)`. The FSRS batch still absorbs this table.
+2. **The pipeline runs inline, not on a background isolate.** Steps 2-8 are `await`ed on the UI isolate with `ApkgProgress(phase, done, total)` callbacks driving a progress bar. A 300 MB deck can jank the frame; moving it behind `compute` is a known follow-up, not an unstated difference.
+3. **`tool/inspect_apkg.dart` and the fixture `.apkg` were not built.** The verification that exists instead is `test/anki_template_test.dart` (10 cases over the renderer, which is pure Dart and needs no phone). The ZIP/SQLite half has **no automated proof at all** — it needs a real file on a real device.
