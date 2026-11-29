@@ -20,3 +20,9 @@ Decisions: schedule quality first; four grades (Again/Hard/Good/Easy); due-queue
 **Found / changed:** Nothing edited; they are now tracked. `docs/agents/workspace.yaml` ships with its `layout: single` line.
 **Artefacts:** `AGENTS.md`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`, `docs/agents/workspace.yaml`.
 **Status:** ✅ confirmed
+
+### 2026-11-29 15:10 — Published v0.5.0 release on GitHub
+**What happened:** Created GitHub release `v0.5.0` with the 30 Oct release APK attached, then pushed the two local commits so the spec that the release notes reference actually exists on the remote.
+**Found / changed:** The repo had zero releases, and `.gitignore:33` excludes `/build/`, so the APK could never have been committed — a release is the only GitHub delivery path. Asset `koe-0.5.0.apk`, 50,419,896 B (48.1 MiB), sha256 `14376cc9d66f7bbcdec9bd9ef9e574b245794be5367f412d80bf35b869034aa6`, upload state `uploaded`, digest matches the local file. Tag `v0.5.0` points at `0690426`, the only commit on the remote at release time; none of the newer commits touch app source.
+**Artefacts:** GitHub release `v0.5.0` (asset `koe-0.5.0.apk`); `build/koe-0.5.0.apk` and `build/RELEASE_NOTES_v0.5.0.md` (both gitignored).
+**Status:** ✅ confirmed
