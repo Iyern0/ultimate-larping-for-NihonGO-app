@@ -24,6 +24,7 @@ Three complaints, one cause: nothing in the app's chrome is owned centrally.
 | Q3 | Beginner-friendliness | **Each screen states its purpose in one sentence and offers exactly one primary action.** No first-run tour. |
 | Q4 | Appearance | **Keep dark as default.** `themeMode: ThemeMode.dark` at `lib/main.dart:21` stays; the light theme remains unused. |
 | Q5 | Execution | **Shell owns the chrome** — screens become content-only bodies. |
+| Q6 | Furigana | Over every kanji, matching Anki's ruby. **Only after "Show answer"** — the front stays a pure guess at the meaning. |
 
 ## Architecture
 
@@ -86,6 +87,31 @@ Per-kind mapping:
 | Grammar | sentence with target blanked | answer + one-line why |
 | Naturalness | stiff sentence | natural sentence + what changed |
 | Listening / retell | audio-first prompt | transcript + meaning |
+
+## Furigana
+
+Anki renders readings as ruby above each kanji; the card should look the same.
+
+**Notation.** `{base|reading}`, wrapping only the kanji run, okurigana outside it:
+
+```
+{飲|の}む            →  の over 飲, then む
+{面白|おもしろ}い     →  おもしろ over 面白, then い
+{日本|にほん}の{ゲーム|げーむ}は{面白|おもしろ}いです。
+```
+
+**Where the data lives.** A new `lib/data/ruby.dart` holding one `const` map keyed by card id — `exampleRuby` — rather than a new field on `VocabCard`. One table to review, no change to the model, and the 60 cards stay untouched. (A `wordRuby` map is deliberately **not** created yet: it would be dead data until a screen shows a headword without a kana line beneath it.)
+
+**Widget.** `lib/ui/furigana.dart`: `FuriganaText(text, style, rubyStyle)` parses the notation and emits a `WidgetSpan` per annotation containing a two-line `Column` (reading at 40 % of the base size, then the base), inline with normal text. **No annotation, no assumptions** — the string renders as plain `Text`, so a missing entry degrades to today's behaviour rather than showing a wrong reading.
+
+**Placement.** Back only. The headword already carries its reading in the kana line (`lib/screens/vocab_drill.dart:191`), so ruby over the headword would print the same reading twice; the ruby belongs on the **example sentence**, which today shows kanji with no reading at all.
+
+**Scope.** All 60 vocab example sentences now. Grammar, naturalness and retell sentences use the same widget later — they need the same one-time annotation pass.
+
+**Risks.**
+
+- Flutter has no native ruby, so each annotation is a `WidgetSpan` whose `Column` shifts the text baseline. Mitigation: fixed reading line height; final judgement needs the owner's eyes, because nothing renders here.
+- A wrong reading is worse than no reading. I author all annotations; the owner spot-checks. Any string without an entry simply stays plain.
 
 ## Screens
 
