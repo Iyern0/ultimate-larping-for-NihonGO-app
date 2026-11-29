@@ -42,3 +42,13 @@ Coverage: **46 of 46** examples that contain kanji are annotated (60 cards total
 Wired into the reveal block at `lib/screens/vocab_drill.dart` (replaces the plain `Text(card.example)`).
 **Artefacts:** `lib/ui/furigana.dart` (new), `lib/data/ruby.dart` (new), `lib/screens/vocab_drill.dart` (import + one widget swap).
 **Status:** ⚠️ provisional — `flutter analyze` clean; **visual result unverified**, no device or AVD in this environment, so ruby baseline alignment is unproven until seen on the phone.
+
+### 2026-11-29 17:20 — Anki `.apkg` import spec approved
+**What happened:** Second and last design conversation before implementation: how Koe imports a downloaded Anki deck, renders it natively and studies it. Two sections approved in chat, then written up as a spec.
+**Found / changed:** Decisions, asked one at a time: native renderer (no WebView); every imported card resets to **new** (the deck's due dates and intervals are discarded); a **fifth tab "Decks"**; import via in-app button + `file_picker` (no intent filter in v1); audio never autoplays, clips appear on the answer side.
+Schema v3 → v4 adds four tables — `decks`, `anki_notes`, `anki_cards`, `anki_state` — with `anki_state` mirroring the six columns of `vocab_state` so `_recordCard` (`lib/data/database.dart:192-229`) records imported cards without a second scheduler. Existing 139 cards untouched.
+Cards are rendered **once at import** into an internal "Koe text" markup (`{漢字|かんじ}` ruby, `[sound:]`, `[img:]`, `\n`) that the existing `FuriganaText` and `audioplayers` already handle, so the study screen needs no HTML engine. Constructs outside the supported template subset (`{{type:}}`, `{{tts:}}`, LaTeX, `<style>`, …) set `simplified = 1` and the card shows a chip instead of silently rendering half a card.
+Re-import policy (decided, not asked): a deck whose name matches an existing one is replaced in one transaction, old media directory deleted only after the new rows land.
+Verification path for a machine with no device: `tool/inspect_apkg.dart` CLI over `sqlite3` FFI parses a real `.apkg`, plus one fixture `.apkg` with exact expected front/back strings.
+**Artefacts:** `docs/superpowers/specs/2026-11-29-anki-import-design.md` (new).
+**Status:** ✅ confirmed — spec written and committed; no code written yet.
