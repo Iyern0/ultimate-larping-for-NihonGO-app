@@ -154,3 +154,9 @@ Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only
 **Artefacts:** `assets/grammar/turns.json`, `assets/audio/grammar/*.mp3` (480), `tool/gen_grammar_audio.ps1`, `lib/data/{grammar_turns,database}.dart`, `lib/screens/{grammar_units,grammar_turn_practice}.dart`, `lib/main.dart`, `pubspec.yaml`, `test/grammar_turns_test.dart`, `docs/superpowers/specs/2026-12-11-grammar-v2-design.md`, `docs/research/grammar-revamp.md`, `CHANGELOG.md`.
 **Status:** ⚠️ provisional — analyzer, tests and content checks pass; content needs the owner's review and a device check before release.
 
+### 2026-12-11 00:38 — 0.9.0 built and published
+**What happened:** Committed the grammar revamp (`f106dcd`), bumped `0.9.0+9`, built and published GitHub release `v0.9.0` with the APK attached.
+**Found / changed:** `flutter build apk --release` → `app-release.apk` 66.7 MB (12 MB is the new audio); `aapt` reports `versionName='0.9.0' versionCode='9'`; artifact `koe-0.9.0.apk`, 69,963,736 B, sha256 `412f75afce3b4267bc145b8c9d6091c66ba1d3aaaa22a0dfb300c0e42e480605`; release https://github.com/Iyern0/ultimate-larping-for-NihonGO-app/releases/tag/v0.9.0.
+**Artefacts:** `koe-0.9.0.apk` (gitignored), GitHub release `v0.9.0`, `pubspec.yaml`, `CHANGELOG.md`, `WORKLOG.md`.
+**Status:** ✅ confirmed — release live and asset uploaded; on-device check and content review still pending.
+
