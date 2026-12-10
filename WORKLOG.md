@@ -172,3 +172,16 @@ Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only
 - Release: `flutter build apk --release` → 66.8 MB; `aapt` reports `versionName='0.9.1' versionCode='10'`; sha256 `f350734f74344ae9092740dc3c0d7c96acd27fe4ef54909e484312c341099ec4`; commit `6553bb3`; release https://github.com/Iyern0/ultimate-larping-for-NihonGO-app/releases/tag/v0.9.1.
 **Artefacts:** `lib/screens/grammar_units.dart`, `lib/screens/grammar_turn_practice.dart`, `test/ui_screens_test.dart`, `pubspec.yaml`, `CHANGELOG.md`, `koe-0.9.1.apk`, GitHub release `v0.9.1`.
 **Status:** ✅ confirmed by tests and build — on-device check still needed.
+
+### 2026-12-11 02:20 — Grammar 0.10.0: form-first lessons
+**What happened:** After the 0.9.1 hotfix, added the "teach the form, then use it" layer the owner chose (option B): every unit opens with a lesson before its turns, and shipped it as 0.10.0.
+**Found / changed:**
+- Lesson shape: `THE FORM` (pattern), `WHY` (one paragraph), three annotated examples with audio, then five build items assembled from shuffled tiles; finishing the drill opens that unit's twenty turns. Unit rows read `seen / total turns · form first` and open the lesson; `Review N due` still goes straight to turns.
+- Content: `assets/grammar/lessons.json` — 6 lessons; per unit `react` 来月日本に行くんだ / `ask` ここに座ってもいい？ / `explain` 寒いから家にいる / `soften` 遠いけど行く？ / `compress` 昼ごはん食べた？ / `connect` 安いしおいしいし.
+- Audio: `tool/gen_grammar_lesson_audio.ps1` → **18 example clips**, total dir 498 mp3.
+- Code: `lib/data/grammar_lessons.dart` (strict parse: unit/form/why required, 3 examples with audio, ≥1 build item with ≥2 unique tokens), `lib/screens/grammar_lesson.dart`, `grammar_units.dart` loads lessons and routes unit taps through them.
+- Tests: `test/grammar_lessons_test.dart` (6 tests: unit coverage, 3+5 shape, audio exists, unique tokens, two malformed JSON rejections) plus a widget test driving tiles → Check → item 2. Full suite **51/51**, analyze clean.
+- Suite hang found and removed: the lesson widget test loaded real assets via `runAsync` after the practice test and deadlocked the suite; rewritten asset-free (parsing is covered by the content tests).
+- Release: `0.10.0+11`, APK 67.3 MB, sha256 `0e007fed6b510c2a69a24562c3ccdceefbaca520786d66e05d16be19ce7ea0a3`, commit `f33c6c4`, release https://github.com/Iyern0/ultimate-larping-for-NihonGO-app/releases/tag/v0.10.0; APK zip verified to contain `lessons.json` + 18 lesson clips.
+**Artefacts:** `assets/grammar/lessons.json`, `assets/audio/grammar/lesson-*.mp3`, `lib/data/grammar_lessons.dart`, `lib/screens/grammar_lesson.dart`, `lib/screens/grammar_units.dart`, `tool/gen_grammar_lesson_audio.ps1`, `test/grammar_lessons_test.dart`, `test/ui_screens_test.dart`, `pubspec.yaml`, `CHANGELOG.md`, `koe-0.10.0.apk`.
+**Status:** ✅ confirmed by tests, analyze and build — on-device check still needed, and the Japanese content is the assistant's draft awaiting the owner's review.
