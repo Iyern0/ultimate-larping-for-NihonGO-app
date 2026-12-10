@@ -292,46 +292,97 @@ void main() {
     while (tester.takeException() != null) {}
   });
 
-  testWidgets('GrammarLessonScreen teaches the form then the build drill',
+  testWidgets('GrammarLessonScreen walks model, register, contract, reply, shadow',
       (tester) async {
-    // Asset-free on purpose: loading the real JSON here deadlocks the suite
-    // after the practice test, and the parsing itself is covered separately.
     const lesson = GrammarLesson(
       unitId: 'react',
-      form: 'plain form + んだ',
-      why: 'Frames the sentence as something the other person can react to.',
-      examples: [
-        LessonExample(
-          jp: '明日、行くんだ。',
-          romaji: 'Ashita, iku n da.',
-          en: 'I am going tomorrow.',
-          audio: 'audio/grammar/lesson-react-1.mp3',
+      scene: 'A friend asks why you stopped eating out.',
+      stance: 'んだ adds "it is because".',
+      model: LessonLine(
+        jp: '来月、日本に行くんだ。',
+        romaji: 'Raigetsu, Nihon ni iku n da.',
+        en: 'I am going next month, that is why.',
+        audio: 'stance-react-model.mp3',
+      ),
+      registers: [
+        RegisterLine(
+          label: 'casual',
+          jp: '来月、日本に行くんだ。',
+          romaji: 'raigetsu iku n da',
+          note: 'friends',
+          audio: 'stance-react-model.mp3',
+        ),
+        RegisterLine(
+          label: 'neutral',
+          jp: '来月、日本に行くんです。',
+          romaji: 'raigetsu iku n desu',
+          note: 'polite',
+          audio: 'stance-react-reg2.mp3',
+        ),
+        RegisterLine(
+          label: 'formal',
+          jp: '来月、日本へ行く予定です。',
+          romaji: 'raigetsu iku yotei desu',
+          note: 'plan',
+          audio: 'stance-react-reg3.mp3',
         ),
       ],
-      build: [
-        BuildItem(en: 'I am going tomorrow.', tokens: ['明日、', '行く', 'んだ。']),
-        BuildItem(en: 'I am going today.', tokens: ['今日、', '行く', 'んだ。']),
+      answer: 0,
+      contracts: [
+        ContractPair(base: '行くのだ', casual: '行くんだ', hint: 'のだ to んだ'),
       ],
+      friend: LessonLine(
+        jp: '貯金してるの？',
+        romaji: 'chokin shiteru no?',
+        en: 'saving?',
+        audio: 'stance-react-friend.mp3',
+      ),
+      replies: [
+        ReplyOption(jp: 'うん、行くんだ。', romaji: 'un iku n da', note: 'natural', natural: true),
+        ReplyOption(jp: 'はい、行きます。', romaji: 'hai ikimasu', note: 'stiff', natural: false),
+      ],
+      chunks: ['来月、', '日本に', '行くんだ。'],
     );
-    const unit = GrammarUnit(id: 'react', title: 'React', blurb: 'Say it back.', turns: []);
+    const unit = GrammarUnit(id: 'react', title: 'React', blurb: 'b', turns: []);
     await pumpUntilReady(
       tester,
       const GrammarLessonScreen(unit: unit, lesson: lesson),
     );
 
-    expect(find.text('THE FORM'), findsOneWidget);
-    expect(find.text('plain form + んだ'), findsOneWidget);
-    expect(find.text('明日、行くんだ。'), findsOneWidget);
+    expect(find.text('What it is doing: んだ adds "it is because".'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+    await tester.pump();
 
-    for (final token in lesson.build.first.tokens) {
-      final tile = find.text(token);
-      await tester.ensureVisible(tile);
-      await tester.tap(tile);
+    await tester.tap(find.text('来月、日本に行くんだ。'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+    await tester.pump();
+
+    await tester.tap(find.text('Show me'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+    await tester.pump();
+
+    await tester.ensureVisible(find.text('うん、行くんだ。'));
+    await tester.pump();
+    await tester.tap(find.text('うん、行くんだ。'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('I said it out loud'));
+    await tester.pump();
+    await tester.tap(find.text('I said it out loud'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+    await tester.pump();
+
+    for (final chunk in lesson.chunks) {
+      await tester.ensureVisible(find.text(chunk));
+      await tester.pump();
+      await tester.tap(find.text(chunk));
       await tester.pump();
     }
-    await tester.ensureVisible(find.text('Check'));
-    await tester.tap(find.text('Check'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Finish'));
     await tester.pump();
-    expect(find.textContaining('2 / 2'), findsOneWidget);
+
+    expect(find.text('Use it in 20 turns'), findsOneWidget);
   });
 }

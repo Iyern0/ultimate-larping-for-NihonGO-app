@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-/// One annotated example sentence in a unit lesson.
-class LessonExample {
-  const LessonExample({
+/// One line of Japanese with the reading and meaning that go with it.
+class LessonLine {
+  const LessonLine({
     required this.jp,
     required this.romaji,
     required this.en,
@@ -14,134 +14,215 @@ class LessonExample {
   final String jp;
   final String romaji;
   final String en;
-
-  /// Asset path without the `assets/` prefix, ready for `AssetSource`.
   final String audio;
 
-  static LessonExample? parse(Object? json) {
-    if (json is! Map<String, dynamic>) return null;
-    final jp = json['jp'];
-    final romaji = json['romaji'];
-    final en = json['en'];
-    final audio = json['audio'];
-    if (jp is! String || jp.isEmpty) return null;
-    if (romaji is! String || romaji.isEmpty) return null;
-    if (en is! String || en.isEmpty) return null;
-    if (audio is! String || audio.isEmpty) return null;
-    return LessonExample(jp: jp, romaji: romaji, en: en, audio: audio);
-  }
-}
+  String? get audioPath => audio.isEmpty ? null : 'audio/grammar/$audio';
 
-/// One sentence the learner assembles from shuffled tiles.
-class BuildItem {
-  const BuildItem({required this.en, required this.tokens});
-
-  final String en;
-  final List<String> tokens;
-
-  String get answer => tokens.join();
-
-  static BuildItem? parse(Object? json) {
-    if (json is! Map<String, dynamic>) return null;
-    final prompt = json['en'];
-    final tokensJson = json['tokens'];
-    if (prompt is! String || prompt.isEmpty) return null;
-    if (tokensJson is! List) return null;
-    final tokens = tokensJson.whereType<String>().where((t) => t.isNotEmpty).toList();
-    if (tokens.length < 2) return null;
-    return BuildItem(en: prompt, tokens: tokens);
-  }
-}
-
-/// The "teach the form" half of a unit: the pattern, why it works, worked
-/// examples with audio, and a short build drill.
-class GrammarLesson {
-  const GrammarLesson({
-    required this.unitId,
-    required this.form,
-    required this.why,
-    required this.examples,
-    required this.build,
-  });
-
-  final String unitId;
-
-  /// The pattern itself, e.g. `plain form + んだ`.
-  final String form;
-
-  /// Why the pattern exists, in plain English.
-  final String why;
-
-  final List<LessonExample> examples;
-  final List<BuildItem> build;
-
-  static GrammarLesson? parse(Object? json) {
-    if (json is! Map<String, dynamic>) return null;
-    final unit = json['unit'];
-    final form = json['form'];
-    final why = json['why'];
-    if (unit is! String || unit.isEmpty) return null;
-    if (form is! String || form.isEmpty) return null;
-    if (why is! String || why.isEmpty) return null;
-
-    final examples = <LessonExample>[];
-    for (final raw in (json['examples'] as List? ?? const [])) {
-      final example = LessonExample.parse(raw);
-      if (example == null) {
-        throw const FormatException('A lesson example is missing jp/romaji/en/audio.');
-      }
-      examples.add(example);
-    }
-    final build = <BuildItem>[];
-    for (final raw in (json['build'] as List? ?? const [])) {
-      final item = BuildItem.parse(raw);
-      if (item == null) {
-        throw const FormatException('A build item needs en and at least two tokens.');
-      }
-      build.add(item);
-    }
-    if (examples.isEmpty) throw const FormatException('A lesson needs at least one example.');
-    if (build.isEmpty) throw const FormatException('A lesson needs at least one build item.');
-    return GrammarLesson(
-      unitId: unit,
-      form: form,
-      why: why,
-      examples: examples,
-      build: build,
+  static LessonLine fromJson(Object? raw, String field) {
+    final map = _map(raw, field);
+    return LessonLine(
+      jp: _string(map, 'jp', field),
+      romaji: _string(map, 'romaji', field),
+      en: _string(map, 'en', field),
+      audio: _string(map, 'audio', field),
     );
   }
 }
 
-/// The lessons for every grammar unit, keyed by unit id.
-class GrammarLessons {
-  const GrammarLessons(this.byUnit);
+/// The same content said at three social distances.
+class RegisterLine {
+  const RegisterLine({
+    required this.label,
+    required this.jp,
+    required this.romaji,
+    required this.note,
+    required this.audio,
+  });
 
-  final Map<String, GrammarLesson> byUnit;
+  final String label;
+  final String jp;
+  final String romaji;
+  final String note;
+  final String audio;
 
-  GrammarLesson? operator [](String unitId) => byUnit[unitId];
+  String? get audioPath => audio.isEmpty ? null : 'audio/grammar/$audio';
 
-  /// Loads the bundled lessons once; call again only after an asset change.
-  static Future<GrammarLessons> load() async {
-    return parse(await rootBundle.loadString('assets/grammar/lessons.json'));
+  static RegisterLine fromJson(Object? raw, String field) {
+    final map = _map(raw, field);
+    return RegisterLine(
+      label: _string(map, 'label', field),
+      jp: _string(map, 'jp', field),
+      romaji: _string(map, 'romaji', field),
+      note: _string(map, 'note', field),
+      audio: _string(map, 'audio', field),
+    );
   }
+}
 
-  static GrammarLessons parse(String source) {
-    final decoded = jsonDecode(source);
-    if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('lessons.json must be an object.');
-    }
-    final units = decoded['units'];
-    if (units is! List) {
-      throw const FormatException('lessons.json needs a units list.');
-    }
-    final parsed = <String, GrammarLesson>{};
-    for (final raw in units) {
-      final lesson = GrammarLesson.parse(raw);
-      if (lesson == null) {
-        throw const FormatException('A lesson is missing unit/form/why.');
-      }
-      parsed[lesson.unitId] = lesson;
-    }
-    return GrammarLessons(parsed);
+/// A base form and the spoken form a friend would actually use.
+class ContractPair {
+  const ContractPair({
+    required this.base,
+    required this.casual,
+    required this.hint,
+  });
+
+  final String base;
+  final String casual;
+  final String hint;
+
+  static ContractPair fromJson(Object? raw, String field) {
+    final map = _map(raw, field);
+    return ContractPair(
+      base: _string(map, 'base', field),
+      casual: _string(map, 'casual', field),
+      hint: _string(map, 'hint', field),
+    );
   }
+}
+
+/// One candidate reply to the friend's line. Exactly one is natural.
+class ReplyOption {
+  const ReplyOption({
+    required this.jp,
+    required this.romaji,
+    required this.note,
+    required this.natural,
+  });
+
+  final String jp;
+  final String romaji;
+  final String note;
+  final bool natural;
+
+  static ReplyOption fromJson(Object? raw, String field) {
+    final map = _map(raw, field);
+    return ReplyOption(
+      jp: _string(map, 'jp', field),
+      romaji: _string(map, 'romaji', field),
+      note: _string(map, 'note', field),
+      natural: map['natural'] == true,
+    );
+  }
+}
+
+/// One scene, one speech move: the model line, how it shifts with register,
+/// what it contracts to in speech, and how to answer with it.
+class GrammarLesson {
+  const GrammarLesson({
+    required this.unitId,
+    required this.scene,
+    required this.stance,
+    required this.model,
+    required this.registers,
+    required this.answer,
+    required this.contracts,
+    required this.friend,
+    required this.replies,
+    required this.chunks,
+  });
+
+  final String unitId;
+
+  /// One sentence of situation, e.g. "a friend asks why you stopped eating out".
+  final String scene;
+
+  /// What the form is doing socially, in one line.
+  final String stance;
+  final LessonLine model;
+  final List<RegisterLine> registers;
+
+  /// Index into [registers] of the one that fits [scene].
+  final int answer;
+  final List<ContractPair> contracts;
+  final LessonLine friend;
+  final List<ReplyOption> replies;
+
+  /// The model line split into sayable pieces.
+  final List<String> chunks;
+
+  static GrammarLesson fromJson(Object? raw, String field) {
+    final map = _map(raw, field);
+    final registers = _list(map, 'registers', field)
+        .map((e) => RegisterLine.fromJson(e, '$field.registers'))
+        .toList();
+    if (registers.length != 3) {
+      throw FormatException('$field.registers must have exactly 3 entries');
+    }
+    final answer = map['answer'];
+    if (answer is! int || answer < 0 || answer >= registers.length) {
+      throw FormatException('$field.answer must index a register');
+    }
+    final contracts = _list(map, 'contracts', field)
+        .map((e) => ContractPair.fromJson(e, '$field.contracts'))
+        .toList();
+    if (contracts.isEmpty) {
+      throw FormatException('$field.contracts must not be empty');
+    }
+    final replies = _list(map, 'replies', field)
+        .map((e) => ReplyOption.fromJson(e, '$field.replies'))
+        .toList();
+    if (replies.where((r) => r.natural).length != 1) {
+      throw FormatException('$field.replies must have exactly one natural reply');
+    }
+    final chunks = _list(map, 'chunks', field)
+        .map((e) => e is String ? e : throw FormatException('$field.chunks'))
+        .toList();
+    if (chunks.length < 2) {
+      throw FormatException('$field.chunks must have at least 2 pieces');
+    }
+    return GrammarLesson(
+      unitId: _string(map, 'unitId', field),
+      scene: _string(map, 'scene', field),
+      stance: _string(map, 'stance', field),
+      model: LessonLine.fromJson(map['model'], '$field.model'),
+      registers: registers,
+      answer: answer,
+      contracts: contracts,
+      friend: LessonLine.fromJson(map['friend'], '$field.friend'),
+      replies: replies,
+      chunks: chunks,
+    );
+  }
+}
+
+Future<List<GrammarLesson>> loadGrammarLessons() async {
+  final raw = await rootBundle.loadString('assets/grammar/lessons.json');
+  return parseGrammarLessons(raw);
+}
+
+List<GrammarLesson> parseGrammarLessons(String json) {
+  final decoded = jsonDecode(json);
+  if (decoded is! List) throw const FormatException('lessons.json must be a list');
+  final lessons = decoded
+      .map((e) => GrammarLesson.fromJson(e, 'lessons'))
+      .toList();
+  final seen = <String>{};
+  for (final lesson in lessons) {
+    if (!seen.add(lesson.unitId)) {
+      throw FormatException('duplicate lesson for ${lesson.unitId}');
+    }
+  }
+  return lessons;
+}
+
+Map<String, Object?> _map(Object? raw, String field) {
+  if (raw is! Map) throw FormatException('$field must be an object');
+  return raw.map((k, v) => MapEntry(k as String, v));
+}
+
+String _string(Map<String, Object?> map, String key, String field) {
+  final value = map[key];
+  if (value is! String || value.trim().isEmpty) {
+    throw FormatException('$field.$key must be a non-empty string');
+  }
+  return value;
+}
+
+List<Object?> _list(Map<String, Object?> map, String key, String field) {
+  final value = map[key];
+  if (value is! List || value.isEmpty) {
+    throw FormatException('$field.$key must be a non-empty list');
+  }
+  return value;
 }

@@ -185,3 +185,13 @@ Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only
 - Release: `0.10.0+11`, APK 67.3 MB, sha256 `0e007fed6b510c2a69a24562c3ccdceefbaca520786d66e05d16be19ce7ea0a3`, commit `f33c6c4`, release https://github.com/Iyern0/ultimate-larping-for-NihonGO-app/releases/tag/v0.10.0; APK zip verified to contain `lessons.json` + 18 lesson clips.
 **Artefacts:** `assets/grammar/lessons.json`, `assets/audio/grammar/lesson-*.mp3`, `lib/data/grammar_lessons.dart`, `lib/screens/grammar_lesson.dart`, `lib/screens/grammar_units.dart`, `tool/gen_grammar_lesson_audio.ps1`, `test/grammar_lessons_test.dart`, `test/ui_screens_test.dart`, `pubspec.yaml`, `CHANGELOG.md`, `koe-0.10.0.apk`.
 **Status:** ✅ confirmed by tests, analyze and build — on-device check still needed, and the Japanese content is the assistant's draft awaiting the owner's review.
+
+### 2026-12-11 03:20 — Grammar UX teardown of 12 competitor products
+**What happened:** Researched how 12 Japanese-learning products loop grammar (Bunpro, Renshuu, Migaku, Satori Reader, LingoDeer, Japanese From Zero, Tae Kim, Cure Dolly, Refold/AJATT, Anki cloze, NativShark, MaruMori + AI talk apps) and turned it into six design recommendations for the grammar section.
+**Found / changed:**
+- Every praised loop ends in the learner producing a whole sentence; no isolated-drill product has evidence it changes spontaneous speech. Norris & Ortega: effect sizes 1.46 / 1.20 on constrained measures but less than half on free constructed response (only 8 of 49 studies measured it); Ellis: 6 of 11 free-oral studies significant.
+- Scripted dialogues fail for a measurable reason (Jones & Ono 2001): they are info-exchange Q–A pairs, overload each turn, and lack aizuchi, contractions, repair, postposing, final particles and fillers — a direct hit on Koe's 20 scripted turns.
+- Oral corrective feedback has its largest effects on oral production tasks (2026 meta-analysis, 55 studies, N = 3,352); n-gram proportion correlates negatively with mid-clause pauses (Tavakoli & Uchihara 2019).
+- Tooling: SearXNG was rate-limited and built-in `web_search` returned HTTP 402 (DeepSeek balance); Exa semantic search carried the whole run.
+**Artefacts:** `docs/research/grammar-product-teardown.md` (per-product table, rules/sentences/dialogue synthesis, 6 recommendations, 29 sources).
+**Status:** ⚠️ provisional — desk research, no user testing; recommendations are hypotheses for the grammar v2 spec.

@@ -26,7 +26,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
   final Scheduler _scheduler = Scheduler();
 
   GrammarLibrary? _library;
-  GrammarLessons? _lessons;
+  Map<String, GrammarLesson> _lessons = const {};
   Map<String, int> _states = const {};
   int _due = 0;
   bool _loading = true;
@@ -53,7 +53,9 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
 
   Future<void> _loadContent() async {
     final library = await GrammarLibrary.load();
-    final lessons = await GrammarLessons.load();
+    final lessons = {
+      for (final lesson in await loadGrammarLessons()) lesson.unitId: lesson,
+    };
     await _db.seedGrammarTurns([
       for (final unit in library.units)
         for (final turn in unit.turns) turn.id,
@@ -109,7 +111,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
 
   /// A unit starts by teaching its form, then hands over to the turns.
   Future<void> _openUnit(GrammarUnit unit) async {
-    final lesson = _lessons?[unit.id];
+    final lesson = _lessons[unit.id];
     if (lesson == null) {
       await _open(unit.turns, unit.title);
       return;

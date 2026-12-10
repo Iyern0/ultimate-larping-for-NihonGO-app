@@ -1,76 +1,70 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:koe/data/grammar_lessons.dart';
 import 'package:koe/data/grammar_turns.dart';
 
 void main() {
-  final lessons = GrammarLessons.parse(
-    File('assets/grammar/lessons.json').readAsStringSync(),
-  );
-  final library = GrammarLibrary.parse(
-    File('assets/grammar/turns.json').readAsStringSync(),
-  );
+  late String raw;
+  late List<GrammarLesson> lessons;
 
-  test('every turn unit has a lesson, and no lesson is orphaned', () {
-    expect(
-      lessons.byUnit.keys.toSet(),
-      library.units.map((unit) => unit.id).toSet(),
-    );
+  setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    raw = File('assets/grammar/lessons.json').readAsStringSync();
+    lessons = parseGrammarLessons(raw);
   });
 
-  test('each lesson teaches a form, three examples and five build items', () {
-    for (final unit in library.units) {
-      final lesson = lessons[unit.id]!;
-      expect(lesson.form, isNotEmpty, reason: unit.id);
-      expect(lesson.why, isNotEmpty, reason: unit.id);
-      expect(lesson.examples, hasLength(3), reason: unit.id);
-      expect(lesson.build, hasLength(5), reason: unit.id);
-      for (final item in lesson.build) {
-        expect(item.tokens.length, greaterThanOrEqualTo(2), reason: unit.id);
-        expect(item.answer, isNotEmpty, reason: unit.id);
+  test('every grammar unit has one lesson', () async {
+    final library = await GrammarLibrary.load();
+    final ids = lessons.map((l) => l.unitId).toSet();
+    expect(ids, library.units.map((u) => u.id).toSet());
+  });
+
+  test('each lesson has three distinct registers and a fitting answer', () {
+    for (final lesson in lessons) {
+      final labels = lesson.registers.map((r) => r.label).toList();
+      expect(labels.toSet().length, 3, reason: lesson.unitId);
+      final jp = lesson.registers.map((r) => r.jp).toList();
+      expect(jp.toSet().length, 3, reason: '${lesson.unitId} repeats a register');
+      expect(lesson.answer, inInclusiveRange(0, 2), reason: lesson.unitId);
+    }
+  });
+
+  test('each lesson has contracts, one natural reply and sayable chunks', () {
+    for (final lesson in lessons) {
+      expect(lesson.contracts.length, greaterThanOrEqualTo(3), reason: lesson.unitId);
+      expect(lesson.replies.where((r) => r.natural).length, 1, reason: lesson.unitId);
+      expect(lesson.chunks.length, greaterThanOrEqualTo(2), reason: lesson.unitId);
+      expect(lesson.chunks.join(), lesson.model.jp, reason: lesson.unitId);
+    }
+  });
+
+  test('every clip referenced by a lesson exists', () {
+    for (final lesson in lessons) {
+      final clips = <String>[
+        lesson.model.audio,
+        lesson.friend.audio,
+        for (final register in lesson.registers) register.audio,
+      ];
+      for (final clip in clips) {
+        expect(File('assets/audio/grammar/$clip').existsSync(), isTrue,
+            reason: '${lesson.unitId} is missing $clip');
       }
     }
   });
 
-  test('every example has its own bundled audio clip', () {
-    for (final lesson in lessons.byUnit.values) {
-      for (final example in lesson.examples) {
-        final file = File('assets/${example.audio}');
-        expect(file.existsSync(), isTrue, reason: example.audio);
-        expect(file.lengthSync(), greaterThan(1000), reason: example.audio);
-      }
-    }
+  test('a lesson without a stance is rejected', () {
+    final broken = raw.replaceFirst('"stance": "', '"note": "');
+    expect(() => parseGrammarLessons(broken), throwsFormatException);
   });
 
-  test('build tokens are unique inside one item', () {
-    for (final lesson in lessons.byUnit.values) {
-      for (final item in lesson.build) {
-        expect(
-          item.tokens.toSet().length,
-          item.tokens.length,
-          reason: '${lesson.unitId}: ${item.en}',
-        );
-      }
-    }
+  test('a lesson with two natural replies is rejected', () {
+    final parsed = (raw.replaceFirst('"natural": false', '"natural": true'));
+    expect(() => parseGrammarLessons(parsed), throwsFormatException);
   });
 
-  test('a lesson without a form is rejected', () {
-    expect(
-      () => GrammarLessons.parse('{"units":[{"unit":"react","why":"x"}]}'),
-      throwsFormatException,
-    );
-  });
-
-  test('an example without audio is rejected', () {
-    expect(
-      () => GrammarLessons.parse(
-        '{"units":[{"unit":"react","form":"f","why":"w",'
-        '"examples":[{"jp":"あ","romaji":"a","en":"x"}],'
-        '"build":[{"en":"e","tokens":["a","b"]}]}]}',
-      ),
-      throwsFormatException,
-    );
+  test('an answer outside the registers is rejected', () {
+    final broken = raw.replaceFirst('"answer": 0', '"answer": 9');
+    expect(() => parseGrammarLessons(broken), throwsFormatException);
   });
 }

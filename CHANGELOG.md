@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0
+
+- Grammar is rebuilt around six **stance lessons**: React, Ask, Explain, Soften, Compress, Connect.
+- Each lesson walks one real move: hear the model line, pick the register that fits, contract it into
+  the spoken form, answer a friend out loud, then shadow the pieces — and drops you into the twenty
+  turns that drill it.
+- New scene + stance card per lesson, three registers compared side by side, and 24 fresh spoken clips
+  (Haiku 3.5, Haruka voice); the 480 drill clips stay.
+
 ## 0.10.0 — 2026-12-11
 
 Grammar now teaches the form before it drills it.

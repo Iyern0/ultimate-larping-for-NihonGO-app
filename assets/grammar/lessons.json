@@ -1,402 +1,404 @@
-{
-  "units": [
-    {
-      "unit": "react",
-      "form": "plain form + んだ / な-adj & noun + なんだ",
-      "why": "んだ (casual の) frames the sentence as “you know — …”, so the other person has something to react to. Use it to explain what you are doing, and の？ to ask the same back.",
-      "examples": [
-        {
-          "jp": "明日、友だちと映画見に行くんだ。",
-          "romaji": "Ashita, tomodachi to eiga mi ni iku n da.",
-          "en": "I'm going to see a movie with a friend tomorrow.",
-          "audio": "audio/grammar/lesson-react-1.mp3"
-        },
-        {
-          "jp": "この店のラーメン、うまいんだよ。",
-          "romaji": "Kono mise no rāmen, umai n da yo.",
-          "en": "The ramen at this place is really good, you know.",
-          "audio": "audio/grammar/lesson-react-2.mp3"
-        },
-        {
-          "jp": "実は、日本語を勉強してるんだ。",
-          "romaji": "Jitsu wa, nihongo o benkyō shiteru n da.",
-          "en": "Actually, I'm studying Japanese.",
-          "audio": "audio/grammar/lesson-react-3.mp3"
-        }
-      ],
-      "build": [
-        {
-          "en": "I'm going to Japan next month.",
-          "tokens": [
-            "来月",
-            "日本に",
-            "行く",
-            "んだ。"
-          ]
-        },
-        {
-          "en": "Actually, I'm studying Japanese.",
-          "tokens": [
-            "実は",
-            "日本語を",
-            "勉強してる",
-            "んだ。"
-          ]
-        },
-        {
-          "en": "This ramen is good, you know.",
-          "tokens": [
-            "この",
-            "ラーメンは",
-            "うまい",
-            "んだよ。"
-          ]
-        },
-        {
-          "en": "What are you doing tomorrow? (asking back)",
-          "tokens": [
-            "明日",
-            "何する",
-            "の？"
-          ]
-        },
-        {
-          "en": "I'm not free tomorrow, you know.",
-          "tokens": [
-            "明日は",
-            "暇じゃない",
-            "んだ。"
-          ]
-        }
-      ]
+[
+  {
+    "unitId": "react",
+    "scene": "A friend asks why you've stopped eating out.",
+    "stance": "んだ adds \"it's because…\" — you're filling in the reason they're missing.",
+    "model": {
+      "jp": "来月、日本に行くんだ。",
+      "romaji": "Raigetsu, Nihon ni iku n da.",
+      "en": "I'm going to Japan next month — that's why.",
+      "audio": "stance-react-model.mp3"
     },
-    {
-      "unit": "ask",
-      "form": "て-form + もいい？ · casual: 〜ていい？",
-      "why": "Ask permission by putting the te-form before もいい？. Drop も for the casual version. For a plain question, casual の？ does the work of か.",
-      "examples": [
-        {
-          "jp": "これ、食べてもいい？",
-          "romaji": "Kore, tabete mo ii?",
-          "en": "Can I eat this?",
-          "audio": "audio/grammar/lesson-ask-1.mp3"
-        },
-        {
-          "jp": "ちょっと休んでいい？",
-          "romaji": "Chotto yasunde ii?",
-          "en": "Can I rest a bit?",
-          "audio": "audio/grammar/lesson-ask-2.mp3"
-        },
-        {
-          "jp": "明日、来るの？",
-          "romaji": "Ashita, kuru no?",
-          "en": "Are you coming tomorrow?",
-          "audio": "audio/grammar/lesson-ask-3.mp3"
-        }
-      ],
-      "build": [
-        {
-          "en": "Can I sit here?",
-          "tokens": [
-            "ここに",
-            "座って",
-            "もいい？"
-          ]
-        },
-        {
-          "en": "Can I use this pen?",
-          "tokens": [
-            "このペン",
-            "使って",
-            "いい？"
-          ]
-        },
-        {
-          "en": "Are you free tomorrow?",
-          "tokens": [
-            "明日",
-            "暇",
-            "なの？"
-          ]
-        },
-        {
-          "en": "Can I open the window?",
-          "tokens": [
-            "窓",
-            "開けて",
-            "もいい？"
-          ]
-        },
-        {
-          "en": "What time are you coming?",
-          "tokens": [
-            "何時に",
-            "来る",
-            "の？"
-          ]
-        }
-      ]
+    "registers": [
+      {
+        "label": "casual",
+        "jp": "来月、日本に行くんだ。",
+        "romaji": "Raigetsu, Nihon ni iku n da.",
+        "note": "The explanation you give a friend.",
+        "audio": "stance-react-model.mp3"
+      },
+      {
+        "label": "neutral",
+        "jp": "来月、日本に行くんです。",
+        "romaji": "Raigetsu, Nihon ni iku n desu.",
+        "note": "Same explanation, polite — んです after a verb.",
+        "audio": "stance-react-reg2.mp3"
+      },
+      {
+        "label": "formal",
+        "jp": "来月、日本へ行く予定です。",
+        "romaji": "Raigetsu, Nihon e iku yotei desu.",
+        "note": "A plan stated in writing or to a superior: 予定です.",
+        "audio": "stance-react-reg3.mp3"
+      }
+    ],
+    "answer": 0,
+    "contracts": [
+      { "base": "行くのだ", "casual": "行くんだ", "hint": "のだ contracts to んだ in speech." },
+      { "base": "予定ではない", "casual": "予定じゃない", "hint": "では becomes じゃ in speech." },
+      { "base": "楽しみにしている", "casual": "楽しみにしてる", "hint": "ている becomes てる in speech." }
+    ],
+    "friend": {
+      "jp": "貯金してるの？",
+      "romaji": "Chokin shiteru no?",
+      "en": "Are you saving up?",
+      "audio": "stance-react-friend.mp3"
     },
-    {
-      "unit": "explain",
-      "form": "reason + から · casual んで · polite ので",
-      "why": "Put the reason first and から after it, then the result. Casual speech often ends on から and lets the listener infer the result.",
-      "examples": [
-        {
-          "jp": "今日は雨だから、行かない。",
-          "romaji": "Kyō wa ame da kara, ikanai.",
-          "en": "It's raining today, so I'm not going.",
-          "audio": "audio/grammar/lesson-explain-1.mp3"
-        },
-        {
-          "jp": "忙しいから、あとでね。",
-          "romaji": "Isogashii kara, ato de ne.",
-          "en": "I'm busy, so later, okay?",
-          "audio": "audio/grammar/lesson-explain-2.mp3"
-        },
-        {
-          "jp": "電車が遅れたんで、遅刻した。",
-          "romaji": "Densha ga okureta n de, chikoku shita.",
-          "en": "The train was late, so I was late.",
-          "audio": "audio/grammar/lesson-explain-3.mp3"
-        }
-      ],
-      "build": [
-        {
-          "en": "It's cold today, so I'll stay home.",
-          "tokens": [
-            "今日は",
-            "寒いから",
-            "家にいる"
-          ]
-        },
-        {
-          "en": "I'm tired, so I'm going to sleep.",
-          "tokens": [
-            "疲れたから",
-            "寝る"
-          ]
-        },
-        {
-          "en": "The shop is closed because it's a holiday.",
-          "tokens": [
-            "休みだから",
-            "店は",
-            "閉まってる"
-          ]
-        },
-        {
-          "en": "I'll do it later because I'm busy.",
-          "tokens": [
-            "忙しいから",
-            "あとで",
-            "やる"
-          ]
-        },
-        {
-          "en": "The train was late, so I was late.",
-          "tokens": [
-            "電車が",
-            "遅れたから",
-            "遅刻した"
-          ]
-        }
-      ]
+    "replies": [
+      {
+        "jp": "うん、来月日本に行くんだ。",
+        "romaji": "Un, raigetsu Nihon ni iku n da.",
+        "note": "Answers the why with んだ — the reason, not just the fact.",
+        "natural": true
+      },
+      {
+        "jp": "はい、来月日本に行きます。",
+        "romaji": "Hai, raigetsu Nihon ni ikimasu.",
+        "note": "Correct, but the polite frame is stiff with a friend.",
+        "natural": false
+      },
+      {
+        "jp": "来月、日本に行く。",
+        "romaji": "Raigetsu, Nihon ni iku.",
+        "note": "Fine, but it drops the \"that's why\" — it sounds like a random fact.",
+        "natural": false
+      }
+    ],
+    "chunks": ["来月、", "日本に", "行くんだ。"]
+  },
+  {
+    "unitId": "ask",
+    "scene": "Every table is taken except the seat next to a stranger.",
+    "stance": "〜てもいい？ asks \"is it OK if…\" — with a stranger you keep ですか.",
+    "model": {
+      "jp": "すみません、ここに座ってもいいですか。",
+      "romaji": "Sumimasen, koko ni suwatte mo ii desu ka.",
+      "en": "Excuse me, is it OK if I sit here?",
+      "audio": "stance-ask-model.mp3"
     },
-    {
-      "unit": "soften",
-      "form": "clause + けど… · 〜かな · 〜かも",
-      "why": "けど leaves the sentence open, so a request or opinion lands softer. かな asks yourself out loud, and かも marks a guess — both are politer than stating things flat.",
-      "examples": [
-        {
-          "jp": "ちょっと高いけど、いい？",
-          "romaji": "Chotto takai kedo, ii?",
-          "en": "It's a bit expensive, but is it okay?",
-          "audio": "audio/grammar/lesson-soften-1.mp3"
-        },
-        {
-          "jp": "明日、雨かな。",
-          "romaji": "Ashita, ame kana.",
-          "en": "I wonder if it'll rain tomorrow.",
-          "audio": "audio/grammar/lesson-soften-2.mp3"
-        },
-        {
-          "jp": "これ、ちょっと見てほしいんだけど。",
-          "romaji": "Kore, chotto mite hoshii n da kedo.",
-          "en": "I'd like you to look at this, if you don't mind.",
-          "audio": "audio/grammar/lesson-soften-3.mp3"
-        }
-      ],
-      "build": [
-        {
-          "en": "It's far, but shall we go?",
-          "tokens": [
-            "遠いけど",
-            "行く？"
-          ]
-        },
-        {
-          "en": "I wonder if it's tasty.",
-          "tokens": [
-            "おいしい",
-            "かな"
-          ]
-        },
-        {
-          "en": "I want to ask you something, if that's okay.",
-          "tokens": [
-            "ちょっと",
-            "聞きたいんだけど"
-          ]
-        },
-        {
-          "en": "It's a bit expensive, but is it okay?",
-          "tokens": [
-            "ちょっと",
-            "高いけど",
-            "いい？"
-          ]
-        },
-        {
-          "en": "Tomorrow might be better.",
-          "tokens": [
-            "明日のほうが",
-            "いい",
-            "かも"
-          ]
-        }
-      ]
+    "registers": [
+      {
+        "label": "casual",
+        "jp": "ここ、座ってもいい？",
+        "romaji": "Koko, suwatte mo ii?",
+        "note": "Only with friends; with a stranger it sounds blunt.",
+        "audio": "stance-ask-reg1.mp3"
+      },
+      {
+        "label": "neutral",
+        "jp": "ここに座ってもいいですか。",
+        "romaji": "Koko ni suwatte mo ii desu ka.",
+        "note": "The default with strangers and staff.",
+        "audio": "stance-ask-model.mp3"
+      },
+      {
+        "label": "formal",
+        "jp": "こちらに座らせていただけますか。",
+        "romaji": "Kochira ni suwarasete itadakemasu ka.",
+        "note": "Very polite; させていただけます asks a favour.",
+        "audio": "stance-ask-reg3.mp3"
+      }
+    ],
+    "answer": 1,
+    "contracts": [
+      { "base": "座ってもいいですか", "casual": "座ってもいい", "hint": "With friends you drop ですか and let pitch ask." },
+      { "base": "ここでは", "casual": "ここじゃ", "hint": "では becomes じゃ in speech." },
+      { "base": "空いている", "casual": "空いてる", "hint": "ている becomes てる in speech." }
+    ],
+    "friend": {
+      "jp": "あ、どうぞ。",
+      "romaji": "A, dōzo.",
+      "en": "Oh, go ahead.",
+      "audio": "stance-ask-friend.mp3"
     },
-    {
-      "unit": "compress",
-      "form": "drop を・は・が when clear · って for quotes · じゃん for “right?”",
-      "why": "Casual speech drops particles the listener can already infer, and って marks what someone said. Compression is what makes speech sound native, not lazy.",
-      "examples": [
-        {
-          "jp": "ごはん食べた？",
-          "romaji": "Gohan tabeta?",
-          "en": "Did you eat?",
-          "audio": "audio/grammar/lesson-compress-1.mp3"
-        },
-        {
-          "jp": "明日、映画見に行く。",
-          "romaji": "Ashita, eiga mi ni iku.",
-          "en": "I'm going to see a movie tomorrow.",
-          "audio": "audio/grammar/lesson-compress-2.mp3"
-        },
-        {
-          "jp": "田中さん、来るって。",
-          "romaji": "Tanaka-san, kuru tte.",
-          "en": "Tanaka says he's coming.",
-          "audio": "audio/grammar/lesson-compress-3.mp3"
-        }
-      ],
-      "build": [
-        {
-          "en": "Did you eat lunch?",
-          "tokens": [
-            "昼ごはん",
-            "食べた？"
-          ]
-        },
-        {
-          "en": "I'm going to see a movie tomorrow.",
-          "tokens": [
-            "明日",
-            "映画",
-            "見に行く"
-          ]
-        },
-        {
-          "en": "Tanaka says he's coming.",
-          "tokens": [
-            "田中さん",
-            "来るって"
-          ]
-        },
-        {
-          "en": "Do you have time today?",
-          "tokens": [
-            "今日",
-            "時間",
-            "ある？"
-          ]
-        },
-        {
-          "en": "That's good, isn't it?",
-          "tokens": [
-            "それ",
-            "いいじゃん"
-          ]
-        }
-      ]
+    "replies": [
+      {
+        "jp": "ありがとうございます。",
+        "romaji": "Arigatō gozaimasu.",
+        "note": "Matches the polite frame you opened with.",
+        "natural": true
+      },
+      {
+        "jp": "ありがとう。",
+        "romaji": "Arigatō.",
+        "note": "A bit casual for a stranger, but not rude.",
+        "natural": false
+      },
+      {
+        "jp": "いいですか？",
+        "romaji": "Ii desu ka?",
+        "note": "Echoes the question instead of thanking — odd.",
+        "natural": false
+      }
+    ],
+    "chunks": ["すみません、", "ここに", "座ってもいいですか。"]
+  },
+  {
+    "unitId": "explain",
+    "scene": "A friend asks why you're not coming out tonight.",
+    "stance": "から gives the reason; with んだ it becomes \"because…\" as an explanation.",
+    "model": {
+      "jp": "寒いから、家にいるんだ。",
+      "romaji": "Samui kara, ie ni iru n da.",
+      "en": "It's cold, so I'm staying in.",
+      "audio": "stance-explain-model.mp3"
     },
-    {
-      "unit": "connect",
-      "form": "〜し、〜し · 〜たり〜たり · 〜て (sequence)",
-      "why": "し lists reasons or traits without ranking them, たり lists representative actions, and て chains steps in order. All three let you say more in one breath.",
-      "examples": [
-        {
-          "jp": "安いし、おいしいし、よく行く。",
-          "romaji": "Yasui shi, oishii shi, yoku iku.",
-          "en": "It's cheap and tasty, so I go often.",
-          "audio": "audio/grammar/lesson-connect-1.mp3"
-        },
-        {
-          "jp": "週末は映画見たり、散歩したりする。",
-          "romaji": "Shūmatsu wa eiga mitari, sanpo shitari suru.",
-          "en": "On weekends I watch movies and take walks.",
-          "audio": "audio/grammar/lesson-connect-2.mp3"
-        },
-        {
-          "jp": "朝起きて、シャワーを浴びて、出かける。",
-          "romaji": "Asa okite, shawā o abite, dekakeru.",
-          "en": "I get up, shower, and go out.",
-          "audio": "audio/grammar/lesson-connect-3.mp3"
-        }
-      ],
-      "build": [
-        {
-          "en": "It's cheap and tasty.",
-          "tokens": [
-            "安いし",
-            "おいしいし"
-          ]
-        },
-        {
-          "en": "On weekends I watch movies and take walks.",
-          "tokens": [
-            "週末は",
-            "映画見たり",
-            "散歩したり",
-            "する"
-          ]
-        },
-        {
-          "en": "I get up, shower, and go out.",
-          "tokens": [
-            "朝",
-            "起きて",
-            "シャワーを浴びて",
-            "出かける"
-          ]
-        },
-        {
-          "en": "It's fun and easy.",
-          "tokens": [
-            "楽しいし",
-            "簡単だし"
-          ]
-        },
-        {
-          "en": "I read books and listen to music.",
-          "tokens": [
-            "本読んだり",
-            "音楽聞いたり",
-            "する"
-          ]
-        }
-      ]
-    }
-  ]
-}
+    "registers": [
+      {
+        "label": "casual",
+        "jp": "寒いから、家にいるんだ。",
+        "romaji": "Samui kara, ie ni iru n da.",
+        "note": "Reason plus explanation, to a friend.",
+        "audio": "stance-explain-model.mp3"
+      },
+      {
+        "label": "neutral",
+        "jp": "寒いので、家にいます。",
+        "romaji": "Samui node, ie ni imasu.",
+        "note": "ので is softer than から in polite speech.",
+        "audio": "stance-explain-reg2.mp3"
+      },
+      {
+        "label": "formal",
+        "jp": "寒いため、家にいます。",
+        "romaji": "Samui tame, ie ni imasu.",
+        "note": "Written-style reason with ため.",
+        "audio": "stance-explain-reg3.mp3"
+      }
+    ],
+    "answer": 0,
+    "contracts": [
+      { "base": "家にいるのだ", "casual": "家にいるんだ", "hint": "のだ contracts to んだ." },
+      { "base": "家ではない", "casual": "家じゃない", "hint": "では becomes じゃ." },
+      { "base": "待っている", "casual": "待ってる", "hint": "ている becomes てる." }
+    ],
+    "friend": {
+      "jp": "今日、飲みに行かない？",
+      "romaji": "Kyō, nomi ni ikanai?",
+      "en": "Not coming out for a drink tonight?",
+      "audio": "stance-explain-friend.mp3"
+    },
+    "replies": [
+      {
+        "jp": "寒いから、家にいるんだ。",
+        "romaji": "Samui kara, ie ni iru n da.",
+        "note": "Reason, then the explanation — exactly the model.",
+        "natural": true
+      },
+      {
+        "jp": "寒いですから、家にいます。",
+        "romaji": "Samui desu kara, ie ni imasu.",
+        "note": "Polite; fine if you barely know them.",
+        "natural": false
+      },
+      {
+        "jp": "寒い。",
+        "romaji": "Samui.",
+        "note": "Answers nothing and sounds like you're brushing them off.",
+        "natural": false
+      }
+    ],
+    "chunks": ["寒いから、", "家に", "いるんだ。"]
+  },
+  {
+    "unitId": "soften",
+    "scene": "You want to invite a friend somewhere far, without pushing.",
+    "stance": "けど softens an invitation — it leaves room for \"no\".",
+    "model": {
+      "jp": "ちょっと遠いけど、行く？",
+      "romaji": "Chotto tōi kedo, iku?",
+      "en": "It's a bit far, but want to go?",
+      "audio": "stance-soften-model.mp3"
+    },
+    "registers": [
+      {
+        "label": "casual",
+        "jp": "ちょっと遠いけど、行く？",
+        "romaji": "Chotto tōi kedo, iku?",
+        "note": "An invitation with an exit built in.",
+        "audio": "stance-soften-model.mp3"
+      },
+      {
+        "label": "neutral",
+        "jp": "ちょっと遠いですけど、行きますか。",
+        "romaji": "Chotto tōi desu kedo, ikimasu ka.",
+        "note": "Polite version; ですけど still softens.",
+        "audio": "stance-soften-reg2.mp3"
+      },
+      {
+        "label": "formal",
+        "jp": "少し遠いのですが、いかがですか。",
+        "romaji": "Sukoshi tōi no desu ga, ikaga desu ka.",
+        "note": "のですが + いかが is the formal invitation frame.",
+        "audio": "stance-soften-reg3.mp3"
+      }
+    ],
+    "answer": 0,
+    "contracts": [
+      { "base": "行くのだ", "casual": "行くんだ", "hint": "のだ contracts to んだ." },
+      { "base": "遠くはない", "casual": "遠くない", "hint": "は drops out in speech." },
+      { "base": "行きますか", "casual": "行く？", "hint": "Polite question to plain form." }
+    ],
+    "friend": {
+      "jp": "え、どこ？",
+      "romaji": "E, doko?",
+      "en": "Huh, where?",
+      "audio": "stance-soften-friend.mp3"
+    },
+    "replies": [
+      {
+        "jp": "鎌倉。遠いけど、海が見えるよ。",
+        "romaji": "Kamakura. Tōi kedo, umi ga mieru yo.",
+        "note": "Answers, then re-invites with けど and よ.",
+        "natural": true
+      },
+      {
+        "jp": "鎌倉です。",
+        "romaji": "Kamakura desu.",
+        "note": "Polite drop; it kills the invitation mood.",
+        "natural": false
+      },
+      {
+        "jp": "遠いところ。",
+        "romaji": "Tōi tokoro.",
+        "note": "So vague it sounds like you don't want them to come.",
+        "natural": false
+      }
+    ],
+    "chunks": ["ちょっと", "遠いけど、", "行く？"]
+  },
+  {
+    "unitId": "compress",
+    "scene": "You meet a friend at two in the afternoon and want to know if they've eaten.",
+    "stance": "Drop the subject and the question frame — casual Japanese compresses to the essentials.",
+    "model": {
+      "jp": "昼ごはん、食べた？",
+      "romaji": "Hirugohan, tabeta?",
+      "en": "Eaten lunch?",
+      "audio": "stance-compress-model.mp3"
+    },
+    "registers": [
+      {
+        "label": "casual",
+        "jp": "昼ごはん、食べた？",
+        "romaji": "Hirugohan, tabeta?",
+        "note": "Subject and を dropped; the rise does the asking.",
+        "audio": "stance-compress-model.mp3"
+      },
+      {
+        "label": "neutral",
+        "jp": "昼ごはんは食べましたか。",
+        "romaji": "Hirugohan wa tabemashita ka.",
+        "note": "Polite keeps the full frame.",
+        "audio": "stance-compress-reg2.mp3"
+      },
+      {
+        "label": "formal",
+        "jp": "お昼はもう召し上がりましたか。",
+        "romaji": "Ohiru wa mō meshiagarimashita ka.",
+        "note": "Very polite; 召し上がる is the respectful verb.",
+        "audio": "stance-compress-reg3.mp3"
+      }
+    ],
+    "answer": 0,
+    "contracts": [
+      { "base": "昼ごはんを食べた", "casual": "昼ごはん、食べた", "hint": "Drop を and pause instead." },
+      { "base": "食べてしまった", "casual": "食べちゃった", "hint": "てしまう becomes ちゃう." },
+      { "base": "食べている", "casual": "食べてる", "hint": "ている becomes てる." }
+    ],
+    "friend": {
+      "jp": "ううん、まだ。",
+      "romaji": "Uun, mada.",
+      "en": "Nope, not yet.",
+      "audio": "stance-compress-friend.mp3"
+    },
+    "replies": [
+      {
+        "jp": "じゃ、一緒に食べる？",
+        "romaji": "Ja, issho ni taberu?",
+        "note": "じゃ plus an invitation — natural follow-up.",
+        "natural": true
+      },
+      {
+        "jp": "そうですか。",
+        "romaji": "Sō desu ka.",
+        "note": "Neutral filler; it ends the conversation.",
+        "natural": false
+      },
+      {
+        "jp": "まだ食べていないんですか。",
+        "romaji": "Mada tabete inai n desu ka.",
+        "note": "Correct, but it sounds like a survey question.",
+        "natural": false
+      }
+    ],
+    "chunks": ["昼ごはん、", "食べた？"]
+  },
+  {
+    "unitId": "connect",
+    "scene": "A friend asks whether that new ramen place is any good.",
+    "stance": "し lists reasons without ranking them — \"and besides\".",
+    "model": {
+      "jp": "安いし、おいしいし、また行きたい。",
+      "romaji": "Yasui shi, oishii shi, mata ikitai.",
+      "en": "It's cheap, it's good, I'd go again.",
+      "audio": "stance-connect-model.mp3"
+    },
+    "registers": [
+      {
+        "label": "casual",
+        "jp": "安いし、おいしいし、また行きたい。",
+        "romaji": "Yasui shi, oishii shi, mata ikitai.",
+        "note": "Reasons stacked with し.",
+        "audio": "stance-connect-model.mp3"
+      },
+      {
+        "label": "neutral",
+        "jp": "安いし、おいしいので、また行きたいです。",
+        "romaji": "Yasui shi, oishii node, mata ikitai desu.",
+        "note": "Mixing し and ので is fine in polite speech.",
+        "audio": "stance-connect-reg2.mp3"
+      },
+      {
+        "label": "formal",
+        "jp": "安いうえに、おいしいので、また伺いたいと思います。",
+        "romaji": "Yasui ue ni, oishii node, mata ukagaitai to omoimasu.",
+        "note": "うえに adds \"on top of that\"; 伺う is humble.",
+        "audio": "stance-connect-reg3.mp3"
+      }
+    ],
+    "answer": 0,
+    "contracts": [
+      { "base": "行きたいのだ", "casual": "行きたいんだ", "hint": "のだ contracts to んだ." },
+      { "base": "行っておく", "casual": "行っとく", "hint": "ておく becomes とく." },
+      { "base": "安くはない", "casual": "安くない", "hint": "は drops out in speech." }
+    ],
+    "friend": {
+      "jp": "どうだった？ あのラーメン屋。",
+      "romaji": "Dō datta? Ano rāmen-ya.",
+      "en": "How was it? That ramen place.",
+      "audio": "stance-connect-friend.mp3"
+    },
+    "replies": [
+      {
+        "jp": "安いし、おいしいし、また行きたい。",
+        "romaji": "Yasui shi, oishii shi, mata ikitai.",
+        "note": "Stacks the reasons and lands on what you'd do.",
+        "natural": true
+      },
+      {
+        "jp": "安いですし、おいしいですし、また行きたいです。",
+        "romaji": "Yasui desu shi, oishii desu shi, mata ikitai desu.",
+        "note": "Polite stack — fine for a colleague.",
+        "natural": false
+      },
+      {
+        "jp": "おいしかった。",
+        "romaji": "Oishikatta.",
+        "note": "True but flat; no し, nothing to build on.",
+        "natural": false
+      }
+    ],
+    "chunks": ["安いし、", "おいしいし、", "また行きたい。"]
+  }
+]
