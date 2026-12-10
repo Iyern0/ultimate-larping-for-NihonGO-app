@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 — 2026-12-11
+
+Rebuilds Grammar as spoken turn-taking practice: 120 audio-first turns across six everyday functions, each answered in the register you actually need.
+
+- **Grammar is now a turn trainer.** Six units — React · Ask · Explain · Soften · Compress · Connect — twenty turns each. You hear a line, choose who you are talking to (friend / colleague / stranger), answer out loud, reveal, and grade yourself `Missed / Close / Nailed it`.
+- **Register is part of the answer.** Every turn has three model replies with their own audio, so the same line is practised at the right distance for the listener instead of one neutral form.
+- **FSRS-scheduled.** Turns are graded through the existing `card_state` image under the `grammar` deck, so due turns come back in Review and the unit list shows real progress (`seen / total`).
+- **Bundled audio.** 480 offline MP3 clips (prompt + three replies per turn) generated locally with the Windows Haruka voice; no network, no TTS at runtime.
+- **Failure is where the teaching happens.** A miss reveals a short note and a contrast ("instead of X, say Y"); a hit moves on.
+- **Old 50-pattern builder kept as reference**, reachable from the bottom of the Grammar tab.
+
 Newer-first changelog: one section per published release; the version here must match `pubspec.yaml` and the Git tag.
 
 ## 0.8.0 — 2026-12-10

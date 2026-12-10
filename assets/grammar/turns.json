@@ -1,0 +1,4006 @@
+{
+ "units": [
+  {
+   "id": "react",
+   "title": "React",
+   "blurb": "Keep the floor. Sound like you are listening, not translating.",
+   "turns": [
+    {
+     "id": "react-01",
+     "prompt": {
+      "jp": "明日、友だちと映画見に行くんだ。",
+      "romaji": "ashita, tomodachi to eiga mi ni iku n da.",
+      "en": "I'm going to see a movie with a friend tomorrow."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "へえ、いいね。",
+       "romaji": "hee, ii ne.",
+       "note": "soft approval"
+      },
+      {
+       "register": "colleague",
+       "jp": "いいですね。",
+       "romaji": "ii desu ne.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "いいですね。",
+       "romaji": "ii desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "いいです。",
+      "why": "です alone states a fact; ね hands the feeling back to them."
+     },
+     "note": "ね asks them to share the reaction. よ would push new information at them instead."
+    },
+    {
+     "id": "react-02",
+     "prompt": {
+      "jp": "昨日、財布なくしちゃった。",
+      "romaji": "kinou, saifu nakushichatta.",
+      "en": "I lost my wallet yesterday."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "マジで？それはきついね。",
+       "romaji": "maji de? sore wa kitsui ne.",
+       "note": "sympathy + マジで"
+      },
+      {
+       "register": "colleague",
+       "jp": "え、それは大変でしたね。",
+       "romaji": "e, sore wa taihen deshita ne.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "それは大変でしたね。",
+       "romaji": "sore wa taihen deshita ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "そうですか。",
+      "why": "Reads as 'is that so' — flat, almost dismissive when they just lost something."
+     },
+     "note": "大変 is the standard sympathy word; きつい is the casual version among friends."
+    },
+    {
+     "id": "react-03",
+     "prompt": {
+      "jp": "この店、安いのにうまいんだよ。",
+      "romaji": "kono mise, yasui no ni umai n da yo.",
+      "en": "This place is cheap but really good."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "たしかに。コスパいいね。",
+       "romaji": "tashika ni. kosupa ii ne.",
+       "note": "agree + add a reason"
+      },
+      {
+       "register": "colleague",
+       "jp": "たしかに、コスパいいですね。",
+       "romaji": "tashika ni, kosupa ii desu ne.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうですね、コスパいいですね。",
+       "romaji": "sou desu ne, kosupa ii desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "はい、そうです。",
+      "why": "Mechanical agreement — it confirms the fact but adds nothing to the conversation."
+     },
+     "note": "たしかに = 'true that'. Adding one concrete detail (コスパいい) is what makes a reaction feel alive."
+    },
+    {
+     "id": "react-04",
+     "prompt": {
+      "jp": "あのさ、ちょっと相談したいんだけど。",
+      "romaji": "ano sa, chotto soudan shitai n da kedo.",
+      "en": "Hey, I want to ask you about something."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "うん、どうした？",
+       "romaji": "un, doushita?",
+       "note": "invite them in"
+      },
+      {
+       "register": "colleague",
+       "jp": "はい、どうしましたか。",
+       "romaji": "hai, doushimashita ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "はい、どうぞ。",
+       "romaji": "hai, douzo.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "なに？",
+      "why": "Bare なに can sound impatient; どうした？ is the same length but welcoming."
+     },
+     "note": "あのさ is a soft opener — like 'hey, so…'. Answer fast and small, then let them talk."
+    },
+    {
+     "id": "react-05",
+     "prompt": {
+      "jp": "テスト、全然できなかった。",
+      "romaji": "tesuto, zenzen dekinakatta.",
+      "en": "I totally bombed the test."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "まじか…次がんばろう。",
+       "romaji": "maji ka… tsugi ganbarou.",
+       "note": "acknowledge + move forward"
+      },
+      {
+       "register": "colleague",
+       "jp": "それは残念でしたね。",
+       "romaji": "sore wa zannen deshita ne.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "残念でしたね。",
+       "romaji": "zannen deshita ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "だいじょうぶ？",
+      "why": "Asking if they are okay when they only told you a fact can feel like overreacting."
+     },
+     "note": "Match the weight: a bad test gets 残念 / まじか, not a full rescue attempt."
+    },
+    {
+     "id": "react-06",
+     "prompt": {
+      "jp": "明日から一週間休みなんだ。",
+      "romaji": "ashita kara isshuukan yasumi nan da.",
+      "en": "I'm off for a week starting tomorrow."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "いいなあ。どこか行くの？",
+       "romaji": "ii naa. dokoka iku no?",
+       "note": "envy + follow-up"
+      },
+      {
+       "register": "colleague",
+       "jp": "いいですね。どこか行かれますか。",
+       "romaji": "ii desu ne. dokoka ikaremasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "いいですね。",
+       "romaji": "ii desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "そうですか。",
+      "why": "Flat again — it lands as 'whatever' when they are sharing good news."
+     },
+     "note": "いいなあ is the envy sound; いいね is approval. The long なあ is what makes it warm."
+    },
+    {
+     "id": "react-07",
+     "prompt": {
+      "jp": "この前、先生に怒られちゃって。",
+      "romaji": "kono mae, sensei ni okorarechatte.",
+      "en": "I got told off by my teacher the other day."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "え、なんで？",
+       "romaji": "e, nande?",
+       "note": "ask for the story"
+      },
+      {
+       "register": "colleague",
+       "jp": "え、どうしてですか。",
+       "romaji": "e, doushite desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうなんですか。",
+       "romaji": "sou nan desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "かわいそう。",
+      "why": "Pity before you know the story can read as condescending."
+     },
+     "note": "The trailing 〜ちゃって invites a reaction — a question is the natural one."
+    },
+    {
+     "id": "react-08",
+     "prompt": {
+      "jp": "わたし、納豆きらいなんだよね。",
+      "romaji": "watashi, nattou kirai nan da yo ne.",
+      "en": "I really don't like natto."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "うそ、まじで？おいしいのに。",
+       "romaji": "uso, maji de? oishii no ni.",
+       "note": "playful pushback"
+      },
+      {
+       "register": "colleague",
+       "jp": "そうなんですね。わたしは好きです。",
+       "romaji": "sou nan desu ne. watashi wa suki desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうなんですね。",
+       "romaji": "sou nan desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "そうですか。",
+      "why": "Neutral to the point of cold when they just shared a preference."
+     },
+     "note": "Disagreeing is fine among friends — おいしいのに keeps it playful, not argumentative."
+    },
+    {
+     "id": "react-09",
+     "prompt": {
+      "jp": "今日、めっちゃ寒くない？",
+      "romaji": "kyou, meccha samuku nai?",
+      "en": "It's crazy cold today, isn't it?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "ほんと、寒い。",
+       "romaji": "honto, samui.",
+       "note": "agree with feeling"
+      },
+      {
+       "register": "colleague",
+       "jp": "そうですね、寒いですね。",
+       "romaji": "sou desu ne, samui desu ne.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうですね。",
+       "romaji": "sou desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "はい、寒いです。",
+      "why": "Grammatical but it answers the question instead of sharing the feeling."
+     },
+     "note": "Questions ending 〜くない？ are invitations to agree, not real questions. ほんと + echo works."
+    },
+    {
+     "id": "react-10",
+     "prompt": {
+      "jp": "週末、どこか行く？",
+      "romaji": "shuumatsu, dokoka iku?",
+      "en": "Going anywhere this weekend?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "いや、特に。家でゆっくり。",
+       "romaji": "iya, toku ni. ie de yukkuri.",
+       "note": "no + what you will do"
+      },
+      {
+       "register": "colleague",
+       "jp": "特に予定はないです。",
+       "romaji": "toku ni yotei wa nai desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "予定はないですね。",
+       "romaji": "yotei wa nai desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "いいえ、行きません。",
+      "why": "Formal answer to a casual question — the register clash is what feels robotic."
+     },
+     "note": "いや, not いいえ, is the casual 'no'. Follow it with what you are doing instead."
+    },
+    {
+     "id": "react-11",
+     "prompt": {
+      "jp": "これ、あげる。",
+      "romaji": "kore, ageru.",
+      "en": "Here, this is for you."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "え、いいの？ありがとう。",
+       "romaji": "e, ii no? arigatou.",
+       "note": "surprise + thanks"
+      },
+      {
+       "register": "colleague",
+       "jp": "いいんですか。ありがとうございます。",
+       "romaji": "ii n desu ka. arigatou gozaimasu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "ありがとうございます。",
+       "romaji": "arigatou gozaimasu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "はい、ありがとう。",
+      "why": "はい answers a question nobody asked; it starts the reply like a form."
+     },
+     "note": "いいの？ checks you are allowed to accept — it is politeness, not a real objection."
+    },
+    {
+     "id": "react-12",
+     "prompt": {
+      "jp": "ごめん、遅れた。",
+      "romaji": "gomen, okureta.",
+      "en": "Sorry I'm late."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "全然大丈夫。",
+       "romaji": "zenzen daijoubu.",
+       "note": "zero drama"
+      },
+      {
+       "register": "colleague",
+       "jp": "大丈夫ですよ。",
+       "romaji": "daijoubu desu yo.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "大丈夫です。",
+       "romaji": "daijoubu desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "はい、そうですね。",
+      "why": "Agreeing with an apology is the wrong move; you are supposed to release it."
+     },
+     "note": "全然大丈夫 is the standard casual release. よ in 大丈夫ですよ softens the forgiveness."
+    },
+    {
+     "id": "react-13",
+     "prompt": {
+      "jp": "この仕事、明日までなんだ。",
+      "romaji": "kono shigoto, ashita made nan da.",
+      "en": "This job is due tomorrow."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "え、きついね。手伝おうか？",
+       "romaji": "e, kitsui ne. tetsudaou ka?",
+       "note": "sympathy + offer"
+      },
+      {
+       "register": "colleague",
+       "jp": "それは大変ですね。何か手伝いましょうか。",
+       "romaji": "sore wa taihen desu ne. nanika tetsudaimashou ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "大変ですね。",
+       "romaji": "taihen desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "がんばって。",
+      "why": "Encouragement without an offer can sound like you are stepping back."
+     },
+     "note": "An offer (手伝おうか / 手伝いましょうか) is the move; がんばって alone is fine only if you truly cannot help."
+    },
+    {
+     "id": "react-14",
+     "prompt": {
+      "jp": "もう食べた？",
+      "romaji": "mou tabeta?",
+      "en": "Have you eaten yet?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "うん、食べたよ。",
+       "romaji": "un, tabeta yo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "はい、もう食べました。",
+       "romaji": "hai, mou tabemashita.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "はい、食べました。",
+       "romaji": "hai, tabemashita.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "食べました。",
+      "why": "Dropping はい is fine casually, but here it can sound like a clipped answer to a stranger."
+     },
+     "note": "Answer the yes/no first, then add anything useful. Japanese answers usually echo the verb."
+    },
+    {
+     "id": "react-15",
+     "prompt": {
+      "jp": "あの人、だれ？",
+      "romaji": "ano hito, dare?",
+      "en": "Who's that person?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "さあ、知らない。",
+       "romaji": "saa, shiranai.",
+       "note": "I don't know, and it shows"
+      },
+      {
+       "register": "colleague",
+       "jp": "知らないですね。",
+       "romaji": "shiranai desu ne.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "知らないですね。",
+       "romaji": "shiranai desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "いいえ。",
+      "why": "A bare いいえ answers a yes/no question; だれ needs 知らない."
+     },
+     "note": "さあ signals 'no idea' rather than 'I refuse to say'. It is the natural opener for 知らない."
+    },
+    {
+     "id": "react-16",
+     "prompt": {
+      "jp": "ちょっと疲れたね。",
+      "romaji": "chotto tsukareta ne.",
+      "en": "We're a bit tired, huh."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "ね、休もう。",
+       "romaji": "ne, yasumou.",
+       "note": "agree + propose"
+      },
+      {
+       "register": "colleague",
+       "jp": "そうですね、休みましょうか。",
+       "romaji": "sou desu ne, yasumimashou ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうですね。",
+       "romaji": "sou desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "疲れていません。",
+      "why": "Contradicting a shared feeling with a formal denial is the classic textbook-speaker move."
+     },
+     "note": "ね-only agreement (ね、…) is very natural when the feeling is shared."
+    },
+    {
+     "id": "react-17",
+     "prompt": {
+      "jp": "明日、雨らしいよ。",
+      "romaji": "ashita, ame rashii yo.",
+      "en": "Apparently it'll rain tomorrow."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "え、やだなあ。",
+       "romaji": "e, yada naa.",
+       "note": "reaction to the news"
+      },
+      {
+       "register": "colleague",
+       "jp": "そうなんですか。困りますね。",
+       "romaji": "sou nan desu ka. komarimasu ne.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうなんですか。",
+       "romaji": "sou nan desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "雨が降ります。",
+      "why": "Repeating the forecast as a fact ignores らしい — you are supposed to react to hearsay."
+     },
+     "note": "らしい / みたい / って mark hearsay. React to the news, do not restate it."
+    },
+    {
+     "id": "react-18",
+     "prompt": {
+      "jp": "これ、おいしいよ。食べてみて。",
+      "romaji": "kore, oishii yo. tabete mite.",
+      "en": "This is good. Try it."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "ありがとう、いただきます。",
+       "romaji": "arigatou, itadakimasu.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "ありがとうございます。いただきます。",
+       "romaji": "arigatou gozaimasu. itadakimasu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "ありがとうございます。",
+       "romaji": "arigatou gozaimasu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "はい、食べます。",
+      "why": "Sounds like agreeing to a task; いただきます is the ritual word before eating."
+     },
+     "note": "いただきます is said before eating, even for a bite someone hands you."
+    },
+    {
+     "id": "react-19",
+     "prompt": {
+      "jp": "まさか、もう終わった？",
+      "romaji": "masaka, mou owatta?",
+      "en": "No way — you're already done?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "うん、終わったよ。",
+       "romaji": "un, owatta yo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "はい、終わりました。",
+       "romaji": "hai, owarimashita.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "はい、終わりました。",
+       "romaji": "hai, owarimashita.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "はい、そうです。",
+      "why": "そうです is a confirmation formula; the natural answer echoes the verb (終わった)."
+     },
+     "note": "Echo the verb instead of saying そうです — it is shorter and sounds like speech."
+    },
+    {
+     "id": "react-20",
+     "prompt": {
+      "jp": "なんで笑ってるの？",
+      "romaji": "nande waratteru no?",
+      "en": "What are you laughing at?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "いや、なんでもない。",
+       "romaji": "iya, nandemo nai.",
+       "note": "deflect lightly"
+      },
+      {
+       "register": "colleague",
+       "jp": "いえ、なんでもないです。",
+       "romaji": "ie, nandemo nai desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "すみません、なんでもないです。",
+       "romaji": "sumimasen, nandemo nai desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "いいえ、笑っていません。",
+      "why": "Denying you were laughing is absurd — deflect, do not litigate."
+     },
+     "note": "いや / いえ soften a deflection; すみません works with strangers."
+    }
+   ]
+  },
+  {
+   "id": "ask",
+   "title": "Ask for what you need",
+   "blurb": "Turn a statement into the question you actually need answered.",
+   "turns": [
+    {
+     "id": "ask-01",
+     "prompt": {
+      "jp": "この店、いつも混んでるね。",
+      "romaji": "kono mise, itsumo konde ru ne.",
+      "en": "This place is always packed."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "何時ごろなら空いてる？",
+       "romaji": "nanji goro nara aiteru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "何時ごろが空いていますか。",
+       "romaji": "nanji goro ga aite imasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "何時ごろなら空いていますか。",
+       "romaji": "nanji goro nara aite imasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "空いてる？",
+      "why": "te-form is where casual speech lives first: 空いている → 空いてる."
+     },
+     "note": "なら marks the condition: if it is around that time."
+    },
+    {
+     "id": "ask-02",
+     "prompt": {
+      "jp": "駅まで歩いて10分だよ。",
+      "romaji": "eki made aruite juppun da yo.",
+      "en": "It's a ten-minute walk to the station."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "バスでも行ける？",
+       "romaji": "basu demo ikeru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "バスでも行けますか。",
+       "romaji": "basu demo ikemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "バスでも行けますか。",
+       "romaji": "basu demo ikemasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "行ける？",
+      "why": "potential form: 行く → 行ける."
+     },
+     "note": "でも = also by that means."
+    },
+    {
+     "id": "ask-03",
+     "prompt": {
+      "jp": "このアプリ、無料だよ。",
+      "romaji": "kono apuri, muryou da yo.",
+      "en": "This app is free."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "広告は入ってる？",
+       "romaji": "koukoku wa haitteru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "広告は入っていますか。",
+       "romaji": "koukoku wa haitte imasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "広告は入っていますか。",
+       "romaji": "koukoku wa haitte imasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "入ってる？",
+      "why": "入っている → 入ってる."
+     },
+     "note": "は marks the thing you want to know about."
+    },
+    {
+     "id": "ask-04",
+     "prompt": {
+      "jp": "会議は3時からだって。",
+      "romaji": "kaigi wa sanji kara da tte.",
+      "en": "The meeting starts at three, apparently."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "資料はもう送った？",
+       "romaji": "shiryou wa mou okutta?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "資料はもう送りましたか。",
+       "romaji": "shiryou wa mou okurimashita ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "資料はもう届いていますか。",
+       "romaji": "shiryou wa mou todoite imasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "もう送った？",
+      "why": "plain past; もう = already."
+     },
+     "note": "To a stranger, ask whether it arrived rather than whether they sent it."
+    },
+    {
+     "id": "ask-05",
+     "prompt": {
+      "jp": "昨日、新宿に行ったよ。",
+      "romaji": "kinou, shinjuku ni itta yo.",
+      "en": "I went to Shinjuku yesterday."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "何買ったの？",
+       "romaji": "nani katta no?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "何を買ったんですか。",
+       "romaji": "nani o katta n desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "何を買われたんですか。",
+       "romaji": "nani o kawareta n desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "何買ったの？",
+      "why": "の at the end turns it into a casual question."
+     },
+     "note": "んですか asks for the story politely."
+    },
+    {
+     "id": "ask-06",
+     "prompt": {
+      "jp": "このラーメン、辛いよ。",
+      "romaji": "kono raamen, karai yo.",
+      "en": "This ramen is spicy."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "どのくらい辛い？",
+       "romaji": "dono kurai karai?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "どのくらい辛いですか。",
+       "romaji": "dono kurai karai desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "どのくらい辛いでしょうか。",
+       "romaji": "dono kurai karai deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "どのくらい",
+      "why": "asks degree, not yes/no."
+     },
+     "note": "でしょう softens a question to a stranger."
+    },
+    {
+     "id": "ask-07",
+     "prompt": {
+      "jp": "来週、休み取るんだ。",
+      "romaji": "raishuu, yasumi toru n da.",
+      "en": "I'm taking leave next week."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "何日休むの？",
+       "romaji": "nannichi yasumu no?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "何日間休むんですか。",
+       "romaji": "nannichikan yasumu n desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "何日間お休みになりますか。",
+       "romaji": "nannichikan o-yasumi ni narimasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "何日？",
+      "why": "counter for days."
+     },
+     "note": "お休みになる is the honorific form of 休む."
+    },
+    {
+     "id": "ask-08",
+     "prompt": {
+      "jp": "その店、現金だけだよ。",
+      "romaji": "sono mise, genkin dake da yo.",
+      "en": "That shop takes cash only."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "ATM近くにある？",
+       "romaji": "ATM chikaku ni aru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "近くにATMはありますか。",
+       "romaji": "chikaku ni ATM wa arimasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "近くにATMはありますか。",
+       "romaji": "chikaku ni ATM wa arimasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "ある？",
+      "why": "existence, not location: ある vs いる."
+     },
+     "note": "は marks the thing being asked about."
+    },
+    {
+     "id": "ask-09",
+     "prompt": {
+      "jp": "彼、最近忙しそうだね。",
+      "romaji": "kare, saikin isogashisou da ne.",
+      "en": "He looks busy lately."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "何してるの？",
+       "romaji": "nani shiteru no?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "何をされているんですか。",
+       "romaji": "nani o sarete iru n desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "何をされているんですか。",
+       "romaji": "nani o sarete iru n desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "してる",
+      "why": "している → してる."
+     },
+     "note": "される is the honorific passive of する."
+    },
+    {
+     "id": "ask-10",
+     "prompt": {
+      "jp": "この辺、静かだね。",
+      "romaji": "kono hen, shizuka da ne.",
+      "en": "It's quiet around here."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "家賃は高い？",
+       "romaji": "yachin wa takai?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "家賃は高いですか。",
+       "romaji": "yachin wa takai desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "家賃はどのくらいですか。",
+       "romaji": "yachin wa dono kurai desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "高い？",
+      "why": "na-adjective stays bare in casual speech."
+     },
+     "note": "どのくらい avoids asking the price outright."
+    },
+    {
+     "id": "ask-11",
+     "prompt": {
+      "jp": "映画、2時間だって。",
+      "romaji": "eiga, nijikan da tte.",
+      "en": "The movie is two hours, apparently."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "面白かった？",
+       "romaji": "omoshirokatta?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "面白かったですか。",
+       "romaji": "omoshirokatta desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "面白かったですか。",
+       "romaji": "omoshirokatta desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "面白かった？",
+      "why": "past tense: the movie is over."
+     },
+     "note": "だって marks hearsay."
+    },
+    {
+     "id": "ask-12",
+     "prompt": {
+      "jp": "明日の試験、範囲広いよ。",
+      "romaji": "ashita no shiken, han'i hiroi yo.",
+      "en": "Tomorrow's exam covers a lot."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "どこから勉強した？",
+       "romaji": "doko kara benkyou shita?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "どこから勉強しましたか。",
+       "romaji": "doko kara benkyou shimashita ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "どこから勉強されましたか。",
+       "romaji": "doko kara benkyou saremashita ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "どこから",
+      "why": "marks the starting point."
+     },
+     "note": "される is honorific for their action."
+    },
+    {
+     "id": "ask-13",
+     "prompt": {
+      "jp": "この靴、サイズ合わないんだ。",
+      "romaji": "kono kutsu, saizu awanai n da.",
+      "en": "These shoes don't fit."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "交換できる？",
+       "romaji": "koukan dekiru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "交換できますか。",
+       "romaji": "koukan dekimasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "交換していただけますか。",
+       "romaji": "koukan shite itadakemasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "できる？",
+      "why": "potential of する."
+     },
+     "note": "ていただけますか asks a favour politely."
+    },
+    {
+     "id": "ask-14",
+     "prompt": {
+      "jp": "週末、友達が来るんだ。",
+      "romaji": "shuumatsu, tomodachi ga kuru n da.",
+      "en": "Friends are coming over this weekend."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "何作るの？",
+       "romaji": "nani tsukuru no?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "何を作るんですか。",
+       "romaji": "nani o tsukuru n desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "何を作られるんですか。",
+       "romaji": "nani o tsukuraeru n desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "作るの？",
+      "why": "の turns it into a casual question."
+     },
+     "note": "作られる is honorific for their cooking."
+    },
+    {
+     "id": "ask-15",
+     "prompt": {
+      "jp": "今、電車止まってるって。",
+      "romaji": "ima, densha tomatteru tte.",
+      "en": "The trains are stopped right now, apparently."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "いつ動くの？",
+       "romaji": "itsu ugoku no?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "いつ動きますか。",
+       "romaji": "itsu ugokimasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "いつ動くか分かりますか。",
+       "romaji": "itsu ugoku ka wakarimasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "いつ動くの？",
+      "why": "plain form plus の."
+     },
+     "note": "か分かりますか asks indirectly, softer than a direct question."
+    },
+    {
+     "id": "ask-16",
+     "prompt": {
+      "jp": "その件、部長に話したよ。",
+      "romaji": "sono ken, buchou ni hanashita yo.",
+      "en": "I told the boss about that."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "何て言ってた？",
+       "romaji": "nante itteta?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "何とおっしゃっていましたか。",
+       "romaji": "nan to osshatte imashita ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "何とおっしゃっていましたか。",
+       "romaji": "nan to osshatte imashita ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "言ってた",
+      "why": "言っていた → 言ってた."
+     },
+     "note": "おっしゃる is the honorific of 言う."
+    },
+    {
+     "id": "ask-17",
+     "prompt": {
+      "jp": "この道、夜は暗いよ。",
+      "romaji": "kono michi, yoru wa kurai yo.",
+      "en": "This street is dark at night."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "人通りはある？",
+       "romaji": "hitodoori wa aru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "人通りはありますか。",
+       "romaji": "hitodoori wa arimasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "人通りはありますか。",
+       "romaji": "hitodoori wa arimasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "ある？",
+      "why": "existence verb for things."
+     },
+     "note": "人通り = foot traffic."
+    },
+    {
+     "id": "ask-18",
+     "prompt": {
+      "jp": "引っ越すことにしたんだ。",
+      "romaji": "hikkosu koto ni shita n da.",
+      "en": "I decided to move."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "どこにするの？",
+       "romaji": "doko ni suru no?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "どこに決めたんですか。",
+       "romaji": "doko ni kimeta n desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "どこに決められたんですか。",
+       "romaji": "doko ni kimerareta n desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "どこにするの？",
+      "why": "する = decide on."
+     },
+     "note": "決められる is honorific for their decision."
+    },
+    {
+     "id": "ask-19",
+     "prompt": {
+      "jp": "このゲーム、難しいよ。",
+      "romaji": "kono geemu, muzukashii yo.",
+      "en": "This game is hard."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "慣れるまでどのくらい？",
+       "romaji": "nareru made dono kurai?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "慣れるまでどのくらいかかりますか。",
+       "romaji": "nareru made dono kurai kakarimasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "慣れるまでどのくらいかかりますか。",
+       "romaji": "nareru made dono kurai kakarimasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "まで",
+      "why": "until."
+     },
+     "note": "かかる = to take time or money."
+    },
+    {
+     "id": "ask-20",
+     "prompt": {
+      "jp": "明日、早いんだ。",
+      "romaji": "ashita, hayai n da.",
+      "en": "I start early tomorrow."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "何時に起きるの？",
+       "romaji": "nanji ni okiru no?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "何時に起きるんですか。",
+       "romaji": "nanji ni okiru n desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "何時に起きられますか。",
+       "romaji": "nanji ni okiraremasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "起きるの？",
+      "why": "plain form plus の."
+     },
+     "note": "起きられる is honorific for their waking."
+    }
+   ]
+  },
+  {
+   "id": "explain",
+   "title": "Explain why",
+   "blurb": "Answer with the reason, not just the fact.",
+   "turns": [
+    {
+     "id": "explain-01",
+     "prompt": {
+      "jp": "なんで今日、早く帰ったの？",
+      "romaji": "nande kyou, hayaku kaetta no?",
+      "en": "Why did you leave early today?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "頭が痛かったんだ。",
+       "romaji": "atama ga itakatta n da.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "頭が痛かったんです。",
+       "romaji": "atama ga itakatta n desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "頭痛がしたので、早めに失礼しました。",
+       "romaji": "zutsuu ga shita node, hayame ni shitsurei shimashita.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "頭が痛い。",
+      "why": "states a fact; んだ makes it the reason."
+     },
+     "note": "ので gives a reason politely."
+    },
+    {
+     "id": "explain-02",
+     "prompt": {
+      "jp": "どうして日本語を勉強してるの？",
+      "romaji": "doushite nihongo o benkyou shiteru no?",
+      "en": "Why are you studying Japanese?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "アニメが好きだから。",
+       "romaji": "anime ga suki da kara.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "アニメが好きだからです。",
+       "romaji": "anime ga suki da kara desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "アニメが好きで、もっと分かりたくて始めました。",
+       "romaji": "anime ga suki de, motto wakaritakute hajimemashita.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "好きだから。",
+      "why": "から at the end = because."
+     },
+     "note": "て-form chains two reasons."
+    },
+    {
+     "id": "explain-03",
+     "prompt": {
+      "jp": "この店、なんで人気なの？",
+      "romaji": "kono mise, nande ninki nano?",
+      "en": "Why is this place popular?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "安くてうまいから。",
+       "romaji": "yasukute umai kara.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "安くておいしいからです。",
+       "romaji": "yasukute oishii kara desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "安くておいしいと評判なんです。",
+       "romaji": "yasukute oishii to hyouban nan desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "うまい",
+      "why": "casual for おいしい."
+     },
+     "note": "と評判 = is said to be."
+    },
+    {
+     "id": "explain-04",
+     "prompt": {
+      "jp": "どうやって駅まで行くの？",
+      "romaji": "dou yatte eki made iku no?",
+      "en": "How do I get to the station?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "まっすぐ行って、二つ目を右。",
+       "romaji": "massugu itte, futatsume o migi.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "まっすぐ行って、二つ目の角を右です。",
+       "romaji": "massugu itte, futatsume no kado o migi desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "まっすぐ行って、二つ目の角を右です。",
+       "romaji": "massugu itte, futatsume no kado o migi desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "二つ目を右",
+      "why": "particles drop in spoken directions."
+     },
+     "note": "て-form chains steps in order."
+    },
+    {
+     "id": "explain-05",
+     "prompt": {
+      "jp": "なんでそんなに疲れてるの？",
+      "romaji": "nande sonna ni tsukareteru no?",
+      "en": "Why are you so tired?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "昨日、寝てないんだ。",
+       "romaji": "kinou, netenai n da.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "昨日、あまり寝られなかったんです。",
+       "romaji": "kinou, amari nerarenakatta n desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "昨日、あまり眠れなかったんです。",
+       "romaji": "kinou, amari nemurenakatta n desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "寝てない",
+      "why": "haven't slept."
+     },
+     "note": "あまり with a negative."
+    },
+    {
+     "id": "explain-06",
+     "prompt": {
+      "jp": "この漢字、どう読むの？",
+      "romaji": "kono kanji, dou yomu no?",
+      "en": "How do you read this kanji?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "これ、「たべる」って読むんだよ。",
+       "romaji": "kore, taberu tte yomu n da yo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "「たべる」と読みます。",
+       "romaji": "taberu to yomimasu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "「たべる」と読みます。",
+       "romaji": "taberu to yomimasu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "って",
+      "why": "casual quotation."
+     },
+     "note": "と quotes in polite speech."
+    },
+    {
+     "id": "explain-07",
+     "prompt": {
+      "jp": "なんで引っ越したの？",
+      "romaji": "nande hikkoshita no?",
+      "en": "Why did you move?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "前の家、狭かったから。",
+       "romaji": "mae no ie, semakatta kara.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "前の家が狭かったからです。",
+       "romaji": "mae no ie ga semakatta kara desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "前の家が手狭だったので、引っ越しました。",
+       "romaji": "mae no ie ga te sema datta node, hikkoshimashita.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "狭い",
+      "why": "plain."
+     },
+     "note": "手狭 is a polite way to say cramped."
+    },
+    {
+     "id": "explain-08",
+     "prompt": {
+      "jp": "どうして遅れたの？",
+      "romaji": "doushite okureta no?",
+      "en": "Why were you late?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "電車が止まってたんだ。",
+       "romaji": "densha ga tomatteta n da.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "電車が止まっていたんです。",
+       "romaji": "densha ga tomatte ita n desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "電車が遅れておりまして。",
+       "romaji": "densha ga okurete orimashite.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "止まってた",
+      "why": "止まっていた → 止まってた."
+     },
+     "note": "おりまして is humble and trails off."
+    },
+    {
+     "id": "explain-09",
+     "prompt": {
+      "jp": "このアプリ、どうやって使うの？",
+      "romaji": "kono apuri, dou yatte tsukau no?",
+      "en": "How do I use this app?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "ここ押して、次にこれ。",
+       "romaji": "koko oshite, tsugi ni kore.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "ここを押して、次にこれを押します。",
+       "romaji": "koko o oshite, tsugi ni kore o oshimasu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "ここを押していただければ、次に進めます。",
+       "romaji": "koko o oshite itadakereba, tsugi ni susumemasu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "押して",
+      "why": "て-form instruction."
+     },
+     "note": "ていただければ = if you do this for me."
+    },
+    {
+     "id": "explain-10",
+     "prompt": {
+      "jp": "なんで笑ってるの？",
+      "romaji": "nande waratteru no?",
+      "en": "Why are you laughing?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "今の、面白かったから。",
+       "romaji": "ima no, omoshirokatta kara.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "今の話が面白かったんです。",
+       "romaji": "ima no hanashi ga omoshirokatta n desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "失礼しました。今の話が面白くて。",
+       "romaji": "shitsurei shimashita. ima no hanashi ga omoshirokute.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "面白かったから",
+      "why": "because it was funny."
+     },
+     "note": "くて trails off as a reason."
+    },
+    {
+     "id": "explain-11",
+     "prompt": {
+      "jp": "どうして辞めたの？",
+      "romaji": "doushite yameta no?",
+      "en": "Why did you quit?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "人間関係が嫌だったんだ。",
+       "romaji": "ningen kankei ga iya datta n da.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "人間関係が嫌だったんです。",
+       "romaji": "ningen kankei ga iya datta n desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "人間関係が合わなかったので、辞めました。",
+       "romaji": "ningen kankei ga awanakatta node, yamemashita.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "嫌だった",
+      "why": "plain past."
+     },
+     "note": "合う = to get along."
+    },
+    {
+     "id": "explain-12",
+     "prompt": {
+      "jp": "なんでそんなに早く寝るの？",
+      "romaji": "nande sonna ni hayaku neru no?",
+      "en": "Why do you go to bed so early?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "明日、朝練があるんだ。",
+       "romaji": "ashita, asaren ga aru n da.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "明日、朝練があるんです。",
+       "romaji": "ashita, asaren ga aru n desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "明日、朝から練習があるので。",
+       "romaji": "ashita, asa kara renshuu ga aru node.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "朝練",
+      "why": "morning practice."
+     },
+     "note": "ので gives the reason politely."
+    },
+    {
+     "id": "explain-13",
+     "prompt": {
+      "jp": "どうやって覚えたの？",
+      "romaji": "dou yatte oboeta no?",
+      "en": "How did you memorise it?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "毎日少しずつ聞いてた。",
+       "romaji": "mainichi sukoshi zutsu kiiteta.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "毎日少しずつ聞いていました。",
+       "romaji": "mainichi sukoshi zutsu kiite imashita.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "毎日少しずつ聞いて覚えました。",
+       "romaji": "mainichi sukoshi zutsu kiite oboemashita.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "聞いてた",
+      "why": "聞いていた → 聞いてた."
+     },
+     "note": "ずつ = a little at a time."
+    },
+    {
+     "id": "explain-14",
+     "prompt": {
+      "jp": "なんでこの色にしたの？",
+      "romaji": "nande kono iro ni shita no?",
+      "en": "Why did you pick this colour?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "安かったから。",
+       "romaji": "yasukatta kara.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "安かったからです。",
+       "romaji": "yasukatta kara desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "お手頃だったので。",
+       "romaji": "otegoro datta node.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "安かったから",
+      "why": "plain past plus から."
+     },
+     "note": "お手頃 is a polite way to say affordable."
+    },
+    {
+     "id": "explain-15",
+     "prompt": {
+      "jp": "どうしてそんなこと言うの？",
+      "romaji": "doushite sonna koto iu no?",
+      "en": "Why would you say that?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "心配なんだよ。",
+       "romaji": "shinpai nan da yo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "心配なんです。",
+       "romaji": "shinpai nan desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "ご心配をおかけしたくなくて。",
+       "romaji": "go-shinpai o okake shitakunakute.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "心配なんだ",
+      "why": "noun plus なんだ."
+     },
+     "note": "なくて = not wanting to, trailing."
+    },
+    {
+     "id": "explain-16",
+     "prompt": {
+      "jp": "なんで写真撮ってるの？",
+      "romaji": "nande shashin totteru no?",
+      "en": "Why are you taking photos?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "記録しておきたいんだ。",
+       "romaji": "kiroku shite okitai n da.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "記録しておきたいんです。",
+       "romaji": "kiroku shite okitai n desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "記録のためです。",
+       "romaji": "kiroku no tame desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "しておく",
+      "why": "do in advance."
+     },
+     "note": "ため = purpose, formal."
+    },
+    {
+     "id": "explain-17",
+     "prompt": {
+      "jp": "どうして休みの日も早起きするの？",
+      "romaji": "doushite yasumi no hi mo hayaoki suru no?",
+      "en": "Why do you get up early even on days off?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "習慣なんだ。",
+       "romaji": "shuukan nan da.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "習慣なんです。",
+       "romaji": "shuukan nan desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "習慣になってしまって。",
+       "romaji": "shuukan ni natte shimatte.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "習慣なんだ",
+      "why": "noun plus なんだ."
+     },
+     "note": "てしまう = ended up doing."
+    },
+    {
+     "id": "explain-18",
+     "prompt": {
+      "jp": "なんでその店に行ったの？",
+      "romaji": "nande sono mise ni itta no?",
+      "en": "Why did you go to that shop?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "友達にすすめられたんだ。",
+       "romaji": "tomodachi ni susumerareta n da.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "友達にすすめられたんです。",
+       "romaji": "tomodachi ni susumerareta n desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "知人にすすめられまして。",
+       "romaji": "chijin ni susumeraremashite.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "すすめられた",
+      "why": "passive: was recommended."
+     },
+     "note": "まして is polite and trails off."
+    },
+    {
+     "id": "explain-19",
+     "prompt": {
+      "jp": "どうして静かにしてるの？",
+      "romaji": "doushite shizuka ni shiteru no?",
+      "en": "Why are you being quiet?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "赤ちゃんが寝てるんだ。",
+       "romaji": "akachan ga neteru n da.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "赤ちゃんが寝ているんです。",
+       "romaji": "akachan ga nete iru n desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "赤ちゃんがお休み中なんです。",
+       "romaji": "akachan ga o-yasumi chuu nan desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "寝てる",
+      "why": "寝ている → 寝てる."
+     },
+     "note": "中 = in the middle of."
+    },
+    {
+     "id": "explain-20",
+     "prompt": {
+      "jp": "なんで笑わないの？",
+      "romaji": "nande warawanai no?",
+      "en": "Why aren't you laughing?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "意味が分かんないんだ。",
+       "romaji": "imi ga wakannai n da.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "意味が分からないんです。",
+       "romaji": "imi ga wakaranai n desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "すみません、意味が分からなくて。",
+       "romaji": "sumimasen, imi ga wakaranakute.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "分かんない",
+      "why": "casual contraction of 分からない."
+     },
+     "note": "くて trails off as an apology."
+    }
+   ]
+  },
+  {
+   "id": "soften",
+   "title": "Soften it",
+   "blurb": "Say the same thing so it lands gently.",
+   "turns": [
+    {
+     "id": "soften-01",
+     "prompt": {
+      "jp": "これ、持って。",
+      "romaji": "kore, motte.",
+      "en": "Carry this."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "悪いけど、持ってくれる？",
+       "romaji": "warui kedo, motte kureru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "すみませんが、持っていただけますか。",
+       "romaji": "sumimasen ga, motte itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "恐れ入りますが、お持ちいただけますか。",
+       "romaji": "osore irimasu ga, o-mochi itadakemasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "持って。",
+      "why": "a bare command; くれる？ turns it into a request."
+     },
+     "note": "恐れ入りますが is the standard soft opener for strangers."
+    },
+    {
+     "id": "soften-02",
+     "prompt": {
+      "jp": "ちょっと静かにして。",
+      "romaji": "chotto shizuka ni shite.",
+      "en": "Be quiet for a bit."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "静かにしてくれる？",
+       "romaji": "shizuka ni shite kureru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "少し静かにしていただけますか。",
+       "romaji": "sukoshi shizuka ni shite itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "恐れ入りますが、少しお静かにいただけますか。",
+       "romaji": "osore irimasu ga, sukoshi o-shizuka ni itadakemasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "静かにして。",
+      "why": "command."
+     },
+     "note": "お静かに is the polite noun form."
+    },
+    {
+     "id": "soften-03",
+     "prompt": {
+      "jp": "帰っていい？",
+      "romaji": "kaette ii?",
+      "en": "Can I go home?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "帰ってもいい？",
+       "romaji": "kaette mo ii?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "お先に失礼してもよろしいですか。",
+       "romaji": "osaki ni shitsurei shite mo yoroshii desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "お先に失礼させていただいてもよろしいでしょうか。",
+       "romaji": "osaki ni shitsurei sasete itadaite mo yoroshii deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "帰っていい？",
+      "why": "plain permission."
+     },
+     "note": "させていただく is the humble way to ask permission."
+    },
+    {
+     "id": "soften-04",
+     "prompt": {
+      "jp": "これ、違う。",
+      "romaji": "kore, chigau.",
+      "en": "This is wrong."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "これ、ちょっと違うかも。",
+       "romaji": "kore, chotto chigau kamo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "これ、違うようですが。",
+       "romaji": "kore, chigau you desu ga.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "恐れ入りますが、こちら違うようです。",
+       "romaji": "osore irimasu ga, kochira chigau you desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "違う。",
+      "why": "blunt."
+     },
+     "note": "ようです = it seems, distancing the correction."
+    },
+    {
+     "id": "soften-05",
+     "prompt": {
+      "jp": "安くして。",
+      "romaji": "yasuku shite.",
+      "en": "Make it cheaper."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "もう少し安くなりませんか。",
+       "romaji": "mou sukoshi yasuku narimasen ka.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "もう少し安くなりませんか。",
+       "romaji": "mou sukoshi yasuku narimasen ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "恐れ入りますが、もう少しお安くなりませんでしょうか。",
+       "romaji": "osore irimasu ga, mou sukoshi o-yasuku narimasen deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "安くして。",
+      "why": "command."
+     },
+     "note": "なりませんか = wouldn't it become, softer than して."
+    },
+    {
+     "id": "soften-06",
+     "prompt": {
+      "jp": "手伝って。",
+      "romaji": "tetsudatte.",
+      "en": "Help me."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "手伝ってくれる？",
+       "romaji": "tetsudatte kureru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "手伝っていただけますか。",
+       "romaji": "tetsudatte itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "お手伝いいただけますでしょうか。",
+       "romaji": "o-tetsudai itadakemasu deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "手伝って。",
+      "why": "command."
+     },
+     "note": "お手伝い is the polite noun form."
+    },
+    {
+     "id": "soften-07",
+     "prompt": {
+      "jp": "待って。",
+      "romaji": "matte.",
+      "en": "Wait."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "ちょっと待ってくれる？",
+       "romaji": "chotto matte kureru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "少々お待ちいただけますか。",
+       "romaji": "shoushou o-machi itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "少々お待ちいただけますでしょうか。",
+       "romaji": "shoushou o-machi itadakemasu deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "待って。",
+      "why": "command."
+     },
+     "note": "少々 = a moment, polite."
+    },
+    {
+     "id": "soften-08",
+     "prompt": {
+      "jp": "もう一回言って。",
+      "romaji": "mou ikkai itte.",
+      "en": "Say it again."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "もう一回言ってくれる？",
+       "romaji": "mou ikkai itte kureru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "もう一度言っていただけますか。",
+       "romaji": "mou ichido itte itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "もう一度おっしゃっていただけますか。",
+       "romaji": "mou ichido osshatte itadakemasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "言って。",
+      "why": "command."
+     },
+     "note": "おっしゃる is honorific for 言う."
+    },
+    {
+     "id": "soften-09",
+     "prompt": {
+      "jp": "無理。",
+      "romaji": "muri.",
+      "en": "No way."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "ごめん、無理かも。",
+       "romaji": "gomen, muri kamo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "申し訳ありませんが、難しいです。",
+       "romaji": "moushiwake arimasen ga, muzukashii desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "恐れ入りますが、こちらは難しいです。",
+       "romaji": "osore irimasu ga, kochira wa muzukashii desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "無理。",
+      "why": "flat refusal."
+     },
+     "note": "申し訳ありませんが is the standard soft refusal."
+    },
+    {
+     "id": "soften-10",
+     "prompt": {
+      "jp": "今、忙しい。",
+      "romaji": "ima, isogashii.",
+      "en": "I'm busy now."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "今、ちょっと手が離せないんだけど。",
+       "romaji": "ima, chotto te ga hanasenai n da kedo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "今、少し立て込んでおりまして。",
+       "romaji": "ima, sukoshi tatekonde orimashite.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "今、少し混み合っておりまして。",
+       "romaji": "ima, sukoshi komiatte orimashite.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "忙しい。",
+      "why": "bare adjective."
+     },
+     "note": "立て込む = to be swamped, softer than 忙しい."
+    },
+    {
+     "id": "soften-11",
+     "prompt": {
+      "jp": "それ、間違い。",
+      "romaji": "sore, machigai.",
+      "en": "That's a mistake."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "それ、もしかして間違ってるかも。",
+       "romaji": "sore, moshikashite machigatteru kamo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "それ、間違っているかもしれません。",
+       "romaji": "sore, machigatte iru kamo shiremasen.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "恐れ入りますが、こちら、誤りがあるようです。",
+       "romaji": "osore irimasu ga, kochira, ayamari ga aru you desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "間違い。",
+      "why": "noun, blunt."
+     },
+     "note": "もしかして softens the claim."
+    },
+    {
+     "id": "soften-12",
+     "prompt": {
+      "jp": "急いで。",
+      "romaji": "isoide.",
+      "en": "Hurry up."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "急いでもらえる？",
+       "romaji": "isoide moraeru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "お急ぎいただけますか。",
+       "romaji": "o-isogi itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "お急ぎいただけますと幸いです。",
+       "romaji": "o-isogi itadakemasu to saiwaidesu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "急いで。",
+      "why": "command."
+     },
+     "note": "と幸いです = I would be glad if."
+    },
+    {
+     "id": "soften-13",
+     "prompt": {
+      "jp": "これ、捨てて。",
+      "romaji": "kore, sutete.",
+      "en": "Throw this away."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "これ、捨てといてくれる？",
+       "romaji": "kore, sute toite kureru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "これ、捨てていただけますか。",
+       "romaji": "kore, sutete itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "こちら、お捨ていただけますか。",
+       "romaji": "kochira, o-sute itadakemasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "捨てて。",
+      "why": "command."
+     },
+     "note": "ておく → といて in casual speech."
+    },
+    {
+     "id": "soften-14",
+     "prompt": {
+      "jp": "もう帰る。",
+      "romaji": "mou kaeru.",
+      "en": "I'm leaving now."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "そろそろ帰るね。",
+       "romaji": "sorosoro kaeru ne.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "そろそろ失礼します。",
+       "romaji": "sorosoro shitsurei shimasu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そろそろ失礼させていただきます。",
+       "romaji": "sorosoro shitsurei sasete itadakimasu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "帰る。",
+      "why": "plain statement."
+     },
+     "note": "失礼します is the standard way to announce leaving."
+    },
+    {
+     "id": "soften-15",
+     "prompt": {
+      "jp": "教えて。",
+      "romaji": "oshiete.",
+      "en": "Tell me."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "教えてくれる？",
+       "romaji": "oshiete kureru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "教えていただけますか。",
+       "romaji": "oshiete itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "教えていただけますでしょうか。",
+       "romaji": "oshiete itadakemasu deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "教えて。",
+      "why": "command."
+     },
+     "note": "でしょうか adds distance."
+    },
+    {
+     "id": "soften-16",
+     "prompt": {
+      "jp": "座って。",
+      "romaji": "suwatte.",
+      "en": "Sit down."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "座っていいよ。",
+       "romaji": "suwatte ii yo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "お座りください。",
+       "romaji": "o-suwari kudasai.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "こちらにお掛けください。",
+       "romaji": "kochira ni o-kake kudasai.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "座って。",
+      "why": "command."
+     },
+     "note": "お掛けください is the polite invitation."
+    },
+    {
+     "id": "soften-17",
+     "prompt": {
+      "jp": "見て。",
+      "romaji": "mite.",
+      "en": "Look."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "見てくれる？",
+       "romaji": "mite kureru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "ご覧いただけますか。",
+       "romaji": "goran itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "ご覧いただけますでしょうか。",
+       "romaji": "goran itadakemasu deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "見て。",
+      "why": "command."
+     },
+     "note": "ご覧になる is honorific for 見る."
+    },
+    {
+     "id": "soften-18",
+     "prompt": {
+      "jp": "ちょっと待って。",
+      "romaji": "chotto matte.",
+      "en": "Hold on."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "ちょっと待ってもらえる？",
+       "romaji": "chotto matte moraeru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "少々お待ちいただけますか。",
+       "romaji": "shoushou o-machi itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "少々お待ちいただけますでしょうか。",
+       "romaji": "shoushou o-machi itadakemasu deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "待って。",
+      "why": "command."
+     },
+     "note": "もらえる = can I have you do."
+    },
+    {
+     "id": "soften-19",
+     "prompt": {
+      "jp": "違う人に頼んで。",
+      "romaji": "chigau hito ni tanonde.",
+      "en": "Ask someone else."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "別の人に頼んでもらえる？",
+       "romaji": "betsu no hito ni tanonde moraeru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "別の方にお願いできますか。",
+       "romaji": "betsu no kata ni onegai dekimasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "恐れ入りますが、別の担当者にお願いできますでしょうか。",
+       "romaji": "osore irimasu ga, betsu no tantousha ni onegai dekimasu deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "違う人に頼んで。",
+      "why": "command."
+     },
+     "note": "担当者 = the person in charge."
+    },
+    {
+     "id": "soften-20",
+     "prompt": {
+      "jp": "気にしないで。",
+      "romaji": "ki ni shinaide.",
+      "en": "Don't worry about it."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "気にしないでね。",
+       "romaji": "ki ni shinaide ne.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "お気になさらないでください。",
+       "romaji": "o-ki ni nasaranai de kudasai.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "どうぞお気になさらないでください。",
+       "romaji": "douzo o-ki ni nasaranai de kudasai.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "気にしないで。",
+      "why": "plain."
+     },
+     "note": "なさる is honorific for する."
+    }
+   ]
+  },
+  {
+   "id": "compress",
+   "title": "Say it short",
+   "blurb": "Turn the textbook sentence into what people actually say.",
+   "turns": [
+    {
+     "id": "compress-01",
+     "prompt": {
+      "jp": "今、何をしていますか。",
+      "romaji": "ima, nani o shite imasu ka.",
+      "en": "What are you doing now?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "今、何してる？",
+       "romaji": "ima, nani shiteru?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "今、何をされてますか。",
+       "romaji": "ima, nani o sarete masu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "今、何をされていますか。",
+       "romaji": "ima, nani o sarete imasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "していますか。",
+      "why": "textbook polite."
+     },
+     "note": "してる is the everyday form."
+    },
+    {
+     "id": "compress-02",
+     "prompt": {
+      "jp": "私は駅に行かなければなりません。",
+      "romaji": "watashi wa eki ni ikanakereba narimasen.",
+      "en": "I have to go to the station."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "駅に行かなきゃ。",
+       "romaji": "eki ni ikanakya.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "駅に行かなければいけません。",
+       "romaji": "eki ni ikanakereba ikemasen.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "駅まで行かなければなりません。",
+       "romaji": "eki made ikanakereba narimasen.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "行かなければなりません。",
+      "why": "full form."
+     },
+     "note": "なきゃ is the casual contraction."
+    },
+    {
+     "id": "compress-03",
+     "prompt": {
+      "jp": "これを食べてしまいました。",
+      "romaji": "kore o tabete shimaimashita.",
+      "en": "I ended up eating this."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "これ、食べちゃった。",
+       "romaji": "kore, tabechatta.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "これ、食べてしまいました。",
+       "romaji": "kore, tabete shimaimashita.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "こちら、いただいてしまいました。",
+       "romaji": "kochira, itadaite shimaimashita.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "食べてしまいました。",
+      "why": "polite past."
+     },
+     "note": "ちゃった is casual てしまった."
+    },
+    {
+     "id": "compress-04",
+     "prompt": {
+      "jp": "先にやっておきます。",
+      "romaji": "saki ni yatte okimasu.",
+      "en": "I'll do it in advance."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "先にやっとくね。",
+       "romaji": "saki ni yattoku ne.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "先にやっておきます。",
+       "romaji": "saki ni yatte okimasu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "先に済ませておきます。",
+       "romaji": "saki ni sumasete okimasu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "やっておきます。",
+      "why": "polite."
+     },
+     "note": "とく is casual ておく."
+    },
+    {
+     "id": "compress-05",
+     "prompt": {
+      "jp": "それは知りませんでした。",
+      "romaji": "sore wa shirimasen deshita.",
+      "en": "I didn't know that."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "それ、知らなかった。",
+       "romaji": "sore, shiranakatta.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "それは知りませんでした。",
+       "romaji": "sore wa shirimasen deshita.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "存じませんでした。",
+       "romaji": "zonjimasen deshita.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "知りませんでした。",
+      "why": "polite past."
+     },
+     "note": "存じる is the humble form of 知る."
+    },
+    {
+     "id": "compress-06",
+     "prompt": {
+      "jp": "どこかへ行きましたか。",
+      "romaji": "dokoka e ikimashita ka.",
+      "en": "Did you go somewhere?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "どこか行った？",
+       "romaji": "dokoka itta?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "どこか行かれましたか。",
+       "romaji": "dokoka ikaremashita ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "どちらかへ行かれましたか。",
+       "romaji": "dochira ka e ikaremashita ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "行きましたか。",
+      "why": "polite past."
+     },
+     "note": "行った is plain past."
+    },
+    {
+     "id": "compress-07",
+     "prompt": {
+      "jp": "私は彼のことが好きではありません。",
+      "romaji": "watashi wa kare no koto ga suki de wa arimasen.",
+      "en": "I don't like him."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "彼のこと、好きじゃない。",
+       "romaji": "kare no koto, suki ja nai.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "彼のことは好きではないです。",
+       "romaji": "kare no koto wa suki de wa nai desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "彼のことは好きではありません。",
+       "romaji": "kare no koto wa suki de wa arimasen.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "好きではありません。",
+      "why": "formal negative."
+     },
+     "note": "じゃない is casual ではない."
+    },
+    {
+     "id": "compress-08",
+     "prompt": {
+      "jp": "もう帰らなければなりません。",
+      "romaji": "mou kaeranakereba narimasen.",
+      "en": "I have to go home now."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "もう帰んなきゃ。",
+       "romaji": "mou kaerinnakya.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "もう帰らなければ。",
+       "romaji": "mou kaeranakereba.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そろそろ失礼しなければなりません。",
+       "romaji": "sorosoro shitsurei shinakereba narimasen.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "帰らなければなりません。",
+      "why": "full form."
+     },
+     "note": "んなきゃ is the slurred casual form."
+    },
+    {
+     "id": "compress-09",
+     "prompt": {
+      "jp": "何と言いましたか。",
+      "romaji": "nan to iimashita ka.",
+      "en": "What did you say?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "何て言った？",
+       "romaji": "nante itta?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "何と言いましたか。",
+       "romaji": "nan to iimashita ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "何とおっしゃいましたか。",
+       "romaji": "nan to osshaimashita ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "何と言いましたか。",
+      "why": "polite."
+     },
+     "note": "なんて is casual なんと."
+    },
+    {
+     "id": "compress-10",
+     "prompt": {
+      "jp": "これは私のものではありません。",
+      "romaji": "kore wa watashi no mono de wa arimasen.",
+      "en": "This isn't mine."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "これ、私のじゃない。",
+       "romaji": "kore, watashi no ja nai.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "これは私のものではないです。",
+       "romaji": "kore wa watashi no mono de wa nai desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "こちらは私のものではございません。",
+       "romaji": "kochira wa watashi no mono de wa gozaimasen.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "ではありません。",
+      "why": "formal negative."
+     },
+     "note": "じゃない is casual."
+    },
+    {
+     "id": "compress-11",
+     "prompt": {
+      "jp": "彼は来ないと思います。",
+      "romaji": "kare wa konai to omoimasu.",
+      "en": "I don't think he's coming."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "彼、来ないと思う。",
+       "romaji": "kare, konai to omou.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "彼は来ないと思います。",
+       "romaji": "kare wa konai to omoimasu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "彼は来ないかと存じます。",
+       "romaji": "kare wa konai ka to zonjimasu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "と思います。",
+      "why": "polite guess."
+     },
+     "note": "と思う is plain."
+    },
+    {
+     "id": "compress-12",
+     "prompt": {
+      "jp": "宿題をやってしまわなければ。",
+      "romaji": "shukudai o yatte shimawanakereba.",
+      "en": "I have to finish my homework."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "宿題、やっちゃわなきゃ。",
+       "romaji": "shukudai, yacchawanakya.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "宿題をやってしまわなければ。",
+       "romaji": "shukudai o yatte shimawanakereba.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "宿題を済ませなければなりません。",
+       "romaji": "shukudai o sumasenakereba narimasen.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "やってしまわなければ。",
+      "why": "full form."
+     },
+     "note": "ちゃわ is てしまわ compressed."
+    },
+    {
+     "id": "compress-13",
+     "prompt": {
+      "jp": "それはいい考えですね。",
+      "romaji": "sore wa ii kangae desu ne.",
+      "en": "That's a good idea."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "それ、いいね。",
+       "romaji": "sore, ii ne.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "それはいい考えですね。",
+       "romaji": "sore wa ii kangae desu ne.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "それはよろしいお考えですね。",
+       "romaji": "sore wa yoroshii o-kangae desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "いい考えですね。",
+      "why": "polite."
+     },
+     "note": "いい is plain; よろしい is polite."
+    },
+    {
+     "id": "compress-14",
+     "prompt": {
+      "jp": "私はまだ決めていません。",
+      "romaji": "watashi wa mada kimete imasen.",
+      "en": "I haven't decided yet."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "まだ決めてない。",
+       "romaji": "mada kimetenai.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "まだ決めていません。",
+       "romaji": "mada kimete imasen.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "まだ決めておりません。",
+       "romaji": "mada kimete orimasen.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "決めていません。",
+      "why": "polite."
+     },
+     "note": "てない is casual for ていない."
+    },
+    {
+     "id": "compress-15",
+     "prompt": {
+      "jp": "もう一度言ってくれますか。",
+      "romaji": "mou ichido itte kuremasu ka.",
+      "en": "Can you say that again?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "もう一回言って。",
+       "romaji": "mou ikkai itte.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "もう一度言っていただけますか。",
+       "romaji": "mou ichido itte itadakemasu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "もう一度おっしゃっていただけますか。",
+       "romaji": "mou ichido osshatte itadakemasu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "言ってくれますか。",
+      "why": "polite request."
+     },
+     "note": "て + plain request is casual."
+    },
+    {
+     "id": "compress-16",
+     "prompt": {
+      "jp": "ここで待っていてください。",
+      "romaji": "koko de matte ite kudasai.",
+      "en": "Please wait here."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "ここで待ってて。",
+       "romaji": "koko de mattete.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "ここで待っていてください。",
+       "romaji": "koko de matte ite kudasai.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "こちらでお待ちください。",
+       "romaji": "kochira de o-machi kudasai.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "待っていてください。",
+      "why": "polite continuous request."
+     },
+     "note": "待ってて is casual 待っていて."
+    },
+    {
+     "id": "compress-17",
+     "prompt": {
+      "jp": "彼女は元気だそうです。",
+      "romaji": "kanojo wa genki da sou desu.",
+      "en": "I hear she's well."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "彼女、元気だって。",
+       "romaji": "kanojo, genki da tte.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "彼女は元気だそうです。",
+       "romaji": "kanojo wa genki da sou desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "彼女はお元気だそうです。",
+       "romaji": "kanojo wa o-genki da sou desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "だそうです。",
+      "why": "hearsay."
+     },
+     "note": "だって is casual hearsay."
+    },
+    {
+     "id": "compress-18",
+     "prompt": {
+      "jp": "私は行くつもりです。",
+      "romaji": "watashi wa iku tsumori desu.",
+      "en": "I intend to go."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "行くよ。",
+       "romaji": "iku yo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "行くつもりです。",
+       "romaji": "iku tsumori desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "伺う予定です。",
+       "romaji": "ukagau yotei desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "つもりです。",
+      "why": "intention."
+     },
+     "note": "伺う is the humble form of 行く."
+    },
+    {
+     "id": "compress-19",
+     "prompt": {
+      "jp": "それは難しいかもしれません。",
+      "romaji": "sore wa muzukashii kamo shiremasen.",
+      "en": "That might be difficult."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "それ、難しいかも。",
+       "romaji": "sore, muzukashii kamo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "それは難しいかもしれません。",
+       "romaji": "sore wa muzukashii kamo shiremasen.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "それは難しいかと存じます。",
+       "romaji": "sore wa muzukashii ka to zonjimasu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "かもしれません。",
+      "why": "polite possibility."
+     },
+     "note": "かも is casual."
+    },
+    {
+     "id": "compress-20",
+     "prompt": {
+      "jp": "何か食べませんか。",
+      "romaji": "nanika tabemasen ka.",
+      "en": "Shall we eat something?"
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "何か食べない？",
+       "romaji": "nanika tabenai?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "何か食べませんか。",
+       "romaji": "nanika tabemasen ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "何か召し上がりませんか。",
+       "romaji": "nanika meshiagarimasen ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "食べませんか。",
+      "why": "polite invitation."
+     },
+     "note": "召し上がる is honorific for 食べる."
+    }
+   ]
+  },
+  {
+   "id": "connect",
+   "title": "Keep it going",
+   "blurb": "React, then hand the conversation back.",
+   "turns": [
+    {
+     "id": "connect-01",
+     "prompt": {
+      "jp": "昨日、初めて寿司を作ったんだ。",
+      "romaji": "kinou, hajimete sushi o tsukutta n da.",
+      "en": "I made sushi for the first time yesterday."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "へえ、どうだった？",
+       "romaji": "hee, dou datta?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "へえ、どうでしたか。",
+       "romaji": "hee, dou deshita ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "それはすごいですね。お味はどうでしたか。",
+       "romaji": "sore wa sugoi desu ne. o-aji wa dou deshita ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "どうだった？",
+      "why": "asks for the reaction, keeps it going."
+     },
+     "note": "お味 = polite for taste."
+    },
+    {
+     "id": "connect-02",
+     "prompt": {
+      "jp": "来月、大阪に引っ越すんだ。",
+      "romaji": "raigetsu, oosaka ni hikkosu n da.",
+      "en": "I'm moving to Osaka next month."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "そうなんだ。寂しくなるね。",
+       "romaji": "sou nan da. samishiku naru ne.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "そうなんですね。寂しくなりますね。",
+       "romaji": "sou nan desu ne. samishiku narimasu ne.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうですか。寂しくなりますね。",
+       "romaji": "sou desu ka. samishiku narimasu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "そうなんだ。",
+      "why": "aizuchi + reaction."
+     },
+     "note": "なりますね invites agreement."
+    },
+    {
+     "id": "connect-03",
+     "prompt": {
+      "jp": "この店、先週オープンしたんだって。",
+      "romaji": "kono mise, senshuu oopun shita n da tte.",
+      "en": "This place opened last week, apparently."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "へえ、行ってみたい。",
+       "romaji": "hee, itte mitai.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "へえ、行ってみたいです。",
+       "romaji": "hee, itte mitai desu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうなんですか。行ってみたいですね。",
+       "romaji": "sou nan desu ka. itte mitai desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "てみたい",
+      "why": "want to try."
+     },
+     "note": "へえ shows surprise."
+    },
+    {
+     "id": "connect-04",
+     "prompt": {
+      "jp": "実は、仕事を辞めることにしたんだ。",
+      "romaji": "jitsu wa, shigoto o yameru koto ni shita n da.",
+      "en": "Actually, I've decided to quit my job."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "え、大丈夫？",
+       "romaji": "e, daijoubu?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "え、大丈夫ですか。",
+       "romaji": "e, daijoubu desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "まあ、そうでしたか。大丈夫でしょうか。",
+       "romaji": "maa, sou deshita ka. daijoubu deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "大丈夫？",
+      "why": "checks on them rather than judging."
+     },
+     "note": "まあ softens the surprise."
+    },
+    {
+     "id": "connect-05",
+     "prompt": {
+      "jp": "今日、すごく疲れた。",
+      "romaji": "kyou, sugoku tsukareta.",
+      "en": "I'm so tired today."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "お疲れ。何があったの？",
+       "romaji": "otsukare. nani ga atta no?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "お疲れさまです。何かあったんですか。",
+       "romaji": "otsukaresama desu. nanika atta n desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "お疲れさまでした。何かありましたか。",
+       "romaji": "otsukaresama deshita. nanika arimashita ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "何があったの？",
+      "why": "invites the story."
+     },
+     "note": "お疲れ is the standard aizuchi for tiredness."
+    },
+    {
+     "id": "connect-06",
+     "prompt": {
+      "jp": "この映画、泣けるよ。",
+      "romaji": "kono eiga, nakeru yo.",
+      "en": "This movie makes you cry."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "どんなところが？",
+       "romaji": "donna tokoro ga?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "どんなところが泣けるんですか。",
+       "romaji": "donna tokoro ga nakeru n desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "どんなところがよかったですか。",
+       "romaji": "donna tokoro ga yokatta desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "どんなところが？",
+      "why": "asks for the specific part."
+     },
+     "note": "泣ける = involuntarily cry."
+    },
+    {
+     "id": "connect-07",
+     "prompt": {
+      "jp": "週末、山に登るんだ。",
+      "romaji": "shuumatsu, yama ni noboru n da.",
+      "en": "I'm climbing a mountain this weekend."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "いいね。どの山？",
+       "romaji": "ii ne. dono yama?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "いいですね。どの山ですか。",
+       "romaji": "ii desu ne. dono yama desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "いいですね。どちらの山ですか。",
+       "romaji": "ii desu ne. dochira no yama desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "どの山？",
+      "why": "follow-up on the detail."
+     },
+     "note": "どちら is the polite version of どれ."
+    },
+    {
+     "id": "connect-08",
+     "prompt": {
+      "jp": "最近、日本語が上手くなったね。",
+      "romaji": "saikin, nihongo ga umaku natta ne.",
+      "en": "Your Japanese has got better lately."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "そう？ありがとう。",
+       "romaji": "sou? arigatou.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "そうですか。ありがとうございます。",
+       "romaji": "sou desu ka. arigatou gozaimasu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "ありがとうございます。まだまだです。",
+       "romaji": "arigatou gozaimasu. madamada desu.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "そう？",
+      "why": "light denial is normal."
+     },
+     "note": "まだまだです is the standard modest reply."
+    },
+    {
+     "id": "connect-09",
+     "prompt": {
+      "jp": "その話、前にも聞いたよ。",
+      "romaji": "sono hanashi, mae ni mo kiita yo.",
+      "en": "I've heard that story before."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "あ、そうだっけ。ごめん。",
+       "romaji": "a, sou dakke. gomen.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "あ、そうでしたか。すみません。",
+       "romaji": "a, sou deshita ka. sumimasen.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "失礼しました。もう一度お話ししますね。",
+       "romaji": "shitsurei shimashita. mou ichido o-hanashi shimasu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "そうだっけ。",
+      "why": "casual recall."
+     },
+     "note": "っけ marks uncertain recall."
+    },
+    {
+     "id": "connect-10",
+     "prompt": {
+      "jp": "明日、雪が降るらしいよ。",
+      "romaji": "ashita, yuki ga furu rashii yo.",
+      "en": "Apparently it'll snow tomorrow."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "え、本当？",
+       "romaji": "e, hontou?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "え、本当ですか。",
+       "romaji": "e, hontou desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうですか。困りますね。",
+       "romaji": "sou desu ka. komarimasu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "本当？",
+      "why": "surprise."
+     },
+     "note": "らしい = hearsay."
+    },
+    {
+     "id": "connect-11",
+     "prompt": {
+      "jp": "この問題、難しくて分からない。",
+      "romaji": "kono mondai, muzukashikute wakaranai.",
+      "en": "This problem is too hard to understand."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "どこが難しい？",
+       "romaji": "doko ga muzukashii?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "どこが難しいですか。",
+       "romaji": "doko ga muzukashii desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "どちらがお分かりになりにくいですか。",
+       "romaji": "dochira ga o-wakari ni nari nikui desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "どこが？",
+      "why": "narrows to the part."
+     },
+     "note": "お分かりになる is honorific."
+    },
+    {
+     "id": "connect-12",
+     "prompt": {
+      "jp": "新しい仕事、始めたんだ。",
+      "romaji": "atarashii shigoto, hajimeta n da.",
+      "en": "I've started a new job."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "おめでとう。どんな仕事？",
+       "romaji": "omedetou. donna shigoto?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "おめでとうございます。どんなお仕事ですか。",
+       "romaji": "omedetou gozaimasu. donna o-shigoto desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "おめでとうございます。どのようなお仕事ですか。",
+       "romaji": "omedetou gozaimasu. dono you na o-shigoto desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "どんな仕事？",
+      "why": "follow-up."
+     },
+     "note": "どのような is the formal どんな."
+    },
+    {
+     "id": "connect-13",
+     "prompt": {
+      "jp": "ちょっと相談があるんだけど。",
+      "romaji": "chotto soudan ga aru n da kedo.",
+      "en": "I have something to ask you about."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "うん、聞くよ。",
+       "romaji": "un, kiku yo.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "はい、伺います。",
+       "romaji": "hai, ukagaimasu.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "はい、どうぞお話しください。",
+       "romaji": "hai, douzo o-hanashi kudasai.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "聞くよ。",
+      "why": "gives them the floor."
+     },
+     "note": "伺う is humble."
+    },
+    {
+     "id": "connect-14",
+     "prompt": {
+      "jp": "その店、もう閉店したって。",
+      "romaji": "sono mise, mou heiten shita tte.",
+      "en": "That shop has closed, apparently."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "え、知らなかった。",
+       "romaji": "e, shiranakatta.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "え、知りませんでした。",
+       "romaji": "e, shirimasen deshita.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうでしたか。知りませんでした。",
+       "romaji": "sou deshita ka. shirimasen deshita.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "知らなかった。",
+      "why": "plain past."
+     },
+     "note": "って marks hearsay."
+    },
+    {
+     "id": "connect-15",
+     "prompt": {
+      "jp": "今日、財布をなくしちゃった。",
+      "romaji": "kyou, saifu o nakushichatta.",
+      "en": "I lost my wallet today."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "え、大丈夫？",
+       "romaji": "e, daijoubu?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "え、大丈夫ですか。",
+       "romaji": "e, daijoubu desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "それは大変でしたね。大丈夫ですか。",
+       "romaji": "sore wa taihen deshita ne. daijoubu desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "大丈夫？",
+      "why": "checks on them first."
+     },
+     "note": "ちゃった = てしまった."
+    },
+    {
+     "id": "connect-16",
+     "prompt": {
+      "jp": "この曲、何度聞いてもいいね。",
+      "romaji": "kono kyoku, nando kiite mo ii ne.",
+      "en": "This song is good no matter how many times I hear it."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "わかる。サビが特に。",
+       "romaji": "wakaru. sabi ga toku ni.",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "わかります。サビが特にいいですね。",
+       "romaji": "wakarimasu. sabi ga toku ni ii desu ne.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "本当にそうですね。サビが特に印象的ですね。",
+       "romaji": "hontou ni sou desu ne. sabi ga toku ni inshouteki desu ne.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "わかる。",
+      "why": "strong agreement among friends."
+     },
+     "note": "サビ = the chorus."
+    },
+    {
+     "id": "connect-17",
+     "prompt": {
+      "jp": "来週、試験があるんだ。",
+      "romaji": "raishuu, shiken ga aru n da.",
+      "en": "I have an exam next week."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "頑張って。範囲は？",
+       "romaji": "ganbatte. han'i wa?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "頑張ってください。範囲はどこですか。",
+       "romaji": "ganbatte kudasai. han'i wa doko desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "応援しております。範囲はどのあたりですか。",
+       "romaji": "ouen shite orimasu. han'i wa dono atari desu ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "範囲は？",
+      "why": "follow-up question."
+     },
+     "note": "頑張って is encouragement."
+    },
+    {
+     "id": "connect-18",
+     "prompt": {
+      "jp": "最近、全然寝れてない。",
+      "romaji": "saikin, zenzen nerenai.",
+      "en": "I haven't been able to sleep at all lately."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "大丈夫？何かあった？",
+       "romaji": "daijoubu? nanika atta?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "大丈夫ですか。何かあったんですか。",
+       "romaji": "daijoubu desu ka. nanika atta n desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "それは心配ですね。お変わりありませんか。",
+       "romaji": "sore wa shinpai desu ne. o-kawari arimasen ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "何かあった？",
+      "why": "invites them to open up."
+     },
+     "note": "寝れてない = 寝られていない, casual."
+    },
+    {
+     "id": "connect-19",
+     "prompt": {
+      "jp": "この店のパン、おいしいよ。",
+      "romaji": "kono mise no pan, oishii yo.",
+      "en": "The bread here is good."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "へえ、何がおすすめ？",
+       "romaji": "hee, nani ga osusume?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "へえ、何がおすすめですか。",
+       "romaji": "hee, nani ga osusume desu ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "そうですか。何がおすすめでしょうか。",
+       "romaji": "sou desu ka. nani ga osusume deshou ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "おすすめ",
+      "why": "recommendation."
+     },
+     "note": "へえ shows interest."
+    },
+    {
+     "id": "connect-20",
+     "prompt": {
+      "jp": "久しぶりだね。",
+      "romaji": "hisashiburi da ne.",
+      "en": "Long time no see."
+     },
+     "replies": [
+      {
+       "register": "friend",
+       "jp": "久しぶり。元気だった？",
+       "romaji": "hisashiburi. genki datta?",
+       "note": ""
+      },
+      {
+       "register": "colleague",
+       "jp": "お久しぶりです。お元気でしたか。",
+       "romaji": "o-hisashiburi desu. o-genki deshita ka.",
+       "note": ""
+      },
+      {
+       "register": "stranger",
+       "jp": "ご無沙汰しております。お変わりありませんか。",
+       "romaji": "go-busata shite orimasu. o-kawari arimasen ka.",
+       "note": ""
+      }
+     ],
+     "contrast": {
+      "jp": "元気だった？",
+      "why": "asks about them."
+     },
+     "note": "ご無沙汰しております is the formal long-time-no-see."
+    }
+   ]
+  }
+ ]
+}

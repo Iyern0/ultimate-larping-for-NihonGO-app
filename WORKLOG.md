@@ -134,3 +134,23 @@ Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only
 - Release artifact: `pubspec.yaml` `0.8.0+8`, `koe-0.8.0.apk` (`58,413,247` B, `aapt` `versionCode='8'` `versionName='0.8.0'`, sha256 `aa94268f24f4a2ed429e68d52b9aacc2362d232ce1c4f4faf5fa6b019be4ffe1`). Still pending physical Android device check (no device or AVD in this environment).
 **Artefacts:** `GLOSSARY.md`, `docs/adr/0001..0004`, `tool/{build_dict_db,verify_dict_db}.py`, `assets/koe_dict.db`, `lib/**`, `test/**`, `pubspec.yaml`, `CHANGELOG.md`, `WORKLOG.md`, `koe-0.8.0.apk` (gitignored), GitHub Issue #2, GitHub release `v0.8.0`.
 **Status:** ✅ confirmed — automated checks, APK build, and release verified; on-device check pending user install.
+
+### 2026-12-11 00:06 — Grammar revamp research + recommendation
+**What happened:** Three background research passes (casual Japanese linguistics, speaking pedagogy, market scan of grammar products) synthesised into one proposal doc; no code changed.
+**Found / changed:** Current section teaches 50 JLPT-ordered patterns in one silent pass and never reschedules them (`grammar_progress.completed_at`). Evidence says that builds declarative knowledge only: free production gains from explicit instruction are mixed, retrieval-on-production beats recognition (d ≈ 0.62–0.85), and 52% of natural utterances contain a contraction. CEJC particle frequency: ね 6426 > よ 5063 > か 2558 > よね 2343 > の 1930. Recommendation: unit becomes a *turn* with audio, a register toggle, FSRS scheduling via existing `card_state`, explanation only after failure; 6 functional units × 20 turns; old 50 patterns kept as reference.
+**Artefacts:** `docs/research/grammar-revamp.md` (new), `WORKLOG.md`.
+**Status:** ⚠️ provisional — proposal awaiting owner's choice (3 options, 4 decisions).
+
+### 2026-12-11 00:35 — Grammar v2: turn trainer shipped
+**What happened:** Replaced the 50-pattern, one-pass grammar builder with 120 audio-first conversation turns across six units, FSRS-scheduled and wired into the Grammar tab; content drafted by the assistant, awaiting the owner's review.
+**Found / changed:**
+- Content: `assets/grammar/turns.json` — 6 units × 20 turns (`react`, `ask`, `explain`, `soften`, `compress`, `connect`); each turn has a heard prompt (jp/romaji/en), three register replies (friend/colleague/stranger, jp/romaji + optional note), a contrast and a one-line note.
+- Audio: `tool/gen_grammar_audio.ps1` (Windows SAPI `Microsoft Haruka Desktop`, rate -1; ffmpeg `libmp3lame 64k 44.1k mono`) → `assets/audio/grammar/`, **480 clips, 12 MB**, 0 missing against the JSON.
+- Model: `lib/data/grammar_turns.dart` (`Audience`, `TurnReply`, `GrammarTurn`, `GrammarUnit`, `GrammarLibrary.parse/load`).
+- DB: `AppDatabase.seedGrammarTurns(ids)` + `grammarTurnStates()` seed/read `card_state` rows for deck `grammar`; grading goes through `Scheduler.grade('grammar', id, grade)`.
+- UI: `lib/screens/grammar_units.dart` (unit list, per-unit seen/total, `Review N due`) and `lib/screens/grammar_turn_practice.dart` (listener chips, play/again, English toggle, reveal plays the reply, 3-grade footer, note+contrast on a miss); Grammar tab in `lib/main.dart` now points at the units screen and the old builder sits behind "Classic pattern reference"; `pubspec.yaml` registers `assets/grammar/` and `assets/audio/grammar/`.
+- Verification: `flutter analyze` → `No issues found!` (7.0 s); `flutter test` → **42/42** passed, including new `test/grammar_turns_test.dart` (6×20, unique ids, all registers, every audio file present, broken-JSON rejection). No device or AVD: on-device audio and layout still unverified.
+- Fixed during the run: `Listener` collided with Flutter's `Listener` widget → renamed to `Audience`; `pushKoeScreen` takes a `KoePage`, so stateful screens push their own `MaterialPageRoute`.
+**Artefacts:** `assets/grammar/turns.json`, `assets/audio/grammar/*.mp3` (480), `tool/gen_grammar_audio.ps1`, `lib/data/{grammar_turns,database}.dart`, `lib/screens/{grammar_units,grammar_turn_practice}.dart`, `lib/main.dart`, `pubspec.yaml`, `test/grammar_turns_test.dart`, `docs/superpowers/specs/2026-12-11-grammar-v2-design.md`, `docs/research/grammar-revamp.md`, `CHANGELOG.md`.
+**Status:** ⚠️ provisional — analyzer, tests and content checks pass; content needs the owner's review and a device check before release.
+

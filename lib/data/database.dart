@@ -1055,6 +1055,31 @@ class AppDatabase {
     );
   }
 
+  Future<void> seedGrammarTurns(Iterable<String> ids) async {
+    final d = await db;
+    final batch = d.batch();
+    for (final id in ids) {
+      batch.insert(
+        'card_state',
+        {'deck': 'grammar', 'card_id': id},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
+  /// `card_id -> FSRS state value` for every seeded grammar turn.
+  Future<Map<String, int>> grammarTurnStates() async {
+    final rows = await (await db).query(
+      'card_state',
+      columns: ['card_id', 'state'],
+      where: "deck = 'grammar'",
+    );
+    return {
+      for (final r in rows) r['card_id'] as String: (r['state'] as int?) ?? 0,
+    };
+  }
+
   // ------------------------------------------------ FSRS card_state helpers
 
   static FsrsCardState cardStateFromRow(Map<String, Object?> r) {

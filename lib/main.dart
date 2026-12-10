@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'screens/decks.dart';
-import 'screens/grammar_hub.dart';
+import 'screens/grammar_units.dart';
 import 'screens/kanji_progress.dart';
 import 'screens/speaking_drill.dart';
 import 'screens/today.dart';
@@ -64,7 +64,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget _tab(int index) => switch (index) {
         0 => TodayScreen(onOpenTab: _select),
         1 => const SpeakingDrillScreen(),
-        2 => const GrammarHubScreen(),
+        2 => const GrammarUnitsScreen(),
         3 => const DecksScreen(),
         _ => const KanjiProgressScreen(),
       };
