@@ -15,7 +15,9 @@ import 'package:koe/screens/decks.dart';
 import 'package:koe/screens/dictionary_screen.dart';
 import 'package:koe/screens/grammar_builder.dart';
 import 'package:koe/screens/grammar_hub.dart';
+import 'package:koe/data/grammar_lessons.dart';
 import 'package:koe/data/grammar_turns.dart';
+import 'package:koe/screens/grammar_lesson.dart';
 import 'package:koe/screens/grammar_turn_practice.dart';
 import 'package:koe/screens/grammar_units.dart';
 import 'package:koe/screens/kana_lab.dart';
@@ -288,5 +290,48 @@ void main() {
     // Per-player audio channels are UUID-named and cannot be mocked; the
     // resulting platform warnings are not under test.
     while (tester.takeException() != null) {}
+  });
+
+  testWidgets('GrammarLessonScreen teaches the form then the build drill',
+      (tester) async {
+    // Asset-free on purpose: loading the real JSON here deadlocks the suite
+    // after the practice test, and the parsing itself is covered separately.
+    const lesson = GrammarLesson(
+      unitId: 'react',
+      form: 'plain form + んだ',
+      why: 'Frames the sentence as something the other person can react to.',
+      examples: [
+        LessonExample(
+          jp: '明日、行くんだ。',
+          romaji: 'Ashita, iku n da.',
+          en: 'I am going tomorrow.',
+          audio: 'audio/grammar/lesson-react-1.mp3',
+        ),
+      ],
+      build: [
+        BuildItem(en: 'I am going tomorrow.', tokens: ['明日、', '行く', 'んだ。']),
+        BuildItem(en: 'I am going today.', tokens: ['今日、', '行く', 'んだ。']),
+      ],
+    );
+    const unit = GrammarUnit(id: 'react', title: 'React', blurb: 'Say it back.', turns: []);
+    await pumpUntilReady(
+      tester,
+      const GrammarLessonScreen(unit: unit, lesson: lesson),
+    );
+
+    expect(find.text('THE FORM'), findsOneWidget);
+    expect(find.text('plain form + んだ'), findsOneWidget);
+    expect(find.text('明日、行くんだ。'), findsOneWidget);
+
+    for (final token in lesson.build.first.tokens) {
+      final tile = find.text(token);
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await tester.pump();
+    }
+    await tester.ensureVisible(find.text('Check'));
+    await tester.tap(find.text('Check'));
+    await tester.pump();
+    expect(find.textContaining('2 / 2'), findsOneWidget);
   });
 }

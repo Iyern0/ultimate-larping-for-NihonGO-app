@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 — 2026-12-11
+
+Grammar now teaches the form before it drills it.
+
+- **Every unit opens with a lesson.** `THE FORM` names the pattern, `WHY` explains it in one paragraph, and three annotated examples play their own audio. Then five build items ask you to assemble sentences from shuffled tiles before the turns begin.
+- **Form first, then conversation.** Finishing the build drill hands over to the unit's twenty turns; the unit list now reads `form first`.
+- **Content and audio.** 6 lessons, 30 build sentences, 18 example clips generated offline with the Windows Haruka voice — same pipeline as the turn audio.
+- **Verified.** Content tests check unit coverage, 3 examples and 5 build items per unit, unique tokens, and that every clip exists; a widget test drives a lesson from tiles to the second item.
+
 ## 0.9.1 — 2026-12-11
 
 Hotfix: the Grammar tab opened blank in 0.9.0.

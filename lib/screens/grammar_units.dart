@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../data/database.dart';
+import '../data/grammar_lessons.dart';
 import '../data/grammar_turns.dart';
 import '../data/scheduler.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
 import 'grammar_hub.dart';
+import 'grammar_lesson.dart';
 import 'grammar_turn_practice.dart';
 
 /// Grammar is practice, not reading: six everyday functions, twenty turns
@@ -24,6 +26,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
   final Scheduler _scheduler = Scheduler();
 
   GrammarLibrary? _library;
+  GrammarLessons? _lessons;
   Map<String, int> _states = const {};
   int _due = 0;
   bool _loading = true;
@@ -50,6 +53,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
 
   Future<void> _loadContent() async {
     final library = await GrammarLibrary.load();
+    final lessons = await GrammarLessons.load();
     await _db.seedGrammarTurns([
       for (final unit in library.units)
         for (final turn in unit.turns) turn.id,
@@ -65,6 +69,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
     _onDueLoaded(due);
     setState(() {
       _library = library;
+      _lessons = lessons;
       _states = states;
       _due = due.length;
       _loading = false;
@@ -96,6 +101,22 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => GrammarTurnPractice(title: title, turns: turns),
+      ),
+    );
+    if (!mounted) return;
+    await _load();
+  }
+
+  /// A unit starts by teaching its form, then hands over to the turns.
+  Future<void> _openUnit(GrammarUnit unit) async {
+    final lesson = _lessons?[unit.id];
+    if (lesson == null) {
+      await _open(unit.turns, unit.title);
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GrammarLessonScreen(unit: unit, lesson: lesson),
       ),
     );
     if (!mounted) return;
@@ -191,7 +212,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(KoeRadius.card),
-        onTap: () => _open(unit.turns, unit.title),
+        onTap: () => _openUnit(unit),
         child: Container(
           padding: const EdgeInsets.all(KoeSpace.s16),
           decoration: koeSurface(
@@ -231,7 +252,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
                     ),
                     const SizedBox(height: KoeSpace.s8),
                     Text(
-                      '$seen / $total turns',
+                      '$seen / $total turns · form first',
                       style: KoeType.number.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),

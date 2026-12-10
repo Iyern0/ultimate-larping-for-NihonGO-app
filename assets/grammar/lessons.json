@@ -1,0 +1,402 @@
+{
+  "units": [
+    {
+      "unit": "react",
+      "form": "plain form + んだ / な-adj & noun + なんだ",
+      "why": "んだ (casual の) frames the sentence as “you know — …”, so the other person has something to react to. Use it to explain what you are doing, and の？ to ask the same back.",
+      "examples": [
+        {
+          "jp": "明日、友だちと映画見に行くんだ。",
+          "romaji": "Ashita, tomodachi to eiga mi ni iku n da.",
+          "en": "I'm going to see a movie with a friend tomorrow.",
+          "audio": "audio/grammar/lesson-react-1.mp3"
+        },
+        {
+          "jp": "この店のラーメン、うまいんだよ。",
+          "romaji": "Kono mise no rāmen, umai n da yo.",
+          "en": "The ramen at this place is really good, you know.",
+          "audio": "audio/grammar/lesson-react-2.mp3"
+        },
+        {
+          "jp": "実は、日本語を勉強してるんだ。",
+          "romaji": "Jitsu wa, nihongo o benkyō shiteru n da.",
+          "en": "Actually, I'm studying Japanese.",
+          "audio": "audio/grammar/lesson-react-3.mp3"
+        }
+      ],
+      "build": [
+        {
+          "en": "I'm going to Japan next month.",
+          "tokens": [
+            "来月",
+            "日本に",
+            "行く",
+            "んだ。"
+          ]
+        },
+        {
+          "en": "Actually, I'm studying Japanese.",
+          "tokens": [
+            "実は",
+            "日本語を",
+            "勉強してる",
+            "んだ。"
+          ]
+        },
+        {
+          "en": "This ramen is good, you know.",
+          "tokens": [
+            "この",
+            "ラーメンは",
+            "うまい",
+            "んだよ。"
+          ]
+        },
+        {
+          "en": "What are you doing tomorrow? (asking back)",
+          "tokens": [
+            "明日",
+            "何する",
+            "の？"
+          ]
+        },
+        {
+          "en": "I'm not free tomorrow, you know.",
+          "tokens": [
+            "明日は",
+            "暇じゃない",
+            "んだ。"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "ask",
+      "form": "て-form + もいい？ · casual: 〜ていい？",
+      "why": "Ask permission by putting the te-form before もいい？. Drop も for the casual version. For a plain question, casual の？ does the work of か.",
+      "examples": [
+        {
+          "jp": "これ、食べてもいい？",
+          "romaji": "Kore, tabete mo ii?",
+          "en": "Can I eat this?",
+          "audio": "audio/grammar/lesson-ask-1.mp3"
+        },
+        {
+          "jp": "ちょっと休んでいい？",
+          "romaji": "Chotto yasunde ii?",
+          "en": "Can I rest a bit?",
+          "audio": "audio/grammar/lesson-ask-2.mp3"
+        },
+        {
+          "jp": "明日、来るの？",
+          "romaji": "Ashita, kuru no?",
+          "en": "Are you coming tomorrow?",
+          "audio": "audio/grammar/lesson-ask-3.mp3"
+        }
+      ],
+      "build": [
+        {
+          "en": "Can I sit here?",
+          "tokens": [
+            "ここに",
+            "座って",
+            "もいい？"
+          ]
+        },
+        {
+          "en": "Can I use this pen?",
+          "tokens": [
+            "このペン",
+            "使って",
+            "いい？"
+          ]
+        },
+        {
+          "en": "Are you free tomorrow?",
+          "tokens": [
+            "明日",
+            "暇",
+            "なの？"
+          ]
+        },
+        {
+          "en": "Can I open the window?",
+          "tokens": [
+            "窓",
+            "開けて",
+            "もいい？"
+          ]
+        },
+        {
+          "en": "What time are you coming?",
+          "tokens": [
+            "何時に",
+            "来る",
+            "の？"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "explain",
+      "form": "reason + から · casual んで · polite ので",
+      "why": "Put the reason first and から after it, then the result. Casual speech often ends on から and lets the listener infer the result.",
+      "examples": [
+        {
+          "jp": "今日は雨だから、行かない。",
+          "romaji": "Kyō wa ame da kara, ikanai.",
+          "en": "It's raining today, so I'm not going.",
+          "audio": "audio/grammar/lesson-explain-1.mp3"
+        },
+        {
+          "jp": "忙しいから、あとでね。",
+          "romaji": "Isogashii kara, ato de ne.",
+          "en": "I'm busy, so later, okay?",
+          "audio": "audio/grammar/lesson-explain-2.mp3"
+        },
+        {
+          "jp": "電車が遅れたんで、遅刻した。",
+          "romaji": "Densha ga okureta n de, chikoku shita.",
+          "en": "The train was late, so I was late.",
+          "audio": "audio/grammar/lesson-explain-3.mp3"
+        }
+      ],
+      "build": [
+        {
+          "en": "It's cold today, so I'll stay home.",
+          "tokens": [
+            "今日は",
+            "寒いから",
+            "家にいる"
+          ]
+        },
+        {
+          "en": "I'm tired, so I'm going to sleep.",
+          "tokens": [
+            "疲れたから",
+            "寝る"
+          ]
+        },
+        {
+          "en": "The shop is closed because it's a holiday.",
+          "tokens": [
+            "休みだから",
+            "店は",
+            "閉まってる"
+          ]
+        },
+        {
+          "en": "I'll do it later because I'm busy.",
+          "tokens": [
+            "忙しいから",
+            "あとで",
+            "やる"
+          ]
+        },
+        {
+          "en": "The train was late, so I was late.",
+          "tokens": [
+            "電車が",
+            "遅れたから",
+            "遅刻した"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "soften",
+      "form": "clause + けど… · 〜かな · 〜かも",
+      "why": "けど leaves the sentence open, so a request or opinion lands softer. かな asks yourself out loud, and かも marks a guess — both are politer than stating things flat.",
+      "examples": [
+        {
+          "jp": "ちょっと高いけど、いい？",
+          "romaji": "Chotto takai kedo, ii?",
+          "en": "It's a bit expensive, but is it okay?",
+          "audio": "audio/grammar/lesson-soften-1.mp3"
+        },
+        {
+          "jp": "明日、雨かな。",
+          "romaji": "Ashita, ame kana.",
+          "en": "I wonder if it'll rain tomorrow.",
+          "audio": "audio/grammar/lesson-soften-2.mp3"
+        },
+        {
+          "jp": "これ、ちょっと見てほしいんだけど。",
+          "romaji": "Kore, chotto mite hoshii n da kedo.",
+          "en": "I'd like you to look at this, if you don't mind.",
+          "audio": "audio/grammar/lesson-soften-3.mp3"
+        }
+      ],
+      "build": [
+        {
+          "en": "It's far, but shall we go?",
+          "tokens": [
+            "遠いけど",
+            "行く？"
+          ]
+        },
+        {
+          "en": "I wonder if it's tasty.",
+          "tokens": [
+            "おいしい",
+            "かな"
+          ]
+        },
+        {
+          "en": "I want to ask you something, if that's okay.",
+          "tokens": [
+            "ちょっと",
+            "聞きたいんだけど"
+          ]
+        },
+        {
+          "en": "It's a bit expensive, but is it okay?",
+          "tokens": [
+            "ちょっと",
+            "高いけど",
+            "いい？"
+          ]
+        },
+        {
+          "en": "Tomorrow might be better.",
+          "tokens": [
+            "明日のほうが",
+            "いい",
+            "かも"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "compress",
+      "form": "drop を・は・が when clear · って for quotes · じゃん for “right?”",
+      "why": "Casual speech drops particles the listener can already infer, and って marks what someone said. Compression is what makes speech sound native, not lazy.",
+      "examples": [
+        {
+          "jp": "ごはん食べた？",
+          "romaji": "Gohan tabeta?",
+          "en": "Did you eat?",
+          "audio": "audio/grammar/lesson-compress-1.mp3"
+        },
+        {
+          "jp": "明日、映画見に行く。",
+          "romaji": "Ashita, eiga mi ni iku.",
+          "en": "I'm going to see a movie tomorrow.",
+          "audio": "audio/grammar/lesson-compress-2.mp3"
+        },
+        {
+          "jp": "田中さん、来るって。",
+          "romaji": "Tanaka-san, kuru tte.",
+          "en": "Tanaka says he's coming.",
+          "audio": "audio/grammar/lesson-compress-3.mp3"
+        }
+      ],
+      "build": [
+        {
+          "en": "Did you eat lunch?",
+          "tokens": [
+            "昼ごはん",
+            "食べた？"
+          ]
+        },
+        {
+          "en": "I'm going to see a movie tomorrow.",
+          "tokens": [
+            "明日",
+            "映画",
+            "見に行く"
+          ]
+        },
+        {
+          "en": "Tanaka says he's coming.",
+          "tokens": [
+            "田中さん",
+            "来るって"
+          ]
+        },
+        {
+          "en": "Do you have time today?",
+          "tokens": [
+            "今日",
+            "時間",
+            "ある？"
+          ]
+        },
+        {
+          "en": "That's good, isn't it?",
+          "tokens": [
+            "それ",
+            "いいじゃん"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "connect",
+      "form": "〜し、〜し · 〜たり〜たり · 〜て (sequence)",
+      "why": "し lists reasons or traits without ranking them, たり lists representative actions, and て chains steps in order. All three let you say more in one breath.",
+      "examples": [
+        {
+          "jp": "安いし、おいしいし、よく行く。",
+          "romaji": "Yasui shi, oishii shi, yoku iku.",
+          "en": "It's cheap and tasty, so I go often.",
+          "audio": "audio/grammar/lesson-connect-1.mp3"
+        },
+        {
+          "jp": "週末は映画見たり、散歩したりする。",
+          "romaji": "Shūmatsu wa eiga mitari, sanpo shitari suru.",
+          "en": "On weekends I watch movies and take walks.",
+          "audio": "audio/grammar/lesson-connect-2.mp3"
+        },
+        {
+          "jp": "朝起きて、シャワーを浴びて、出かける。",
+          "romaji": "Asa okite, shawā o abite, dekakeru.",
+          "en": "I get up, shower, and go out.",
+          "audio": "audio/grammar/lesson-connect-3.mp3"
+        }
+      ],
+      "build": [
+        {
+          "en": "It's cheap and tasty.",
+          "tokens": [
+            "安いし",
+            "おいしいし"
+          ]
+        },
+        {
+          "en": "On weekends I watch movies and take walks.",
+          "tokens": [
+            "週末は",
+            "映画見たり",
+            "散歩したり",
+            "する"
+          ]
+        },
+        {
+          "en": "I get up, shower, and go out.",
+          "tokens": [
+            "朝",
+            "起きて",
+            "シャワーを浴びて",
+            "出かける"
+          ]
+        },
+        {
+          "en": "It's fun and easy.",
+          "tokens": [
+            "楽しいし",
+            "簡単だし"
+          ]
+        },
+        {
+          "en": "I read books and listen to music.",
+          "tokens": [
+            "本読んだり",
+            "音楽聞いたり",
+            "する"
+          ]
+        }
+      ]
+    }
+  ]
+}
