@@ -1,15 +1,18 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../services/fsrs.dart';
 import 'anki/models.dart';
 import 'anki/template.dart';
+import 'dictionary_db.dart';
 
-/// Single SQLite database. Everything is local: no accounts, no sync, no
-/// network. Deleting the app deletes the data, which is the intended
-/// behaviour for a personal tool.
+/// Single SQLite database for user state, imported Anki decks, FSRS-5 review
+/// logs, hybrid JLPT kanji progress, and grammar completion. Everything stays
+/// local and offline.
 class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
@@ -30,11 +33,11 @@ class AppDatabase {
 
   Future<Database> get db async {
     final cached = _cache;
-    if (cached != null) return cached;
+    if (cached != null && cached.isOpen) return cached;
     final path = testDbPath ?? p.join(await getDatabasesPath(), 'koe.db');
     final opened = await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onConfigure: (d) => d.execute('PRAGMA foreign_keys = ON'),
       onCreate: _createSchema,
       onUpgrade: (d, oldVersion, newVersion) async {
@@ -45,6 +48,7 @@ class AppDatabase {
         }
         if (oldVersion < 4) await _createAnkiTables(d);
         if (oldVersion < 5) await _cleanExistingAnkiCards(d);
+        if (oldVersion < 6) await _migrateToV6(d);
       },
     );
     _cache = opened;
@@ -91,17 +95,14 @@ class AppDatabase {
         next_review_at INTEGER NOT NULL
       )
     ''');
-    await d.execute(
-      'CREATE INDEX idx_kana_due ON kana_state(due_at)',
-    );
+    await d.execute('CREATE INDEX idx_kana_due ON kana_state(due_at)');
     await _createVocabTable(d);
     await _createDrillTable(d, 'naturalness_state');
     await _createDrillTable(d, 'grammar_state');
     await _createAnkiTables(d);
+    await _createV6Tables(d);
   }
 
-  /// Every production drill tracks the same six columns, so one schema serves
-  /// naturalness, grammar and anything added later.
   Future<void> _createDrillTable(Database d, String name) async {
     await d.execute('''
       CREATE TABLE IF NOT EXISTS $name (
@@ -118,9 +119,6 @@ class AppDatabase {
     );
   }
 
-  /// Words get their own table rather than a shared one: kana reviews and word
-  /// reviews are answered in different ways, and mixing them would make the
-  /// due-order meaningless.
   Future<void> _createVocabTable(Database d) async {
     await d.execute('''
       CREATE TABLE IF NOT EXISTS vocab_state (
@@ -137,9 +135,6 @@ class AppDatabase {
     );
   }
 
-  /// Imported Anki material. Decks own notes, notes own cards; the review
-  /// state lives in `anki_state`, which is shaped exactly like `vocab_state` so
-  /// the one scheduler in [_recordCard] records imported cards too.
   Future<void> _createAnkiTables(Database d) async {
     await d.execute('''
       CREATE TABLE IF NOT EXISTS decks (
@@ -191,6 +186,67 @@ class AppDatabase {
     );
   }
 
+  Future<void> _createV6Tables(Database d) async {
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS card_state (
+        deck TEXT NOT NULL,
+        card_id TEXT NOT NULL,
+        state INTEGER NOT NULL DEFAULT 0,
+        due_at INTEGER,
+        stability REAL NOT NULL DEFAULT 0,
+        difficulty REAL NOT NULL DEFAULT 0,
+        reps INTEGER NOT NULL DEFAULT 0,
+        lapses INTEGER NOT NULL DEFAULT 0,
+        learning_step INTEGER NOT NULL DEFAULT 0,
+        last_review_at INTEGER,
+        suspended INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (deck, card_id)
+      )
+    ''');
+    await d.execute(
+      'CREATE INDEX IF NOT EXISTS idx_card_state_due ON card_state (deck, suspended, due_at)',
+    );
+
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS revlog (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        deck TEXT NOT NULL,
+        card_id TEXT NOT NULL,
+        grade INTEGER NOT NULL,
+        reviewed_at INTEGER NOT NULL,
+        elapsed_days REAL NOT NULL,
+        scheduled_days REAL NOT NULL,
+        state_before INTEGER NOT NULL,
+        stability_before REAL,
+        stability_after REAL,
+        difficulty_before REAL,
+        difficulty_after REAL
+      )
+    ''');
+    await d.execute(
+      'CREATE INDEX IF NOT EXISTS idx_revlog_card ON revlog (deck, card_id, reviewed_at)',
+    );
+    await d.execute(
+      'CREATE INDEX IF NOT EXISTS idx_revlog_time ON revlog (reviewed_at)',
+    );
+
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS kanji_progress (
+        char TEXT PRIMARY KEY,
+        source TEXT NOT NULL,
+        learned_at INTEGER NOT NULL
+      )
+    ''');
+
+    await d.execute('''
+      CREATE TABLE IF NOT EXISTS grammar_progress (
+        pattern_id TEXT PRIMARY KEY,
+        tier TEXT NOT NULL,
+        completed_at INTEGER NOT NULL
+      )
+    ''');
+  }
+
   /// v4 -> v5: strip raw template HTML left behind in already-imported cards.
   Future<void> _cleanExistingAnkiCards(Database d) async {
     final rows = await d.query('anki_cards', columns: ['id', 'front', 'back']);
@@ -218,6 +274,98 @@ class AppDatabase {
     }
   }
 
+  /// v5 -> v6: create FSRS-5, kanji, and grammar tables, then migrate legacy
+  /// card rows idempotently while keeping `due_at` verbatim and leaving legacy
+  /// tables intact.
+  Future<void> _migrateToV6(Database d) async {
+    await _createV6Tables(d);
+    const seedStability = [1.0, 3.0, 7.0, 14.0, 30.0];
+
+    Future<void> migrateSimple(String table, String deckName) async {
+      final rows = await d.query(table);
+      if (rows.isEmpty) return;
+      final batch = d.batch();
+      for (final r in rows) {
+        final seen = (r['seen'] as int?) ?? 0;
+        final streak = (r['streak'] as int?) ?? 0;
+        final lapses = (r['lapses'] as int?) ?? 0;
+        final dueAt = r['due_at'] as int?;
+        final lastSeenAt = r['last_seen_at'] as int?;
+        final isReview = seen > 0;
+        final stability = isReview
+            ? seedStability[math.min(streak, seedStability.length - 1)]
+            : 0.0;
+        batch.insert(
+          'card_state',
+          {
+            'deck': deckName,
+            'card_id': r['id'] as String,
+            'state': isReview ? 2 : 0,
+            'due_at': dueAt,
+            'stability': stability,
+            'difficulty': isReview ? 5.0 : 0.0,
+            'reps': seen,
+            'lapses': lapses,
+            'learning_step': 0,
+            'last_review_at': lastSeenAt,
+            'suspended': 0,
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+      await batch.commit(noResult: true);
+    }
+
+    await migrateSimple('kana_state', 'kana');
+    await migrateSimple('vocab_state', 'vocab');
+    await migrateSimple('naturalness_state', 'naturalness');
+    await migrateSimple('grammar_state', 'grammar');
+
+    // Anki cards map to `anki:<deckId>`.
+    final ankiRows = await d.rawQuery('''
+      SELECT c.id AS card_id, c.deck_id AS deck_id,
+             COALESCE(s.seen, 0) AS seen,
+             COALESCE(s.streak, 0) AS streak,
+             COALESCE(s.lapses, 0) AS lapses,
+             s.due_at AS due_at,
+             s.last_seen_at AS last_seen_at
+      FROM anki_cards c
+      LEFT JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
+    ''');
+    if (ankiRows.isNotEmpty) {
+      final batch = d.batch();
+      for (final r in ankiRows) {
+        final seen = (r['seen'] as int?) ?? 0;
+        final streak = (r['streak'] as int?) ?? 0;
+        final lapses = (r['lapses'] as int?) ?? 0;
+        final dueAt = r['due_at'] as int?;
+        final lastSeenAt = r['last_seen_at'] as int?;
+        final isReview = seen > 0;
+        final stability = isReview
+            ? seedStability[math.min(streak, seedStability.length - 1)]
+            : 0.0;
+        batch.insert(
+          'card_state',
+          {
+            'deck': 'anki:${r['deck_id']}',
+            'card_id': '${r['card_id']}',
+            'state': isReview ? 2 : 0,
+            'due_at': dueAt,
+            'stability': stability,
+            'difficulty': isReview ? 5.0 : 0.0,
+            'reps': seen,
+            'lapses': lapses,
+            'learning_step': 0,
+            'last_review_at': lastSeenAt,
+            'suspended': 0,
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+      await batch.commit(noResult: true);
+    }
+  }
+
   // ---------------------------------------------------------------- settings
 
   Future<String?> getSetting(String key) async {
@@ -239,9 +387,30 @@ class AppDatabase {
     );
   }
 
-  /// Days since the first launch, 0-based. Writes the start date on first
-  /// call so the rotation always begins at day 0. Uses UTC calendar dates so
-  /// DST transitions cannot shift the day count.
+  Future<bool> getBoolSetting(String key, {required bool defaultValue}) async {
+    final raw = await getSetting(key);
+    if (raw == null) return defaultValue;
+    return raw == '1' || raw.toLowerCase() == 'true';
+  }
+
+  Future<void> setBoolSetting(String key, bool value) =>
+      setSetting(key, value ? '1' : '0');
+
+  Future<double> getDoubleSetting(
+    String key, {
+    required double defaultValue,
+  }) async {
+    final raw = await getSetting(key);
+    if (raw == null) return defaultValue;
+    return double.tryParse(raw) ?? defaultValue;
+  }
+
+  Future<int> getIntSetting(String key, {required int defaultValue}) async {
+    final raw = await getSetting(key);
+    if (raw == null) return defaultValue;
+    return int.tryParse(raw) ?? defaultValue;
+  }
+
   Future<int> dayIndex() async {
     final stored = await getSetting('start_date');
     final now = DateTime.now();
@@ -261,21 +430,23 @@ class AppDatabase {
 
   // -------------------------------------------------------------------- kana
 
-  /// Kana that are due now: due reviews first, then unseen material.
   Future<List<String>> dueKana(String script, {int limit = 10}) async {
+    final prefix = script == 'katakana' ? 'k-%' : 'h-%';
     final rows = await (await db).rawQuery(
       '''
-      SELECT id FROM kana_state
-      WHERE script = ?
+      SELECT card_id FROM card_state
+      WHERE deck = 'kana'
+        AND card_id LIKE ?
+        AND suspended = 0
         AND (due_at IS NULL OR due_at <= ?)
-      ORDER BY (CASE WHEN seen > 0 THEN 0 ELSE 1 END) ASC,
+      ORDER BY (CASE WHEN reps > 0 THEN 0 ELSE 1 END) ASC,
         COALESCE(due_at, 0) ASC,
-        COALESCE(last_seen_at, 0) ASC
+        COALESCE(last_review_at, 0) ASC
       LIMIT ?
       ''',
-      [script, DateTime.now().millisecondsSinceEpoch, limit],
+      [prefix, DateTime.now().millisecondsSinceEpoch, limit],
     );
-    return rows.map((r) => r['id'] as String).toList();
+    return rows.map((r) => r['card_id'] as String).toList();
   }
 
   Future<void> seedKana(Iterable<String> ids, String script) async {
@@ -286,98 +457,66 @@ class AppDatabase {
         {'id': id, 'script': script},
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
+      batch.insert(
+        'card_state',
+        {'deck': 'kana', 'card_id': id},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
     }
     await batch.commit(noResult: true);
   }
 
-  Future<void> recordKana(String id, {required bool correct}) =>
-      _recordCard(table: 'kana_state', id: id, correct: correct);
-
-  /// Shared review bookkeeping for kana, words, drills, and Anki cards.
-  ///
-  /// Fixed ladder, no tuning UI. Equal and expanding schedules perform the
-  /// same in the evidence, so the app picks one and never asks.
-  Future<void> _recordCard({
-    required String table,
-    required String id,
-    required bool correct,
-  }) async {
-    final d = await db;
-    await d.transaction((txn) async {
-      final rows = await txn.query(
-        table,
-        where: 'id = ?',
-        whereArgs: [id],
-        limit: 1,
-      );
-      final current = rows.isEmpty ? null : rows.first;
-      final streak = (current?['streak'] as int? ?? 0);
-      final lapses = (current?['lapses'] as int? ?? 0);
-
-      const ladderDays = [1, 3, 7, 14, 30];
-      final nextStreak = correct ? (streak + 1) : 0;
-      final step = nextStreak.clamp(1, ladderDays.length).toInt() - 1;
-      final interval = correct ? ladderDays[step] : 0;
-      final now = DateTime.now();
-
-      final values = <String, Object?>{
-        'seen': (current?['seen'] as int? ?? 0) + 1,
-        'streak': nextStreak,
-        'lapses': correct ? lapses : lapses + 1,
-        'due_at': now.add(Duration(days: interval)).millisecondsSinceEpoch,
-        'last_seen_at': now.millisecondsSinceEpoch,
-      };
-
-      if (current == null) {
-        await txn.insert(table, {'id': id, ...values});
-      } else {
-        await txn.update(table, values, where: 'id = ?', whereArgs: [id]);
-      }
-    });
+  Future<void> recordKana(String id, {required bool correct}) async {
+    await _recordLegacyMirror(table: 'kana_state', id: id, correct: correct);
+    await _recordCardStateSimple(
+      deck: 'kana',
+      cardId: id,
+      grade: correct ? FsrsGrade.good : FsrsGrade.again,
+    );
   }
 
-  /// [seen] counts the kana answered at least once — this is the number that
-  /// moves after a single session, so the Today strip tracks it.
-  ///
-  /// [solid] counts the ones that survived a second, spaced review. A kana is
-  /// only "solid" once it has been recalled correctly on two different days;
-  /// counting a first pass as known would make a fresh session look useless.
   Future<({int seen, int solid, int total})> kanaProgress(String script) async {
     final d = await db;
+    final prefix = script == 'katakana' ? 'k-%' : 'h-%';
     Future<int> count(String? where) async =>
         Sqflite.firstIntValue(
           await d.rawQuery(
             where == null
-                ? 'SELECT COUNT(*) FROM kana_state WHERE script = ?'
-                : 'SELECT COUNT(*) FROM kana_state WHERE script = ? AND $where',
-            [script],
+                ? "SELECT COUNT(*) FROM card_state WHERE deck = 'kana' AND card_id LIKE ?"
+                : "SELECT COUNT(*) FROM card_state WHERE deck = 'kana' AND card_id LIKE ? AND $where",
+            [prefix],
           ),
         ) ??
         0;
     return (
-      seen: await count('seen > 0'),
-      solid: await count('streak >= 2'),
+      seen: await count('reps > 0'),
+      solid: await count('reps >= 2 AND lapses = 0 OR state = 2'),
       total: await count(null),
     );
   }
 
-  // ------------------------------------------------------------------- words
-
-  /// Words due now: review first, new words only when nothing is waiting.
-  Future<List<String>> dueVocab({int limit = 10}) async {
-    final rows = await (await db).rawQuery(
-      '''
-      SELECT id FROM vocab_state
-      WHERE due_at IS NULL OR due_at <= ?
-      ORDER BY (CASE WHEN seen > 0 THEN 0 ELSE 1 END) ASC,
-        COALESCE(due_at, 0) ASC,
-        COALESCE(last_seen_at, 0) ASC
-      LIMIT ?
-      ''',
-      [DateTime.now().millisecondsSinceEpoch, limit],
-    );
-    return rows.map((r) => r['id'] as String).toList();
+  /// Combined Hiragana + Katakana mastery count out of 92.
+  Future<({int mastered, int total})> totalKanaMastery() async {
+    final d = await db;
+    final total = Sqflite.firstIntValue(
+          await d.rawQuery(
+            "SELECT COUNT(*) FROM card_state WHERE deck = 'kana'",
+          ),
+        ) ??
+        0;
+    final mastered = Sqflite.firstIntValue(
+          await d.rawQuery(
+            "SELECT COUNT(*) FROM card_state WHERE deck = 'kana' AND (state = 2 OR reps >= 2)",
+          ),
+        ) ??
+        0;
+    return (mastered: mastered, total: total == 0 ? 92 : total);
   }
+
+  // ------------------------------------------------------- legacy drills/vocab
+
+  Future<List<String>> dueVocab({int limit = 10}) =>
+      _dueSimple('vocab_state', limit: limit);
 
   Future<void> seedVocab(Iterable<String> ids) async {
     final batch = (await db).batch();
@@ -387,35 +526,25 @@ class AppDatabase {
         {'id': id},
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
+      batch.insert(
+        'card_state',
+        {'deck': 'vocab', 'card_id': id},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
     }
     await batch.commit(noResult: true);
   }
 
   Future<void> recordVocab(String id, {required bool correct}) =>
-      _recordCard(table: 'vocab_state', id: id, correct: correct);
+      _recordLegacyMirror(table: 'vocab_state', id: id, correct: correct);
 
-  Future<({int seen, int solid, int total})> vocabProgress() async {
-    final d = await db;
-    Future<int> count(String? where) async =>
-        Sqflite.firstIntValue(
-          await d.rawQuery(
-            where == null
-                ? 'SELECT COUNT(*) FROM vocab_state'
-                : 'SELECT COUNT(*) FROM vocab_state WHERE $where',
-          ),
-        ) ??
-        0;
-    return (
-      seen: await count('seen > 0'),
-      solid: await count('streak >= 2'),
-      total: await count(null),
-    );
-  }
+  Future<({int seen, int solid, int total})> vocabProgress() =>
+      drillProgress('vocab_state');
 
-  // ------------------------------------------------- productive drill tables
+  Future<List<String>> dueDrill(String table, {int limit = 10}) =>
+      _dueSimple(table, limit: limit);
 
-  /// Shared scheduler for the production drills (naturalness, grammar).
-  Future<List<String>> dueDrill(String table, {int limit = 10}) async {
+  Future<List<String>> _dueSimple(String table, {int limit = 10}) async {
     final rows = await (await db).rawQuery(
       '''
       SELECT id FROM $table
@@ -443,7 +572,7 @@ class AppDatabase {
   }
 
   Future<void> recordDrill(String table, String id, {required bool correct}) =>
-      _recordCard(table: table, id: id, correct: correct);
+      _recordLegacyMirror(table: table, id: id, correct: correct);
 
   Future<({int seen, int solid, int total})> drillProgress(String table) async {
     final d = await db;
@@ -463,71 +592,85 @@ class AppDatabase {
     );
   }
 
-  // ------------------------------------------------------------ error ledger
-
-  /// File a correction. [said] is what came out, [better] is what a Japanese
-  /// speaker would have said instead.
-  Future<int> addError({
-    required String said,
-    required String better,
-    required String category,
-    String? utterance,
+  Future<void> _recordLegacyMirror({
+    required String table,
+    required String id,
+    required bool correct,
   }) async {
     final d = await db;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    return d.insert('errors', {
-      'utterance': utterance ?? said,
-      'said': said,
-      'better': better,
-      'category': category,
-      'times_seen': 1,
-      'created_at': now,
-      'next_review_at': now + const Duration(days: 1).inMilliseconds,
+    await d.transaction((txn) async {
+      final rows = await txn.query(
+        table,
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      final current = rows.isEmpty ? null : rows.first;
+      final streak = (current?['streak'] as int? ?? 0);
+      final lapses = (current?['lapses'] as int? ?? 0);
+      const ladderDays = [1, 3, 7, 14, 30];
+      final nextStreak = correct ? (streak + 1) : 0;
+      final step = nextStreak.clamp(1, ladderDays.length).toInt() - 1;
+      final interval = correct ? ladderDays[step] : 0;
+      final now = DateTime.now();
+
+      final values = <String, Object?>{
+        'seen': (current?['seen'] as int? ?? 0) + 1,
+        'streak': nextStreak,
+        'lapses': correct ? lapses : lapses + 1,
+        'due_at': now.add(Duration(days: interval)).millisecondsSinceEpoch,
+        'last_seen_at': now.millisecondsSinceEpoch,
+      };
+      if (current == null) {
+        await txn.insert(table, {'id': id, ...values});
+      } else {
+        await txn.update(table, values, where: 'id = ?', whereArgs: [id]);
+      }
     });
   }
 
-  /// Corrections whose review date has arrived.
-  Future<List<Map<String, Object?>>> dueErrors({int limit = 10}) async {
+  Future<void> _recordCardStateSimple({
+    required String deck,
+    required String cardId,
+    required FsrsGrade grade,
+  }) async {
     final d = await db;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    return d.query(
-      'errors',
-      where: 'next_review_at <= ?',
-      whereArgs: [now],
-      orderBy: 'next_review_at ASC',
-      limit: limit,
-    );
-  }
-
-  /// Say it right and the mistake leaves the ledger; miss it and it comes back.
-  Future<void> recordErrorReview(int id, {required bool retired}) async {
-    final d = await db;
-    if (retired) {
-      await d.delete('errors', where: 'id = ?', whereArgs: [id]);
-      return;
-    }
-    final now = DateTime.now().millisecondsSinceEpoch;
-    await d.rawUpdate(
-      'UPDATE errors SET times_seen = times_seen + 1, next_review_at = ? WHERE id = ?',
-      [now + const Duration(days: 1).inMilliseconds, id],
-    );
-  }
-
-  Future<({int open, int retired, int due})> errorStats() async {
-    final d = await db;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final all = Sqflite.firstIntValue(
-          await d.rawQuery('SELECT COUNT(*) FROM errors'),
-        ) ??
-        0;
-    final due = Sqflite.firstIntValue(
-          await d.rawQuery(
-            'SELECT COUNT(*) FROM errors WHERE next_review_at <= ?',
-            [now],
-          ),
-        ) ??
-        0;
-    return (open: all, retired: 0, due: due);
+    final now = DateTime.now();
+    await d.transaction((txn) async {
+      final existing = await txn.query(
+        'card_state',
+        where: 'deck = ? AND card_id = ?',
+        whereArgs: [deck, cardId],
+        limit: 1,
+      );
+      final card = existing.isEmpty
+          ? const FsrsCardState.fresh()
+          : cardStateFromRow(existing.first);
+      final res = Fsrs.review(
+        card: card,
+        grade: grade,
+        now: now,
+        applyFuzz: false,
+      );
+      await txn.insert(
+        'card_state',
+        cardStateToRow(deck, cardId, res.nextState),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await txn.insert('revlog', {
+        'deck': deck,
+        'card_id': cardId,
+        'grade': grade.value,
+        'reviewed_at': now.millisecondsSinceEpoch,
+        'elapsed_days': res.elapsedDays,
+        'scheduled_days': res.scheduledDays,
+        'state_before': card.state.value,
+        'stability_before': card.stability,
+        'stability_after': res.nextState.stability,
+        'difficulty_before': card.difficulty,
+        'difficulty_after': res.nextState.difficulty,
+      });
+    });
   }
 
   // ---------------------------------------------------------------- sessions
@@ -552,9 +695,6 @@ class AppDatabase {
     );
   }
 
-  /// Consecutive days, counting back from today, with at least one completed
-  /// session. Today not yet done does not break the streak — that is what
-  /// keeps a morning check-in from feeling like a punishment.
   Future<int> streakDays() async {
     final rows = await (await db).query(
       'sessions',
@@ -573,7 +713,6 @@ class AppDatabase {
     final now = DateTime.now();
     var cursor = DateTime(now.year, now.month, now.day);
     if (!days.contains(cursor)) {
-      // Allow yesterday to still count.
       cursor = cursor.subtract(const Duration(days: 1));
       if (!days.contains(cursor)) return 0;
     }
@@ -608,8 +747,6 @@ class AppDatabase {
     return rows.map((r) => r['id'] as int).toList();
   }
 
-  /// Deck rows with their live counts. `fresh` is never-seen material, `due` is
-  /// material whose review date has arrived, `studied` is cards seen at least once.
   Future<
       List<
           ({
@@ -628,12 +765,15 @@ class AppDatabase {
       '''
       SELECT k.id, k.name, k.source_file, k.imported_at,
         (SELECT COUNT(*) FROM anki_cards c WHERE c.deck_id = k.id) AS total,
-        (SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
-           WHERE c.deck_id = k.id AND s.seen > 0) AS studied,
-        (SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
-           WHERE c.deck_id = k.id AND s.seen = 0) AS fresh,
-        (SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
-           WHERE c.deck_id = k.id AND s.seen > 0
+        (SELECT COUNT(*) FROM anki_cards c
+           JOIN card_state s ON s.deck = ('anki:' || k.id) AND s.card_id = CAST(c.id AS TEXT)
+           WHERE c.deck_id = k.id AND s.reps > 0) AS studied,
+        (SELECT COUNT(*) FROM anki_cards c
+           JOIN card_state s ON s.deck = ('anki:' || k.id) AND s.card_id = CAST(c.id AS TEXT)
+           WHERE c.deck_id = k.id AND s.reps = 0) AS fresh,
+        (SELECT COUNT(*) FROM anki_cards c
+           JOIN card_state s ON s.deck = ('anki:' || k.id) AND s.card_id = CAST(c.id AS TEXT)
+           WHERE c.deck_id = k.id AND s.reps > 0 AND s.suspended = 0
              AND (s.due_at IS NULL OR s.due_at <= ?)) AS due
       FROM decks k
       ORDER BY k.imported_at DESC, k.id DESC
@@ -656,49 +796,73 @@ class AppDatabase {
         .toList();
   }
 
-  /// Cards to study now: due reviews before unseen material, like every other
-  /// drill in the app.
+  /// Due Anki cards for [deckId]: due/in-session learning cards first, then
+  /// unseen cards.
   Future<List<Map<String, Object?>>> dueAnkiCards(
     int deckId, {
     int limit = 10,
   }) async {
     final d = await db;
     final now = DateTime.now().millisecondsSinceEpoch;
+    final learnAhead = now + const Duration(minutes: 20).inMilliseconds;
     return d.rawQuery(
       '''
       SELECT c.id, c.front, c.back, c.simplified
       FROM anki_cards c
-      JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
+      JOIN card_state s
+        ON s.deck = ? AND s.card_id = CAST(c.id AS TEXT)
       WHERE c.deck_id = ?
-        AND (s.due_at IS NULL OR s.due_at <= ?)
-      ORDER BY (CASE WHEN s.seen > 0 THEN 0 ELSE 1 END) ASC,
+        AND s.suspended = 0
+        AND (
+          s.due_at IS NULL
+          OR s.due_at <= ?
+          OR (s.state IN (1, 3) AND s.due_at <= ?)
+        )
+      ORDER BY (CASE WHEN s.reps > 0 THEN 0 ELSE 1 END) ASC,
         COALESCE(s.due_at, 0) ASC,
         c.id ASC
       LIMIT ?
       ''',
-      [deckId, now, limit],
+      ['anki:$deckId', deckId, now, learnAhead, limit],
     );
   }
 
-  Future<void> recordAnkiCard(int cardId, {required bool correct}) =>
-      _recordCard(table: 'anki_state', id: '$cardId', correct: correct);
+  Future<void> recordAnkiCard(int cardId, {required bool correct}) async {
+    final d = await db;
+    final rows = await d.query(
+      'anki_cards',
+      columns: ['deck_id'],
+      where: 'id = ?',
+      whereArgs: [cardId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return;
+    final deckId = rows.first['deck_id'] as int;
+    await _recordCardStateSimple(
+      deck: 'anki:$deckId',
+      cardId: '$cardId',
+      grade: correct ? FsrsGrade.good : FsrsGrade.again,
+    );
+  }
 
   Future<({int seen, int solid, int total})> ankiProgress(int deckId) async {
     final d = await db;
+    final deckKey = 'anki:$deckId';
     Future<int> count(String? where) async =>
         Sqflite.firstIntValue(
           await d.rawQuery(
             '''
-            SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT)
+            SELECT COUNT(*) FROM anki_cards c
+            JOIN card_state s ON s.deck = ? AND s.card_id = CAST(c.id AS TEXT)
             WHERE c.deck_id = ?${where == null ? '' : ' AND $where'}
             ''',
-            [deckId],
+            [deckKey, deckId],
           ),
         ) ??
         0;
     return (
-      seen: await count('s.seen > 0'),
-      solid: await count('s.streak >= 2'),
+      seen: await count('s.reps > 0'),
+      solid: await count('s.state = 2'),
       total: await count(null),
     );
   }
@@ -715,17 +879,15 @@ class AppDatabase {
     return (
       deckCount: deckCount,
       seen: await count(
-        'SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT) WHERE s.seen > 0',
+        "SELECT COUNT(*) FROM card_state WHERE deck LIKE 'anki:%' AND reps > 0",
       ),
       solid: await count(
-        'SELECT COUNT(*) FROM anki_cards c JOIN anki_state s ON s.id = CAST(c.id AS TEXT) WHERE s.streak >= 2',
+        "SELECT COUNT(*) FROM card_state WHERE deck LIKE 'anki:%' AND state = 2",
       ),
       total: await count('SELECT COUNT(*) FROM anki_cards'),
     );
   }
 
-  /// Write a whole deck in one transaction. A deck with the same name is
-  /// replaced, so re-importing the same file cannot duplicate material.
   Future<int> replaceDeck(AnkiImportDeck deck) async {
     final d = await db;
     final importedAt = DateTime.now().millisecondsSinceEpoch;
@@ -738,6 +900,11 @@ class AppDatabase {
       );
       for (final row in existing) {
         final oldId = row['id'] as int;
+        await txn.delete(
+          'card_state',
+          where: 'deck = ?',
+          whereArgs: ['anki:$oldId'],
+        );
         await txn.rawDelete(
           'DELETE FROM anki_state WHERE id IN '
           '(SELECT CAST(id AS TEXT) FROM anki_cards WHERE deck_id = ?)',
@@ -753,6 +920,7 @@ class AppDatabase {
         'card_count': deck.cardCount,
       });
 
+      final deckKey = 'anki:$deckId';
       for (final note in deck.notes) {
         final noteId = await txn.insert('anki_notes', {
           'deck_id': deckId,
@@ -770,6 +938,10 @@ class AppDatabase {
             'simplified': card.simplified ? 1 : 0,
           });
           await txn.insert('anki_state', {'id': '$cardId'});
+          await txn.insert('card_state', {
+            'deck': deckKey,
+            'card_id': '$cardId',
+          });
         }
       }
       return deckId;
@@ -779,6 +951,11 @@ class AppDatabase {
   Future<void> deleteDeck(int deckId) async {
     final d = await db;
     await d.transaction((txn) async {
+      await txn.delete(
+        'card_state',
+        where: 'deck = ?',
+        whereArgs: ['anki:$deckId'],
+      );
       await txn.rawDelete(
         'DELETE FROM anki_state WHERE id IN '
         '(SELECT CAST(id AS TEXT) FROM anki_cards WHERE deck_id = ?)',
@@ -786,5 +963,135 @@ class AppDatabase {
       );
       await txn.delete('decks', where: 'id = ?', whereArgs: [deckId]);
     });
+  }
+
+  // ------------------------------------------------ hybrid kanji progress
+
+  /// Returns `char -> source` (`'manual'` or `'anki_easy'`).
+  Future<Map<String, String>> learnedKanji() async {
+    final rows = await (await db).query(
+      'kanji_progress',
+      columns: ['char', 'source'],
+    );
+    return {
+      for (final r in rows) (r['char'] as String): (r['source'] as String),
+    };
+  }
+
+  Future<void> markKanjiLearned(
+    String char, {
+    String source = 'manual',
+  }) async {
+    final d = await db;
+    await d.insert(
+      'kanji_progress',
+      {
+        'char': char,
+        'source': source,
+        'learned_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: source == 'manual'
+          ? ConflictAlgorithm.replace
+          : ConflictAlgorithm.ignore,
+    );
+  }
+
+  Future<void> unmarkKanji(String char) async {
+    await (await db).delete(
+      'kanji_progress',
+      where: 'char = ?',
+      whereArgs: [char],
+    );
+  }
+
+  /// Extracts unique CJK kanji from [text] and marks any unlearned kanji with
+  /// [source]. Returns the list of newly marked kanji characters.
+  Future<List<String>> markKanjiFromText(
+    String text, {
+    String source = 'anki_easy',
+  }) async {
+    final chars = DictionaryDatabase.extractKanji(text);
+    if (chars.isEmpty) return const [];
+    final existing = await learnedKanji();
+    final added = <String>[];
+    final d = await db;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final batch = d.batch();
+    for (final ch in chars) {
+      if (!existing.containsKey(ch)) {
+        added.add(ch);
+        batch.insert(
+          'kanji_progress',
+          {'char': ch, 'source': source, 'learned_at': now},
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+    }
+    if (added.isNotEmpty) {
+      await batch.commit(noResult: true);
+    }
+    return added;
+  }
+
+  // ------------------------------------------------------- grammar progress
+
+  Future<Set<String>> completedGrammarIds() async {
+    final rows = await (await db).query(
+      'grammar_progress',
+      columns: ['pattern_id'],
+    );
+    return {for (final r in rows) r['pattern_id'] as String};
+  }
+
+  Future<void> markGrammarCompleted(String patternId, String tier) async {
+    await (await db).insert(
+      'grammar_progress',
+      {
+        'pattern_id': patternId,
+        'tier': tier,
+        'completed_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  // ------------------------------------------------ FSRS card_state helpers
+
+  static FsrsCardState cardStateFromRow(Map<String, Object?> r) {
+    final dueMs = r['due_at'] as int?;
+    final lastMs = r['last_review_at'] as int?;
+    return FsrsCardState(
+      state: FsrsCardLifecycle.fromValue((r['state'] as int?) ?? 0),
+      dueAt: dueMs == null ? null : DateTime.fromMillisecondsSinceEpoch(dueMs),
+      stability: (r['stability'] as num?)?.toDouble() ?? 0.0,
+      difficulty: (r['difficulty'] as num?)?.toDouble() ?? 0.0,
+      reps: (r['reps'] as int?) ?? 0,
+      lapses: (r['lapses'] as int?) ?? 0,
+      learningStep: (r['learning_step'] as int?) ?? 0,
+      lastReviewAt: lastMs == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(lastMs),
+      suspended: ((r['suspended'] as int?) ?? 0) == 1,
+    );
+  }
+
+  static Map<String, Object?> cardStateToRow(
+    String deck,
+    String cardId,
+    FsrsCardState s,
+  ) {
+    return {
+      'deck': deck,
+      'card_id': cardId,
+      'state': s.state.value,
+      'due_at': s.dueAt?.millisecondsSinceEpoch,
+      'stability': s.stability,
+      'difficulty': s.difficulty,
+      'reps': s.reps,
+      'lapses': s.lapses,
+      'learning_step': s.learningStep,
+      'last_review_at': s.lastReviewAt?.millisecondsSinceEpoch,
+      'suspended': s.suspended ? 1 : 0,
+    };
   }
 }

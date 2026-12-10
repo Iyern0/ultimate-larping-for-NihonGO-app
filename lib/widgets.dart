@@ -5,11 +5,13 @@ import 'theme.dart';
 import 'ui/tokens.dart';
 
 /// Accent colour per block kind — meaningful, not decorative.
-Color accentFor(BlockKind kind, ColorScheme scheme) => switch (kind) {
-      BlockKind.naturalness || BlockKind.speaking => KoeColor.vermilion,
-      BlockKind.vocab || BlockKind.review => KoeColor.matcha,
-      BlockKind.grammar => KoeColor.amber,
-      BlockKind.kana || BlockKind.input || BlockKind.retell => KoeColor.indigo,
+Color accentFor(BlockKind kind, ColorScheme scheme, Brightness brightness) =>
+    switch (kind) {
+      BlockKind.naturalness || BlockKind.speaking => scheme.primary,
+      BlockKind.vocab || BlockKind.review => KoeColor.success(brightness),
+      BlockKind.grammar => KoeColor.warning(brightness),
+      BlockKind.kana || BlockKind.input || BlockKind.retell =>
+        KoeColor.info(brightness),
     };
 
 class SectionLabel extends StatelessWidget {
@@ -28,10 +30,15 @@ class SectionLabel extends StatelessWidget {
           Expanded(
             child: Text(
               text.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: KoeType.label(scheme.onSurfaceVariant),
             ),
           ),
-          ?trailing,
+          if (trailing != null) ...[
+            const SizedBox(width: KoeSpace.s8),
+            trailing!,
+          ],
         ],
       ),
     );
@@ -54,7 +61,7 @@ class BlockCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final accent = accentFor(block.kind, scheme);
+    final accent = accentFor(block.kind, scheme, theme.brightness);
 
     return Card(
       shape: RoundedRectangleBorder(

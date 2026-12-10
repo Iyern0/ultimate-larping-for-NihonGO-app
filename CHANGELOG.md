@@ -2,6 +2,18 @@
 
 Newer-first changelog: one section per published release; the version here must match `pubspec.yaml` and the Git tag.
 
+## 0.8.0 — 2026-12-10
+
+Complete speaking-first redesign around a Teal Dark & Light palette, FSRS-5 Anki study, 50-pattern sentence construction, JLPT N5–N1 kanji tracking, Kana Lab, and an offline dictionary.
+
+- **Teal Dark & Light theme + 5-tab navigation.** Adds `Deep Ocean Dark` (`#0B1316` / `#14B8A6`) and `Daylight Mist Light` (`#F2F8F8` / `#0D9488`) with a persisted 1-tap theme toggle. Replaces `Review` with `Grammar` (`Today · Speak · Grammar · Decks · Kanji`) and keeps `Kana Lab` and `Offline Dictionary` accessible anytime from `Today`.
+- **Upgraded Anki study (`FSRS-5`).** Auto-plays card audio on reveal (with a persisted `🔊 Auto` mute toggle), adds `0.75×` slow replay and 1-tap voice shadowing, replaces binary grading with four FSRS-5 intervals (`Again` / `Hard` / `Good` / `Easy`) + 1-level `Undo`, adds tap-word kanji dictionary popups, and automatically marks kanji learned on `Easy`.
+- **50-pattern Grammar Sentence Builder.** Interactive 3-step sentence construction across `Foundation (N5)`, `Conversational (N4–N3)`, and `Native Nuance (N2–N1)` — rule & formula, word-tile assembly + nuance/particle blank, and spoken output prompt.
+- **Speak with furigana & Romaji.** Casual speaking prompts now render small furigana directly above every kanji (`FuriganaText`), add a persisted `Romaji ON/OFF` toggle, and fold `Fillers` and `60s Retell` cleanly into one tab.
+- **Kana Lab (Draw, Quiz, Chart).** Guided freehand Hiragana/Katakana drawing pad with KanjiVG stroke guides, numbered stroke order, and animated stroke playback, plus a multiple-choice recall quiz.
+- **JLPT N5–N1 Kanji Progress & Offline Dictionary.** Bundled Common Core offline SQLite pack (`22,680` words, `2,387` N5–N1 kanji with radicals, `15,062` Tatoeba example phrases, `92` KanjiVG kana stroke sets) powering romaji/English/kanji lookup and hybrid JLPT kanji tracking.
+- **Database v6 migration.** Adds unified `card_state`, append-only `revlog`, `kanji_progress`, and `grammar_progress` while preserving existing `due_at` timestamps verbatim.
+
 ## 0.7.0 — 2026-11-29
 
 Fixes broken formatting and layout inside Anki decks, resolves P0/P1/P2 bugs across the app, and polishes the UI shell.

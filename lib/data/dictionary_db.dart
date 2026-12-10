@@ -1,0 +1,368 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+/// A common Japanese word entry from the offline Common Core dictionary.
+class DictWord {
+  const DictWord({
+    required this.id,
+    this.kanji,
+    required this.reading,
+    required this.romaji,
+    required this.gloss,
+    this.jlpt,
+  });
+
+  final int id;
+  final String? kanji;
+  final String reading;
+  final String romaji;
+  final String gloss;
+  final int? jlpt;
+
+  String get headword => (kanji != null && kanji!.isNotEmpty) ? kanji! : reading;
+}
+
+/// A JLPT kanji entry with readings, meanings, radicals, and stroke count.
+class DictKanji {
+  const DictKanji({
+    required this.char,
+    required this.jlpt,
+    required this.onyomi,
+    required this.kunyomi,
+    required this.meanings,
+    required this.strokes,
+    required this.radicals,
+  });
+
+  final String char;
+  final int jlpt;
+  final String onyomi;
+  final String kunyomi;
+  final String meanings;
+  final int strokes;
+  final List<String> radicals;
+}
+
+/// One Tatoeba Japanese–English example sentence pair.
+class DictSentence {
+  const DictSentence({required this.jp, required this.en});
+
+  final String jp;
+  final String en;
+}
+
+/// Read-only wrapper around the bundled `assets/koe_dict.db` SQLite pack.
+///
+/// Copies the asset database to the app databases directory once on first open.
+/// Tests can set [testDictDbPath] to point directly at `assets/koe_dict.db`
+/// via `sqflite_common_ffi`.
+class DictionaryDatabase {
+  DictionaryDatabase._();
+  static final DictionaryDatabase instance = DictionaryDatabase._();
+
+  Database? _cache;
+
+  @visibleForTesting
+  String? testDictDbPath;
+
+  @visibleForTesting
+  Future<void> resetForTest() async {
+    final cached = _cache;
+    _cache = null;
+    if (cached != null && cached.isOpen) {
+      await cached.close();
+    }
+  }
+
+  Future<Database> get db async {
+    final cached = _cache;
+    if (cached != null && cached.isOpen) return cached;
+
+    final String path;
+    if (testDictDbPath != null) {
+      path = testDictDbPath!;
+    } else {
+      final dbDir = await getDatabasesPath();
+      path = p.join(dbDir, 'koe_dict_v1.db');
+      final file = File(path);
+      if (!await file.exists()) {
+        await file.parent.create(recursive: true);
+        final data = await rootBundle.load('assets/koe_dict.db');
+        final bytes = data.buffer.asUint8List(
+          data.offsetInBytes,
+          data.lengthInBytes,
+        );
+        await file.writeAsBytes(bytes, flush: true);
+      }
+    }
+
+    final opened = await openDatabase(path, readOnly: true);
+    _cache = opened;
+    return opened;
+  }
+
+  /// Extracts unique CJK ideographs (`U+4E00..U+9FFF`) in display order.
+  static List<String> extractKanji(String text) {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final rune in text.runes) {
+      if (rune >= 0x4E00 && rune <= 0x9FFF) {
+        final ch = String.fromCharCode(rune);
+        if (seen.add(ch)) out.add(ch);
+      }
+    }
+    return out;
+  }
+
+  /// Searches words across kanji, kana reading, romaji, and English gloss.
+  Future<List<DictWord>> searchWords(String rawQuery, {int limit = 30}) async {
+    final q = rawQuery.trim();
+    if (q.isEmpty) return const [];
+    final lower = q.toLowerCase();
+    final d = await db;
+
+    final rows = await d.rawQuery(
+      '''
+      SELECT id, kanji, reading, romaji, gloss, jlpt,
+        CASE
+          WHEN kanji = ? OR reading = ? OR romaji = ? THEN 0
+          WHEN kanji LIKE ? OR reading LIKE ? OR romaji LIKE ? THEN 1
+          WHEN LOWER(gloss) LIKE ? THEN 2
+          ELSE 3
+        END AS rank
+      FROM words
+      WHERE kanji LIKE ?
+         OR reading LIKE ?
+         OR romaji LIKE ?
+         OR LOWER(gloss) LIKE ?
+      ORDER BY rank ASC, COALESCE(jlpt, 0) DESC, LENGTH(reading) ASC, id ASC
+      LIMIT ?
+      ''',
+      [
+        q,
+        q,
+        lower,
+        '$q%',
+        '$q%',
+        '$lower%',
+        '%$lower%',
+        '%$q%',
+        '%$q%',
+        '%$lower%',
+        '%$lower%',
+        limit,
+      ],
+    );
+
+    return rows
+        .map(
+          (r) => DictWord(
+            id: r['id'] as int,
+            kanji: r['kanji'] as String?,
+            reading: r['reading'] as String,
+            romaji: r['romaji'] as String,
+            gloss: r['gloss'] as String,
+            jlpt: r['jlpt'] as int?,
+          ),
+        )
+        .toList();
+  }
+
+  /// Searches kanji by character, meaning, or reading.
+  Future<List<DictKanji>> searchKanji(String rawQuery, {int limit = 18}) async {
+    final q = rawQuery.trim();
+    if (q.isEmpty) return const [];
+    final lower = q.toLowerCase();
+    final d = await db;
+    final chars = extractKanji(q);
+
+    if (chars.isNotEmpty) {
+      final placeholders = List.filled(chars.length, '?').join(',');
+      final rows = await d.rawQuery(
+        '''
+        SELECT char, jlpt, onyomi, kunyomi, meanings, strokes, radicals
+        FROM kanji
+        WHERE char IN ($placeholders)
+        ORDER BY jlpt DESC
+        ''',
+        chars,
+      );
+      return rows.map(_mapKanji).toList();
+    }
+
+    final rows = await d.rawQuery(
+      '''
+      SELECT char, jlpt, onyomi, kunyomi, meanings, strokes, radicals
+      FROM kanji
+      WHERE LOWER(meanings) LIKE ?
+         OR onyomi LIKE ?
+         OR kunyomi LIKE ?
+      ORDER BY jlpt DESC, strokes ASC
+      LIMIT ?
+      ''',
+      ['%$lower%', '%$q%', '%$q%', limit],
+    );
+    return rows.map(_mapKanji).toList();
+  }
+
+  /// Fetches full metadata for a single kanji character.
+  Future<DictKanji?> getKanji(String char) async {
+    final d = await db;
+    final rows = await d.query(
+      'kanji',
+      where: 'char = ?',
+      whereArgs: [char],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : _mapKanji(rows.first);
+  }
+
+  /// Fetches all kanji for one JLPT level (`5` = N5 .. `1` = N1).
+  Future<List<DictKanji>> kanjiByJlpt(int level) async {
+    final d = await db;
+    final rows = await d.query(
+      'kanji',
+      where: 'jlpt = ?',
+      whereArgs: [level],
+      orderBy: 'strokes ASC, char ASC',
+    );
+    return rows.map(_mapKanji).toList();
+  }
+
+  /// Total kanji counts per JLPT level (`{5: 79, 4: 167, ...}`).
+  Future<Map<int, int>> jlptCounts() async {
+    final d = await db;
+    final rows = await d.rawQuery(
+      'SELECT jlpt, COUNT(*) AS cnt FROM kanji GROUP BY jlpt',
+    );
+    return {
+      for (final r in rows) (r['jlpt'] as int): (r['cnt'] as int),
+    };
+  }
+
+  /// Example sentences linked to a specific word id, falling back to kanji
+  /// matches when the word has no direct Tatoeba link.
+  Future<List<DictSentence>> examplesForWord(
+    DictWord word, {
+    int limit = 4,
+  }) async {
+    final d = await db;
+    final direct = await d.rawQuery(
+      '''
+      SELECT s.jp, s.en
+      FROM sentences s
+      JOIN word_sentence ws ON ws.sentence_id = s.id
+      WHERE ws.word_id = ?
+      LIMIT ?
+      ''',
+      [word.id, limit],
+    );
+    if (direct.isNotEmpty) {
+      return direct
+          .map((r) => DictSentence(jp: r['jp'] as String, en: r['en'] as String))
+          .toList();
+    }
+
+    final needle = word.headword;
+    final fallback = await d.rawQuery(
+      'SELECT jp, en FROM sentences WHERE jp LIKE ? LIMIT ?',
+      ['%$needle%', limit],
+    );
+    return fallback
+        .map((r) => DictSentence(jp: r['jp'] as String, en: r['en'] as String))
+        .toList();
+  }
+
+  /// Example sentences containing a specific kanji character.
+  Future<List<DictSentence>> examplesForKanji(
+    String char, {
+    int limit = 4,
+  }) async {
+    final d = await db;
+    final rows = await d.rawQuery(
+      '''
+      SELECT s.jp, s.en
+      FROM sentences s
+      JOIN sentence_kanji sk ON sk.sentence_id = s.id
+      WHERE sk.kanji = ?
+      LIMIT ?
+      ''',
+      [char, limit],
+    );
+    return rows
+        .map((r) => DictSentence(jp: r['jp'] as String, en: r['en'] as String))
+        .toList();
+  }
+
+  /// Words containing a given kanji, sorted by JLPT & simplicity.
+  Future<List<DictWord>> wordsForKanji(String char, {int limit = 6}) async {
+    final d = await db;
+    final rows = await d.rawQuery(
+      '''
+      SELECT id, kanji, reading, romaji, gloss, jlpt
+      FROM words
+      WHERE kanji LIKE ?
+      ORDER BY COALESCE(jlpt, 0) DESC, LENGTH(kanji) ASC
+      LIMIT ?
+      ''',
+      ['%$char%', limit],
+    );
+    return rows
+        .map(
+          (r) => DictWord(
+            id: r['id'] as int,
+            kanji: r['kanji'] as String?,
+            reading: r['reading'] as String,
+            romaji: r['romaji'] as String,
+            gloss: r['gloss'] as String,
+            jlpt: r['jlpt'] as int?,
+          ),
+        )
+        .toList();
+  }
+
+  /// KanjiVG SVG `d` stroke path strings (`0..109` viewBox) for one kana glyph.
+  Future<List<String>> kanaStrokes(String glyph) async {
+    final d = await db;
+    final rows = await d.query(
+      'kana_strokes',
+      columns: ['paths_json'],
+      where: 'glyph = ?',
+      whereArgs: [glyph],
+      limit: 1,
+    );
+    if (rows.isEmpty) return const [];
+    final raw = jsonDecode(rows.first['paths_json'] as String) as List<dynamic>;
+    return raw.cast<String>();
+  }
+
+  /// Loads all 92 kana stroke sets in one query for fast switching in Kana Lab.
+  Future<Map<String, List<String>>> allKanaStrokes() async {
+    final d = await db;
+    final rows = await d.query('kana_strokes');
+    return {
+      for (final r in rows)
+        r['glyph'] as String:
+            (jsonDecode(r['paths_json'] as String) as List<dynamic>)
+                .cast<String>(),
+    };
+  }
+
+  static DictKanji _mapKanji(Map<String, Object?> r) {
+    final radRaw = (r['radicals'] as String?) ?? '';
+    return DictKanji(
+      char: r['char'] as String,
+      jlpt: r['jlpt'] as int,
+      onyomi: (r['onyomi'] as String?) ?? '',
+      kunyomi: (r['kunyomi'] as String?) ?? '',
+      meanings: r['meanings'] as String,
+      strokes: r['strokes'] as int? ?? 0,
+      radicals: radRaw.trim().isEmpty ? const [] : radRaw.trim().split(' '),
+    );
+  }
+}

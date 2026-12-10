@@ -327,14 +327,16 @@ class _DecksScreenState extends State<DecksScreen> {
                                 Text(
                                   '${deck.due} due',
                                   style: KoeType.number.copyWith(
-                                    color: KoeColor.vermilion,
+                                    color: scheme.primary,
                                   ),
                                 ),
                               if (deck.fresh > 0)
                                 Text(
                                   '${deck.fresh} new',
                                   style: KoeType.number.copyWith(
-                                    color: KoeColor.matcha,
+                                    color: KoeColor.success(
+                                      Theme.of(context).brightness,
+                                    ),
                                   ),
                                 ),
                               if (!hasWork)
@@ -393,7 +395,9 @@ class _DecksScreenState extends State<DecksScreen> {
                       value: progress,
                       minHeight: 3,
                       backgroundColor: scheme.surfaceContainerHighest,
-                      valueColor: const AlwaysStoppedAnimation(KoeColor.matcha),
+                      valueColor: AlwaysStoppedAnimation(
+                        KoeColor.success(Theme.of(context).brightness),
+                      ),
                     ),
                   ),
                 ),

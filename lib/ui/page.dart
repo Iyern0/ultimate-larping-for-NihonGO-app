@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
 import 'tokens.dart';
 
 /// The one screen shell. Every screen returns a [KoePage]; none of them builds
@@ -21,13 +20,14 @@ class KoePage extends StatelessWidget {
     this.onPrimary,
     this.secondary,
     this.footer,
+    this.actions,
     this.onEnd,
     this.exitWarning,
     this.scroll = true,
     required this.child,
   });
 
-  /// Small uppercase label, e.g. `WORDS`.
+  /// Small uppercase label, e.g. `TODAY`.
   final String eyebrow;
 
   /// One sentence saying what this screen is for.
@@ -40,13 +40,14 @@ class KoePage extends StatelessWidget {
   final String? primary;
   final VoidCallback? onPrimary;
 
-  /// Quiet secondary control rendered above [primary] (e.g. `Reset timer`,
-  /// `Hear it`) without hiding [primary].
+  /// Quiet secondary control rendered above [primary].
   final Widget? secondary;
 
-  /// Replaces the primary button slot. Card screens use it for the binary
-  /// `Didn't get it` / `Got it` pair, which the FSRS batch swaps for four grades.
+  /// Replaces the primary button slot (e.g., 4-grade FSRS answer row).
   final Widget? footer;
+
+  /// Optional compact header actions (48x48 touch targets).
+  final List<Widget>? actions;
 
   /// The only way out. Null means this page is a tab root and has no exit.
   final VoidCallback? onEnd;
@@ -129,7 +130,7 @@ class KoePage extends StatelessWidget {
                         eyebrow.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: KoeType.label(muted),
+                        style: KoeType.label(scheme.primary),
                       ),
                     ),
                     if (progress != null)
@@ -140,6 +141,7 @@ class KoePage extends StatelessWidget {
                           style: KoeType.number.copyWith(color: muted),
                         ),
                       ),
+                    ...?actions,
                     if (onEnd != null)
                       TextButton(
                         onPressed: () => _leave(context),
@@ -179,11 +181,9 @@ class KoePage extends StatelessWidget {
                     borderRadius: BorderRadius.circular(2),
                     child: LinearProgressIndicator(
                       value: total == 0 ? 0 : done / total,
-                      minHeight: 2,
+                      minHeight: 3,
                       backgroundColor: scheme.outline,
-                      valueColor: const AlwaysStoppedAnimation(
-                        KoeColor.vermilion,
-                      ),
+                      valueColor: AlwaysStoppedAnimation(scheme.primary),
                     ),
                   ),
                 ),

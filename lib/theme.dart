@@ -1,52 +1,109 @@
 import 'package:flutter/material.dart';
 
+import 'data/database.dart';
+import 'services/fsrs.dart';
 import 'ui/tokens.dart';
 
-/// Koe palette — sumi ink, washi paper, one vermilion accent.
-/// Colour carries meaning here: vermilion = act now, matcha = good,
-/// amber = needs work, indigo = information only.
+/// Persisted dark/light mode state for the entire app (`Deep Ocean Dark` vs
+/// `Daylight Mist Light`).
+final ValueNotifier<ThemeMode> koeThemeMode = ValueNotifier(ThemeMode.dark);
+
+Future<void> loadSavedThemeMode() async {
+  try {
+    final saved = await AppDatabase.instance.getSetting('theme_mode');
+    if (saved == 'light') {
+      koeThemeMode.value = ThemeMode.light;
+    } else if (saved == 'dark') {
+      koeThemeMode.value = ThemeMode.dark;
+    }
+  } catch (_) {
+    // Keep default dark theme if database is unavailable.
+  }
+}
+
+Future<void> toggleThemeMode() async {
+  final next = koeThemeMode.value == ThemeMode.dark
+      ? ThemeMode.light
+      : ThemeMode.dark;
+  koeThemeMode.value = next;
+  try {
+    await AppDatabase.instance.setSetting(
+      'theme_mode',
+      next == ThemeMode.light ? 'light' : 'dark',
+    );
+  } catch (_) {}
+}
+
+/// Koe Teal Palette — Deep Ocean Dark & Daylight Mist Light.
 abstract final class KoeColor {
   const KoeColor._();
 
-  // Dark (default)
-  static const ink = Color(0xFF0E0E10);
-  static const inkRaised = Color(0xFF17171B);
-  static const inkHigh = Color(0xFF212127);
-  static const line = Color(0xFF2E2E36);
-  static const paper = Color(0xFFF3F0EA);
-  static const paperMuted = Color(0xFFA8A29A);
+  // Deep Ocean Dark (default)
+  static const oceanBg = Color(0xFF0B1316);
+  static const oceanCard = Color(0xFF121E22);
+  static const oceanHigh = Color(0xFF1A2B31);
+  static const oceanLine = Color(0xFF243A42);
+  static const oceanTeal = Color(0xFF14B8A6);
+  static const oceanOnTeal = Color(0xFF042F2E);
+  static const oceanSoft = Color(0xFF5EEAD4);
+  static const oceanText = Color(0xFFF0FDFA);
+  static const oceanMuted = Color(0xFF8CA3A8);
 
-  // Light
-  static const washi = Color(0xFFFAF8F4);
-  static const washiRaised = Color(0xFFFFFFFF);
-  static const washiLine = Color(0xFFE4DFD6);
-  static const sumi = Color(0xFF14140F);
-  static const sumiMuted = Color(0xFF6B665E);
+  // Daylight Mist Light
+  static const mistBg = Color(0xFFF2F8F8);
+  static const mistCard = Color(0xFFFFFFFF);
+  static const mistHigh = Color(0xFFE3F2F1);
+  static const mistLine = Color(0xFFC8DFDD);
+  static const mistTeal = Color(0xFF0D9488);
+  static const mistOnTeal = Color(0xFFFFFFFF);
+  static const mistSoft = Color(0xFF0F766E);
+  static const mistText = Color(0xFF0F2426);
+  static const mistMuted = Color(0xFF527175);
 
-  // Accents (same in both themes, slightly deepened for light)
-  static const vermilion = Color(0xFFE0563E);
-  static const matcha = Color(0xFF7FB069);
-  static const indigo = Color(0xFF6C8AC7);
-  static const amber = Color(0xFFD9A441);
+  static Color softHighlight(Brightness b) =>
+      b == Brightness.dark ? oceanSoft : mistSoft;
+
+  static Color success(Brightness b) =>
+      b == Brightness.dark ? const Color(0xFF34D399) : const Color(0xFF059669);
+
+  static Color warning(Brightness b) =>
+      b == Brightness.dark ? const Color(0xFFF59E0B) : const Color(0xFFD97706);
+
+  static Color danger(Brightness b) =>
+      b == Brightness.dark ? const Color(0xFFF43F5E) : const Color(0xFFE11D48);
+
+  static Color info(Brightness b) =>
+      b == Brightness.dark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+
+  static Color forGrade(Brightness b, FsrsGrade grade) => switch (grade) {
+        FsrsGrade.again => danger(b),
+        FsrsGrade.hard => warning(b),
+        FsrsGrade.good => b == Brightness.dark ? oceanTeal : mistTeal,
+        FsrsGrade.easy => info(b),
+      };
 }
 
 ThemeData buildKoeTheme(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
 
-  final bg = isDark ? KoeColor.ink : KoeColor.washi;
-  final raised = isDark ? KoeColor.inkRaised : KoeColor.washiRaised;
-  final high = isDark ? KoeColor.inkHigh : const Color(0xFFF1EDE5);
-  final line = isDark ? KoeColor.line : KoeColor.washiLine;
-  final text = isDark ? KoeColor.paper : KoeColor.sumi;
-  final muted = isDark ? KoeColor.paperMuted : KoeColor.sumiMuted;
+  final bg = isDark ? KoeColor.oceanBg : KoeColor.mistBg;
+  final raised = isDark ? KoeColor.oceanCard : KoeColor.mistCard;
+  final high = isDark ? KoeColor.oceanHigh : KoeColor.mistHigh;
+  final line = isDark ? KoeColor.oceanLine : KoeColor.mistLine;
+  final primary = isDark ? KoeColor.oceanTeal : KoeColor.mistTeal;
+  final onPrimary = isDark ? KoeColor.oceanOnTeal : KoeColor.mistOnTeal;
+  final soft = KoeColor.softHighlight(brightness);
+  final text = isDark ? KoeColor.oceanText : KoeColor.mistText;
+  final muted = isDark ? KoeColor.oceanMuted : KoeColor.mistMuted;
+  final danger = KoeColor.danger(brightness);
 
   final scheme = ColorScheme(
     brightness: brightness,
-    primary: KoeColor.vermilion,
-    onPrimary: const Color(0xFFFFFFFF),
-    secondary: KoeColor.matcha,
-    onSecondary: const Color(0xFF10140E),
-    error: const Color(0xFFD9534F),
+    primary: primary,
+    onPrimary: onPrimary,
+    secondary: soft,
+    onSecondary: onPrimary,
+    error: danger,
     onError: const Color(0xFFFFFFFF),
     surface: bg,
     onSurface: text,
@@ -109,13 +166,15 @@ ThemeData buildKoeTheme(Brightness brightness) {
       backgroundColor: raised,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(KoeRadius.card)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(KoeRadius.card)),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: high.withValues(alpha: 0.55),
+      fillColor: high.withValues(alpha: 0.65),
       labelStyle: TextStyle(color: muted, fontSize: 14),
+      hintStyle: TextStyle(color: muted, fontSize: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(KoeRadius.field),
         borderSide: BorderSide(color: line),
@@ -126,21 +185,19 @@ ThemeData buildKoeTheme(Brightness brightness) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(KoeRadius.field),
-        borderSide: const BorderSide(color: KoeColor.vermilion, width: 1.5),
+        borderSide: BorderSide(color: primary, width: 1.5),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: raised,
-      indicatorColor: KoeColor.vermilion.withValues(alpha: 0.16),
+      indicatorColor: primary.withValues(alpha: isDark ? 0.18 : 0.14),
       elevation: 0,
       height: 68,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           size: 24,
-          color: states.contains(WidgetState.selected)
-              ? KoeColor.vermilion
-              : muted,
+          color: states.contains(WidgetState.selected) ? primary : muted,
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
@@ -148,20 +205,18 @@ ThemeData buildKoeTheme(Brightness brightness) {
           fontSize: 11,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
-          color: states.contains(WidgetState.selected)
-              ? KoeColor.vermilion
-              : muted,
+          color: states.contains(WidgetState.selected) ? primary : muted,
         ),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: KoeColor.vermilion,
-        foregroundColor: const Color(0xFFFFFFFF),
+        backgroundColor: primary,
+        foregroundColor: onPrimary,
         minimumSize: const Size.fromHeight(52),
         textStyle: const TextStyle(
           fontSize: 16,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0.2,
         ),
         shape: RoundedRectangleBorder(

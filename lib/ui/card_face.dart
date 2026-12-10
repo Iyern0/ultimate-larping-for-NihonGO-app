@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../services/fsrs.dart';
 import '../theme.dart';
 import 'furigana.dart';
 import 'tokens.dart';
 
-/// One card, used by every drill. The front is a guess and nothing else; the
+/// One card, used by drills. The front is a guess and nothing else; the
 /// reading, meaning, example and translation live behind the reveal, in a fixed
-/// slot order so the same card never rearranges itself between screens.
+/// slot order.
 class CardFace extends StatelessWidget {
   const CardFace({
     super.key,
@@ -21,27 +22,14 @@ class CardFace extends StatelessWidget {
     this.extra,
   });
 
-  /// What the owner must guess: a word, a glyph, a sentence with a blank.
   final String prompt;
   final double promptSize;
   final bool revealed;
-
-  /// Slot 1 — kana and romaji.
   final String? reading;
-
-  /// Slot 2 — the gloss.
   final String? meaning;
-
-  /// Slot 3 — example line, `{漢字|かんじ}` notation allowed.
   final String? example;
-
-  /// Slot 4 — translation of the example.
   final String? translation;
-
-  /// Slot 5 — short facts, e.g. `word`, `12 / 60 seen`, `simplified`.
   final List<String> chips;
-
-  /// Anything a specific deck needs above the chips (audio buttons, images).
   final Widget? extra;
 
   @override
@@ -63,7 +51,7 @@ class CardFace extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: KoeType.title.copyWith(
                     fontSize: 15,
-                    color: KoeColor.vermilion,
+                    color: scheme.primary,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -190,8 +178,103 @@ class CardFace extends StatelessWidget {
   }
 }
 
-/// The binary answer row. The FSRS batch replaces exactly this widget with four
-/// grades; nothing else on the card screens changes.
+/// Four-grade FSRS answer row (`Again`, `Hard`, `Good`, `Easy`) with interval
+/// previews, color-and-text coding, and overflow-safe sizing at 1.3x text scale.
+class FsrsAnswerRow extends StatelessWidget {
+  const FsrsAnswerRow({
+    super.key,
+    required this.intervals,
+    required this.onGrade,
+    this.enabled = true,
+  });
+
+  final Map<FsrsGrade, String> intervals;
+  final ValueChanged<FsrsGrade> onGrade;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Row(
+      children: [
+        for (var i = 0; i < FsrsGrade.values.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: _GradeButton(
+              grade: FsrsGrade.values[i],
+              interval: intervals[FsrsGrade.values[i]] ?? '',
+              color: KoeColor.forGrade(brightness, FsrsGrade.values[i]),
+              onPressed: enabled ? () => onGrade(FsrsGrade.values[i]) : null,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _GradeButton extends StatelessWidget {
+  const _GradeButton({
+    required this.grade,
+    required this.interval,
+    required this.color,
+    this.onPressed,
+  });
+
+  final FsrsGrade grade;
+  final String interval;
+  final Color color;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color.withValues(alpha: 0.14),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KoeRadius.field),
+        side: BorderSide(color: color.withValues(alpha: 0.75), width: 1.2),
+      ),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(KoeRadius.field),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  grade.label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  interval,
+                  maxLines: 1,
+                  style: KoeType.number.copyWith(
+                    fontSize: 11,
+                    color: color.withValues(alpha: 0.9),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Legacy binary row retained for simple two-way drills where needed.
 class BinaryAnswerRow extends StatelessWidget {
   const BinaryAnswerRow({
     super.key,

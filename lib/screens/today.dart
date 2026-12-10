@@ -1,21 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../data/database.dart';
-import '../models.dart';
+import '../data/dictionary_db.dart';
 import '../theme.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
-import '../widgets.dart';
-import 'grammar_drill.dart';
-import 'kana_gate.dart';
-import 'naturalness_drill.dart';
-import 'retell_screen.dart';
-import 'vocab_drill.dart';
+import 'anki_study.dart';
+import 'dictionary_screen.dart';
+import 'kana_lab.dart';
 
+/// Polished Daily Hub (`Today`): surfaces due Anki decks, quick speaking and
+/// grammar launches, anytime Kana Lab status, and JLPT Kanji coverage.
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key, this.onOpenTab});
 
-  /// Lets Today send the owner to a tab instead of pushing a duplicate screen.
   final ValueChanged<int>? onOpenTab;
 
   @override
@@ -23,17 +21,6 @@ class TodayScreen extends StatefulWidget {
 }
 
 class _TodayScreenState extends State<TodayScreen> {
-  int _dayIndex = 0;
-  int _streak = 0;
-  int _kanaSeen = 0;
-  int _kanaSolid = 0;
-  int _kanaTotal = 46;
-  int _wordSeen = 0;
-  int _wordSolid = 0;
-  int _wordTotal = 0;
-  bool _loading = true;
-  String? _error;
-
   static const _weekdays = [
     'Monday',
     'Tuesday',
@@ -44,7 +31,24 @@ class _TodayScreenState extends State<TodayScreen> {
     'Sunday',
   ];
 
-  SessionPlan get _plan => SessionBuilder.forDay(_dayIndex);
+  bool _loading = true;
+  String? _error;
+  int _dayIndex = 0;
+  int _streak = 0;
+
+  // Anki due summary
+  int _deckCount = 0;
+  int _totalDue = 0;
+  int _totalFresh = 0;
+  int? _firstDeckId;
+  String? _firstDeckName;
+
+  // Kana & JLPT Kanji summaries
+  int _kanaMastered = 0;
+  int _kanaTotal = 92;
+  int _n5Learned = 0;
+  int _n5Total = 79;
+  int _totalKanjiLearned = 0;
 
   @override
   void initState() {
@@ -57,19 +61,57 @@ class _TodayScreenState extends State<TodayScreen> {
       final db = AppDatabase.instance;
       final day = await db.dayIndex();
       final streak = await db.streakDays();
-      final kana = await db.kanaProgress('hiragana');
-      final words = await db.vocabProgress();
+      final decks = await db.deckSummaries();
+      final kana = await db.totalKanaMastery();
+      final learnedKanji = await db.learnedKanji();
+
+      var totalDue = 0;
+      var totalFresh = 0;
+      int? firstId;
+      String? firstName;
+      for (final d in decks) {
+        totalDue += d.due;
+        totalFresh += d.fresh;
+        if (firstId == null && (d.due > 0 || d.fresh > 0)) {
+          firstId = d.id;
+          firstName = d.name;
+        }
+      }
+      if (firstId == null && decks.isNotEmpty) {
+        firstId = decks.first.id;
+        firstName = decks.first.name;
+      }
+
+      var n5Total = 79;
+      var n5Learned = 0;
+      try {
+        final dict = DictionaryDatabase.instance;
+        final counts = await dict.jlptCounts();
+        n5Total = counts[5] ?? 79;
+        final n5Chars = await dict.kanjiByJlpt(5);
+        for (final k in n5Chars) {
+          if (learnedKanji.containsKey(k.char)) n5Learned++;
+        }
+      } catch (_) {
+        // Offline dictionary asset may not be loaded in bare unit tests.
+      }
+
       if (!mounted) return;
       setState(() {
         _dayIndex = day;
         _streak = streak;
-        _kanaSeen = kana.seen;
-        _kanaSolid = kana.solid;
-        _kanaTotal = kana.total == 0 ? 46 : kana.total;
-        _wordSeen = words.seen;
-        _wordSolid = words.solid;
-        _wordTotal = words.total == 0 ? 60 : words.total;
+        _deckCount = decks.length;
+        _totalDue = totalDue;
+        _totalFresh = totalFresh;
+        _firstDeckId = firstId;
+        _firstDeckName = firstName;
+        _kanaMastered = kana.mastered;
+        _kanaTotal = kana.total;
+        _n5Learned = n5Learned;
+        _n5Total = n5Total;
+        _totalKanjiLearned = learnedKanji.length;
         _loading = false;
+        _error = null;
       });
     } catch (e) {
       if (!mounted) return;
@@ -80,61 +122,60 @@ class _TodayScreenState extends State<TodayScreen> {
     }
   }
 
-  Future<void> _openBlock(SessionBlock block) async {
-    // Speaking and Review are tabs. Pushing them from here was the duplicate
-    // door the UI overhaul removed.
-    if (block.kind == BlockKind.speaking) {
-      widget.onOpenTab?.call(1);
-      return;
-    }
-    if (block.kind == BlockKind.review) {
-      widget.onOpenTab?.call(2);
-      return;
-    }
-
-    final Widget Function(int sessionId)? builder = switch (block.kind) {
-      BlockKind.kana => (id) => KanaGateScreen(sessionId: id),
-      BlockKind.vocab => (id) => VocabDrillScreen(sessionId: id),
-      BlockKind.naturalness => (id) => NaturalnessDrillScreen(sessionId: id),
-      BlockKind.grammar => (id) => GrammarDrillScreen(sessionId: id),
-      BlockKind.retell || BlockKind.input => (id) => RetellScreen(sessionId: id),
-      _ => null,
-    };
-    if (builder == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('${block.kind.label} — not built yet'),
-            duration: const Duration(seconds: 2),
+  Future<void> _openFirstDeckOrDecks() async {
+    if (_firstDeckId != null && _firstDeckName != null) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => AnkiStudyScreen(
+            deckId: _firstDeckId!,
+            deckName: _firstDeckName!,
           ),
-        );
+        ),
+      );
+      if (mounted) _load();
       return;
     }
+    widget.onOpenTab?.call(3);
+  }
 
-    final sessionId = await AppDatabase.instance.startSession(
-      dayIndex: _dayIndex,
-      minutes: _plan.totalMinutes,
-    );
-    if (!mounted) return;
-
+  Future<void> _openKanaLab() async {
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => builder(sessionId)),
+      MaterialPageRoute(builder: (_) => const KanaLabScreen()),
     );
-    if (!mounted) return;
-    await _load();
+    if (mounted) _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final now = DateTime.now();
-    final weekday = _weekdays[now.weekday - 1];
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final weekday = _weekdays[DateTime.now().weekday - 1];
+
+    final headerActions = [
+      IconButton(
+        tooltip: 'Offline dictionary',
+        onPressed: () {
+          Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => const DictionaryScreen()),
+          );
+        },
+        icon: const Icon(Icons.search_rounded),
+      ),
+      IconButton(
+        tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+        onPressed: toggleThemeMode,
+        icon: Icon(
+          isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+        ),
+      ),
+    ];
 
     if (_loading) {
       return KoePage(
         eyebrow: 'TODAY',
-        purpose: 'Reading your plan.',
+        purpose: 'Loading your daily hub.',
+        actions: headerActions,
         child: const Padding(
           padding: EdgeInsets.only(top: KoeSpace.s32),
           child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
@@ -145,72 +186,294 @@ class _TodayScreenState extends State<TodayScreen> {
     if (_error != null) {
       return KoePage(
         eyebrow: 'TODAY',
-        purpose: 'Your plan could not be read.',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Something went wrong while loading your data.',
-              style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: KoeSpace.s12),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  _loading = true;
-                  _error = null;
-                });
-                _load();
-              },
-              child: const Text('Retry'),
-            ),
-          ],
+        purpose: 'Your daily hub could not load.',
+        actions: headerActions,
+        primary: 'Retry',
+        onPrimary: () {
+          setState(() {
+            _loading = true;
+            _error = null;
+          });
+          _load();
+        },
+        child: Text(
+          _error!,
+          style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
         ),
       );
     }
 
+    final kanaDone = _kanaTotal > 0 && _kanaMastered >= _kanaTotal;
+    final waitingCards = _totalDue + _totalFresh;
+    final n5Pct = _n5Total == 0 ? 0.0 : (_n5Learned / _n5Total).clamp(0.0, 1.0);
+
     return KoePage(
       eyebrow: '${weekday.toUpperCase()} · DAY ${_dayIndex + 1}',
-      purpose: '${_plan.blocks.length} blocks · ${_plan.totalMinutes} min · '
-          'shortest first, ends with speaking',
-      primary: 'Start session',
-      onPrimary: () => _openBlock(_plan.first),
+      purpose: 'Speak out loud, review your decks, and build real sentences.',
+      actions: headerActions,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StatusStrip(
-            streak: _streak,
-            seen: _kanaSeen,
-            solid: _kanaSolid,
-            total: _kanaTotal,
-            wordSeen: _wordSeen,
-            wordSolid: _wordSolid,
-            wordTotal: _wordTotal,
+          // Streak & quick summary strip
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: KoeSpace.s8,
+            runSpacing: KoeSpace.s8,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: KoeSpace.s12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(KoeRadius.chip),
+                  border: Border.all(
+                    color: scheme.primary.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.local_fire_department_rounded,
+                      size: 16,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        _streak == 0
+                            ? 'Start streak today'
+                            : '$_streak ${_streak == 1 ? 'day' : 'days'} streak',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: KoeType.number.copyWith(color: scheme.primary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '$_totalKanjiLearned kanji learned',
+                style: KoeType.number.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
           ),
-          const SizedBox(height: KoeSpace.s24),
-          SectionLabel(
-            'Today, in order',
-            trailing: Text(
-              '${_plan.blocks.length} blocks',
-              style: KoeType.number.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ),
-          const SizedBox(height: KoeSpace.s8),
-          for (var i = 0; i < _plan.blocks.length; i++) ...[
-            BlockCard(
-              position: i + 1,
-              block: _plan.blocks[i],
-              onTap: () => _openBlock(_plan.blocks[i]),
-            ),
-            if (i < _plan.blocks.length - 1) const SizedBox(height: KoeSpace.s8),
-          ],
           const SizedBox(height: KoeSpace.s16),
-          Text(
-            'One session, then stop. A second one today is how streaks turn '
-            'into quits.',
-            style: KoeType.body.copyWith(
-              fontSize: 11,
-              color: scheme.onSurfaceVariant,
+
+          // Hero Anki Card
+          Container(
+            padding: const EdgeInsets.all(KoeSpace.s24),
+            decoration: koeSurface(
+              scheme.surfaceContainerLow,
+              scheme.primary.withValues(alpha: 0.45),
+              radius: KoeRadius.card,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'ANKI VOCABULARY',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: KoeType.label(scheme.primary),
+                      ),
+                    ),
+                    if (_deckCount > 0) ...[
+                      const SizedBox(width: KoeSpace.s8),
+                      Text(
+                        '$_deckCount ${_deckCount == 1 ? 'deck' : 'decks'}',
+                        style: KoeType.number.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: KoeSpace.s8),
+                Text(
+                  _deckCount == 0
+                      ? 'Import an .apkg deck'
+                      : waitingCards == 0
+                          ? 'All caught up today'
+                          : '$waitingCards cards ready',
+                  style: KoeType.title.copyWith(fontSize: 24),
+                ),
+                const SizedBox(height: KoeSpace.s4),
+                Text(
+                  _deckCount == 0
+                      ? 'Bring your favorite Anki deck — audio plays automatically on reveal.'
+                      : '$_totalDue due · $_totalFresh new · ${_firstDeckName ?? ''}',
+                  style: KoeType.body.copyWith(
+                    fontSize: 13,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: KoeSpace.s16),
+                FilledButton.icon(
+                  onPressed: _openFirstDeckOrDecks,
+                  icon: Icon(
+                    _deckCount == 0
+                        ? Icons.file_upload_outlined
+                        : Icons.play_arrow_rounded,
+                  ),
+                  label: Text(
+                    _deckCount == 0
+                        ? 'Import .apkg deck'
+                        : 'Study ${_firstDeckName ?? 'deck'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: KoeSpace.s12),
+
+          // Speak & Grammar quick action grid
+          Row(
+            children: [
+              Expanded(
+                child: _QuickTile(
+                  icon: Icons.graphic_eq_rounded,
+                  title: 'Speak Out Loud',
+                  subtitle: 'Furigana + Romaji + Retell',
+                  onTap: () => widget.onOpenTab?.call(1),
+                ),
+              ),
+              const SizedBox(width: KoeSpace.s12),
+              Expanded(
+                child: _QuickTile(
+                  icon: Icons.construction_rounded,
+                  title: 'Sentence Builder',
+                  subtitle: '50 N5–N1 patterns',
+                  onTap: () => widget.onOpenTab?.call(2),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: KoeSpace.s12),
+
+          // Anytime Kana Lab card (compact when mastered)
+          Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(KoeRadius.field),
+              side: BorderSide(color: scheme.outline),
+            ),
+            child: InkWell(
+              onTap: _openKanaLab,
+              borderRadius: BorderRadius.circular(KoeRadius.field),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: KoeSpace.s16,
+                  vertical: kanaDone ? KoeSpace.s12 : KoeSpace.s16,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'あ',
+                        style: KoeType.title.copyWith(
+                          fontSize: 20,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: KoeSpace.s12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            kanaDone
+                                ? 'Kana Lab · All 92 mastered'
+                                : 'Kana Lab · Draw & Quiz',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          if (!kanaDone)
+                            Text(
+                              '$_kanaMastered / $_kanaTotal Hiragana & Katakana',
+                              style: KoeType.body.copyWith(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: KoeSpace.s12),
+
+          // JLPT Kanji mini strip
+          Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(KoeRadius.field),
+              side: BorderSide(color: scheme.outline),
+            ),
+            child: InkWell(
+              onTap: () => widget.onOpenTab?.call(4),
+              borderRadius: BorderRadius.circular(KoeRadius.field),
+              child: Padding(
+                padding: const EdgeInsets.all(KoeSpace.s16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'JLPT N5 KANJI',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: KoeType.label(scheme.primary),
+                          ),
+                        ),
+                        const SizedBox(width: KoeSpace.s8),
+                        Text(
+                          '$_n5Learned / $_n5Total',
+                          style: KoeType.number,
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: KoeSpace.s8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: n5Pct,
+                        minHeight: 6,
+                        backgroundColor: scheme.surfaceContainerHighest,
+                        valueColor: AlwaysStoppedAnimation(scheme.primary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -219,141 +482,60 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 }
 
-class _StatusStrip extends StatelessWidget {
-  const _StatusStrip({
-    required this.streak,
-    required this.seen,
-    required this.solid,
-    required this.total,
-    required this.wordSeen,
-    required this.wordSolid,
-    required this.wordTotal,
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
   });
 
-  final int streak;
-  final int seen;
-  final int solid;
-  final int total;
-  final int wordSeen;
-  final int wordSolid;
-  final int wordTotal;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
+    final scheme = Theme.of(context).colorScheme;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: KoeColor.vermilion.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.local_fire_department_outlined,
-                    size: 20,
-                    color: KoeColor.vermilion,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        streak == 0
-                            ? 'No streak yet'
-                            : '$streak ${streak == 1 ? "day" : "days"} in a row',
-                        style: KoeType.title.copyWith(fontSize: 14),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Missing a day is allowed. Coming back is the skill.',
-                        style: KoeType.body.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            _CoverageRow(
-              label: 'HIRAGANA',
-              seen: seen,
-              solid: solid,
-              total: total,
-            ),
-            const SizedBox(height: 8),
-            _CoverageRow(
-              label: 'WORDS',
-              seen: wordSeen,
-              solid: wordSolid,
-              total: wordTotal,
-            ),
-          ],
-        ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(KoeRadius.field),
+        side: BorderSide(color: scheme.outline),
       ),
-    );
-  }
-}
-
-/// One "how far through this set" row: label, solid count, seen / total, bar.
-class _CoverageRow extends StatelessWidget {
-  const _CoverageRow({
-    required this.label,
-    required this.seen,
-    required this.solid,
-    required this.total,
-  });
-
-  final String label;
-  final int seen;
-  final int solid;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final pct = total == 0 ? 0.0 : seen / total;
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            Text(
-              solid > 0 ? '$label · $solid SOLID' : label,
-              style: KoeType.label(scheme.onSurfaceVariant),
-            ),
-            const Spacer(),
-            Text(
-              '$seen / $total',
-              style: KoeType.number.copyWith(color: scheme.onSurface),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: pct,
-            minHeight: 4,
-            backgroundColor: scheme.surfaceContainerHighest,
-            valueColor: const AlwaysStoppedAnimation(KoeColor.matcha),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(KoeRadius.field),
+        child: Padding(
+          padding: const EdgeInsets.all(KoeSpace.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: scheme.primary),
+              ),
+              const SizedBox(height: KoeSpace.s12),
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: KoeType.body.copyWith(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

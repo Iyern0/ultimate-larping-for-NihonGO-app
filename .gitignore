@@ -50,3 +50,4 @@ app.*.map.json
 # release artifacts built locally
 /*.apk
 /.release-notes.md
+/.cache/

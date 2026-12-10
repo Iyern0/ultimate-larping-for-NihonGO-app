@@ -2,33 +2,46 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'screens/decks.dart';
-import 'screens/progress.dart';
-import 'screens/review.dart';
+import 'screens/grammar_hub.dart';
+import 'screens/kanji_progress.dart';
 import 'screens/speaking_drill.dart';
 import 'screens/today.dart';
 import 'theme.dart';
 
-void main() => runApp(const KoeApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  loadSavedThemeMode();
+  runApp(const KoeApp());
+}
 
 class KoeApp extends StatelessWidget {
   const KoeApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: KoeColor.inkRaised,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
-      child: MaterialApp(
-        title: 'Koe',
-        debugShowCheckedModeBanner: false,
-        theme: buildKoeTheme(Brightness.light),
-        darkTheme: buildKoeTheme(Brightness.dark),
-        themeMode: ThemeMode.dark,
-        home: const HomeShell(),
-      ),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: koeThemeMode,
+      builder: (context, mode, _) {
+        final isDark = mode == ThemeMode.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor:
+                isDark ? KoeColor.oceanCard : KoeColor.mistCard,
+            systemNavigationBarIconBrightness:
+                isDark ? Brightness.light : Brightness.dark,
+          ),
+          child: MaterialApp(
+            title: 'Koe',
+            debugShowCheckedModeBanner: false,
+            theme: buildKoeTheme(Brightness.light),
+            darkTheme: buildKoeTheme(Brightness.dark),
+            themeMode: mode,
+            home: const HomeShell(),
+          ),
+        );
+      },
     );
   }
 }
@@ -48,14 +61,12 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => _index = index);
   }
 
-  // Rebuild the selected tab on every switch: these screens read the database
-  // in initState, and a stale counter is worse than a lost scroll position.
   Widget _tab(int index) => switch (index) {
         0 => TodayScreen(onOpenTab: _select),
         1 => const SpeakingDrillScreen(),
-        2 => const ReviewScreen(),
+        2 => const GrammarHubScreen(),
         3 => const DecksScreen(),
-        _ => const ProgressScreen(),
+        _ => const KanjiProgressScreen(),
       };
 
   @override
@@ -85,9 +96,9 @@ class _HomeShellState extends State<HomeShell> {
               label: 'Speak',
             ),
             NavigationDestination(
-              icon: Icon(Icons.refresh_outlined),
-              selectedIcon: Icon(Icons.refresh),
-              label: 'Review',
+              icon: Icon(Icons.construction_outlined),
+              selectedIcon: Icon(Icons.construction),
+              label: 'Grammar',
             ),
             NavigationDestination(
               icon: Icon(Icons.style_outlined),
@@ -95,9 +106,9 @@ class _HomeShellState extends State<HomeShell> {
               label: 'Decks',
             ),
             NavigationDestination(
-              icon: Icon(Icons.insights_outlined),
-              selectedIcon: Icon(Icons.insights),
-              label: 'Progress',
+              icon: Icon(Icons.translate_outlined),
+              selectedIcon: Icon(Icons.translate),
+              label: 'Kanji',
             ),
           ],
         ),
