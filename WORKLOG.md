@@ -160,3 +160,15 @@ Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only
 **Artefacts:** `koe-0.9.0.apk` (gitignored), GitHub release `v0.9.0`, `pubspec.yaml`, `CHANGELOG.md`, `WORKLOG.md`.
 **Status:** ✅ confirmed — release live and asset uploaded; on-device check and content review still pending.
 
+
+### 2026-12-11 01:20 — 0.9.1 hotfix: blank Grammar tab
+**What happened:** 0.9.0 shipped the Grammar tab blank; root cause found, fixed, verified by widget tests and published as 0.9.1.
+**Found / changed:**
+- Symptom: the Grammar tab rendered empty on the owner's phone while the rest of the app worked.
+- Cause: `GrammarUnitsScreen` put a `ListView` inside `KoePage`, which wraps its child in `SingleChildScrollView` when `scroll` is true — "Vertical viewport was given unbounded height", so the tab body failed to lay out.
+- Fix: `scroll: false` plus a centered error state with the exception text and `Try again`; independently, the reply card's `YOU, TO A …` Row overflowed narrow screens by 42 px and now uses `Expanded`.
+- Tests: new widget test in `test/ui_screens_test.dart` opens the tab at 360x640, drags to the sixth unit, and drives the practice screen through Reveal and `Nailed it`. Audio's per-player UUID event channels cannot be mocked, so the test drains those platform warnings with `tester.takeException()`. Temp-dir teardown now retries on Windows file locks.
+- Verification: `flutter analyze` → `No issues found!`; `flutter test` → **44/44** passed.
+- Release: `flutter build apk --release` → 66.8 MB; `aapt` reports `versionName='0.9.1' versionCode='10'`; sha256 `f350734f74344ae9092740dc3c0d7c96acd27fe4ef54909e484312c341099ec4`; commit `6553bb3`; release https://github.com/Iyern0/ultimate-larping-for-NihonGO-app/releases/tag/v0.9.1.
+**Artefacts:** `lib/screens/grammar_units.dart`, `lib/screens/grammar_turn_practice.dart`, `test/ui_screens_test.dart`, `pubspec.yaml`, `CHANGELOG.md`, `koe-0.9.1.apk`, GitHub release `v0.9.1`.
+**Status:** ✅ confirmed by tests and build — on-device check still needed.
