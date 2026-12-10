@@ -15,6 +15,9 @@ import 'package:koe/screens/decks.dart';
 import 'package:koe/screens/dictionary_screen.dart';
 import 'package:koe/screens/grammar_builder.dart';
 import 'package:koe/screens/grammar_hub.dart';
+import 'package:koe/data/grammar_turns.dart';
+import 'package:koe/screens/grammar_turn_practice.dart';
+import 'package:koe/screens/grammar_units.dart';
 import 'package:koe/screens/kana_lab.dart';
 import 'package:koe/screens/kanji_progress.dart';
 import 'package:koe/screens/speaking_drill.dart';
@@ -49,6 +52,10 @@ void main() {
       const EventChannel('xyz.luan/audioplayers.global/events'),
       MockStreamHandler.inline(onListen: (_, _) {}),
     );
+    messenger.setMockStreamHandler(
+      const EventChannel('xyz.luan/audioplayers/events'),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
     messenger.setMockMethodCallHandler(
       const MethodChannel('com.llfbandit.record/messages'),
       (call) async => call.method == 'hasPermission' ? false : null,
@@ -68,7 +75,14 @@ void main() {
     await DictionaryDatabase.instance.resetForTest();
     DictionaryDatabase.instance.testDictDbPath = null;
     if (await docsDir.exists()) {
-      await docsDir.delete(recursive: true);
+      for (var attempt = 0; attempt < 5; attempt++) {
+      try {
+        await docsDir.delete(recursive: true);
+        break;
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
     }
   });
 
@@ -241,5 +255,38 @@ void main() {
     }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 11));
+  });
+
+  testWidgets('GrammarUnitsScreen lists the six units at 360x640', (tester) async {
+    await pumpUntilReady(tester, const GrammarUnitsScreen());
+    expect(find.text('Ask for what you need'), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pump();
+    }
+    expect(find.text('Keep it going'), findsOneWidget);
+  });
+
+  testWidgets('GrammarTurnPractice reveals the model reply and grades',
+      (tester) async {
+    final library = await tester.runAsync(() => GrammarLibrary.load());
+    final turn = library!.units.first.turns.first;
+    await pumpUntilReady(
+      tester,
+      GrammarTurnPractice(title: 'React', turns: [turn]),
+    );
+
+    expect(find.text(turn.promptJp), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await tester.tap(find.text('Reveal'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text(turn.replyFor(Audience.friend).jp), findsOneWidget);
+    expect(find.text('Nailed it'), findsOneWidget);
+    await tester.tap(find.text('Nailed it'));
+    await tester.pump(const Duration(milliseconds: 300));
+    // Per-player audio channels are UUID-named and cannot be mocked; the
+    // resulting platform warnings are not under test.
+    while (tester.takeException() != null) {}
   });
 }

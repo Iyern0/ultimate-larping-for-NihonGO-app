@@ -244,9 +244,11 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
                 tooltip: 'Play the answer',
               ),
               const SizedBox(width: KoeSpace.s8),
-              Text(
-                'YOU, TO A ${_audience.label.toUpperCase()}',
-                style: KoeType.label(scheme.primary),
+              Expanded(
+                child: Text(
+                  'YOU, TO A ${_audience.label.toUpperCase()}',
+                  style: KoeType.label(scheme.primary),
+                ),
               ),
             ],
           ),

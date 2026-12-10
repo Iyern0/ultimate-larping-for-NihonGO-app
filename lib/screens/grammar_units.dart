@@ -27,6 +27,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
   Map<String, int> _states = const {};
   int _due = 0;
   bool _loading = true;
+  Object? _error;
 
   @override
   void initState() {
@@ -35,6 +36,19 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
   }
 
   Future<void> _load() async {
+    if (mounted) setState(() => _error = null);
+    try {
+      await _loadContent();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _loadContent() async {
     final library = await GrammarLibrary.load();
     await _db.seedGrammarTurns([
       for (final unit in library.units)
@@ -96,8 +110,42 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
     return KoePage(
       eyebrow: 'GRAMMAR',
       purpose: 'Hear a line, pick your listener, answer out loud.',
+      scroll: false,
       child: _loading || library == null
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: _error == null
+                  ? const CircularProgressIndicator()
+                  : Padding(
+                      padding: const EdgeInsets.all(KoeSpace.s24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Could not open the grammar turns.',
+                            textAlign: TextAlign.center,
+                            style: KoeType.title.copyWith(fontSize: 17),
+                          ),
+                          const SizedBox(height: KoeSpace.s8),
+                          Text(
+                            '$_error',
+                            textAlign: TextAlign.center,
+                            style: KoeType.body.copyWith(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: KoeSpace.s16),
+                          FilledButton(
+                            onPressed: () {
+                              setState(() => _loading = true);
+                              _load();
+                            },
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
+            )
           : ListView(
               padding: EdgeInsets.zero,
               children: [

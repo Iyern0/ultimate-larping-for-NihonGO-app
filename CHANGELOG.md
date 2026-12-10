@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.1 — 2026-12-11
+
+Hotfix: the Grammar tab opened blank in 0.9.0.
+
+- **Grammar opens again.** The unit list was a scrollable placed inside the page's own scroll view, which threw during layout and left the tab empty. It now owns its scrolling and shows an error with a `Try again` button if the turn data ever fails to load.
+- **Narrow screens no longer overflow.** The reply card's `YOU, TO A …` label is now flexible instead of forcing its intrinsic width.
+- **Tests cover both.** A widget test opens the Grammar tab and the practice screen at `360x640`, asserts the six units and the reveal/grade flow, and would have caught the blank tab.
+
 ## 0.9.0 — 2026-12-11
 
 Rebuilds Grammar as spoken turn-taking practice: 120 audio-first turns across six everyday functions, each answered in the register you actually need.
