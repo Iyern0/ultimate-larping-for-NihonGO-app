@@ -195,3 +195,9 @@ Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only
 - Tooling: SearXNG was rate-limited and built-in `web_search` returned HTTP 402 (DeepSeek balance); Exa semantic search carried the whole run.
 **Artefacts:** `docs/research/grammar-product-teardown.md` (per-product table, rules/sentences/dialogue synthesis, 6 recommendations, 29 sources).
 **Status:** ⚠️ provisional — desk research, no user testing; recommendations are hypotheses for the grammar v2 spec.
+
+### 2026-12-11 03:52 — 0.11.0: grammar rebuilt as six stance lessons
+**What happened:** Replaced the grammar list with six stance lessons (React, Ask, Explain, Soften, Compress, Connect), each a 6-stage walk — model line, pick the register, contract it into the spoken form, answer a friend, shadow the chunks — then into the 20 turns.
+**Found / changed:** 24 fresh Haruka clips + 480 drill clips (504 audio files), lessons.json with scene/stance/registers/contracts/replies. The widget test caught four real bugs: `onSecondary: _secondaryAction` passed the tear-off instead of calling it; reveal left Next unavailable; reply/checkbox taps were off-screen; the done stage had no CTA. 52 tests green, analyze clean, APK 0.11.0 (71,011,369 B, sha256 0d804522…) published.
+**Artefacts:** lib/screens/grammar_lesson.dart, lib/data/grammar_lessons.dart, assets/grammar/lessons.json, tool/gen_stance_audio.ps1, test/grammar_lessons_test.dart, test/ui_screens_test.dart.
+**Status:** ✅ release verified by aapt + asset inspection · ⚠️ on-device visuals unverified (no emulator).
