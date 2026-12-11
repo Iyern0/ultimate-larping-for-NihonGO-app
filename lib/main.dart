@@ -5,6 +5,7 @@ import 'screens/decks.dart';
 import 'screens/grammar_units.dart';
 import 'screens/kanji_progress.dart';
 import 'screens/speaking_drill.dart';
+import 'screens/words.dart';
 import 'screens/today.dart';
 import 'theme.dart';
 
@@ -65,7 +66,8 @@ class _HomeShellState extends State<HomeShell> {
         0 => TodayScreen(onOpenTab: _select),
         1 => const SpeakingDrillScreen(),
         2 => const GrammarUnitsScreen(),
-        3 => const DecksScreen(),
+        3 => const WordsScreen(),
+        4 => const DecksScreen(),
         _ => const KanjiProgressScreen(),
       };
 
@@ -99,6 +101,11 @@ class _HomeShellState extends State<HomeShell> {
               icon: Icon(Icons.construction_outlined),
               selectedIcon: Icon(Icons.construction),
               label: 'Grammar',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined),
+              selectedIcon: Icon(Icons.menu_book),
+              label: 'Words',
             ),
             NavigationDestination(
               icon: Icon(Icons.style_outlined),

@@ -673,6 +673,27 @@ class AppDatabase {
     });
   }
 
+  // ---------------------------------------------------------------- words
+
+  /// Grades one vocabulary word into the shared `card_state` deck `word`.
+  Future<void> recordWord(String id, FsrsGrade grade) async {
+    await _recordCardStateSimple(deck: 'word', cardId: id, grade: grade);
+  }
+
+  Future<Set<String>> seenWordIds() async {
+    final rows = await (await db)
+        .query('card_state', columns: ['card_id'], where: "deck = 'word'");
+    return {for (final row in rows) row['card_id'] as String};
+  }
+
+  Future<int> wordsDue() async {
+    final rows = await (await db).rawQuery(
+      "SELECT COUNT(*) AS n FROM card_state WHERE deck = 'word' AND due_at IS NOT NULL AND due_at <= ?",
+      [DateTime.now().millisecondsSinceEpoch],
+    );
+    return (rows.first['n'] as int?) ?? 0;
+  }
+
   // ---------------------------------------------------------------- sessions
 
   Future<int> startSession({required int dayIndex, required int minutes}) async {

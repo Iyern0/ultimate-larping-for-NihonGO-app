@@ -196,6 +196,12 @@ Verification: `flutter analyze` → "No issues found!"; `Scaffold(` appears only
 **Artefacts:** `docs/research/grammar-product-teardown.md` (per-product table, rules/sentences/dialogue synthesis, 6 recommendations, 29 sources).
 **Status:** ⚠️ provisional — desk research, no user testing; recommendations are hypotheses for the grammar v2 spec.
 
+### 2026-12-11 20:30 — Vocabulary and grammar libraries shipped (0.12.0)
+**What happened:** Built the browsing libraries the owner asked for: 7,811 JLPT words and 526 grammar patterns with construction examples, plus a Words tab and a Pattern library.
+**Found / changed:** Data from OpenJLPT (CC) + Tatoeba (232,844 jp/en pairs). `tool/build_library.py` -> `assets/library/patterns.json` (526 patterns, 2,959 examples, avg 5.6) and `words.json` (7,811 words, 13,718 examples, 3.75 MB). New `Library.load()`, `WordsScreen` (level chips, search, word sheet, FSRS study queue), `GrammarPatternScreen` (formation steps + constructions), `AppDatabase.recordWord/seenWordIds/wordsDue`, Words tab at index 3. `flutter analyze` clean; full suite 53/53 (added library parse test). Raw data is gitignored; asset JSON committed.
+**Artefacts:** lib/data/library.dart, lib/screens/words.dart, lib/screens/grammar_library.dart, lib/data/database.dart, lib/main.dart, lib/screens/grammar_units.dart, tool/build_library.py, assets/library/*.json, test/library_test.dart, pubspec.yaml 0.12.0+12.
+**Status:** ✅ confirmed (APK 72,820,074 B, versionCode 12, sha256 ce7ca32b…, assets/library packaged; release v0.12.0 published)
+
 ### 2026-12-11 03:52 — 0.11.0: grammar rebuilt as six stance lessons
 **What happened:** Replaced the grammar list with six stance lessons (React, Ask, Explain, Soften, Compress, Connect), each a 6-stage walk — model line, pick the register, contract it into the spoken form, answer a friend, shadow the chunks — then into the 20 turns.
 **Found / changed:** 24 fresh Haruka clips + 480 drill clips (504 audio files), lessons.json with scene/stance/registers/contracts/replies. The widget test caught four real bugs: `onSecondary: _secondaryAction` passed the tear-off instead of calling it; reveal left Next unavailable; reply/checkbox taps were off-screen; the done stage had no CTA. 52 tests green, analyze clean, APK 0.11.0 (71,011,369 B, sha256 0d804522…) published.

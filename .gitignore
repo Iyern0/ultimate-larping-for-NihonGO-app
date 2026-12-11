@@ -51,3 +51,7 @@ app.*.map.json
 /*.apk
 /.release-notes.md
 /.cache/
+
+# raw library sources (rebuild with tool/build_library.py)
+/data/
+/*.bz2

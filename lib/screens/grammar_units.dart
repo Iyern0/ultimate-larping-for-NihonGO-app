@@ -7,6 +7,7 @@ import '../data/scheduler.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
 import 'grammar_hub.dart';
+import 'grammar_library.dart';
 import 'grammar_lesson.dart';
 import 'grammar_turn_practice.dart';
 
@@ -177,6 +178,38 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
                   _unitCard(scheme, unit),
                   const SizedBox(height: KoeSpace.s12),
                 ],
+                const SizedBox(height: KoeSpace.s8),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(KoeRadius.card),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const GrammarLibraryScreen(),
+                      ),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(KoeSpace.s16),
+                      decoration: koeSurface(
+                        scheme.surfaceContainerLow,
+                        scheme.outline,
+                        radius: KoeRadius.card,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('The pattern library',
+                              style: KoeType.title.copyWith(fontSize: 18)),
+                          const SizedBox(height: KoeSpace.s4),
+                          Text(
+                            '526 patterns · 2,959 real sentences. Read how each one is built, then see it used.',
+                            style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: KoeSpace.s8),
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
