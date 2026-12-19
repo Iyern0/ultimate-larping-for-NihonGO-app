@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../data/database.dart';
@@ -31,6 +33,7 @@ class TtsService {
   }
 
   Future<FlutterTts?> _ensureReady() async {
+    if (!kIsWeb && Platform.isWindows) return null;
     try {
       final tts = _tts ??= FlutterTts();
       if (!_configured) {

@@ -2,7 +2,8 @@
 
 #include <optional>
 
-#include "flutter/generated_plugin_registrant.h"
+#include <audioplayers_windows/audioplayers_windows_plugin.h>
+#include <record_windows/record_windows_plugin_c_api.h>
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -24,7 +25,14 @@ bool FlutterWindow::OnCreate() {
   if (!flutter_controller_->engine() || !flutter_controller_->view()) {
     return false;
   }
-  RegisterPlugins(flutter_controller_->engine());
+  // Register Windows plugins explicitly; flutter_tts constructs WinRT
+  // SpeechSynthesizer() eagerly and aborts with 0xc0000409 on unpackaged desktop.
+  AudioplayersWindowsPluginRegisterWithRegistrar(
+      flutter_controller_->engine()->GetRegistrarForPlugin(
+          "AudioplayersWindowsPlugin"));
+  RecordWindowsPluginCApiRegisterWithRegistrar(
+      flutter_controller_->engine()->GetRegistrarForPlugin(
+          "RecordWindowsPluginCApi"));
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
