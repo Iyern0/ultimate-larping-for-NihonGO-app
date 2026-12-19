@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -475,5 +476,109 @@ void main() {
     await tester.pump();
 
     expect(find.text('Use it in 20 turns'), findsOneWidget);
+  });
+
+  testWidgets('GrammarLessonScreen and GrammarTurnPractice exit via End, Back button, and system maybePop',
+      (tester) async {
+    final library = await tester.runAsync(() => GrammarLibrary.load());
+    final turn = library!.units.first.turns.first;
+    const lesson = GrammarLesson(
+      unitId: 'react',
+      scene: 'A friend asks why you stopped eating out.',
+      stance: 'んだ adds "it is because".',
+      model: LessonLine(
+        jp: '来月、日本に行くんだ。',
+        romaji: 'Raigetsu, Nihon ni iku n da.',
+        en: 'I am going next month, that is why.',
+        audio: 'stance-react-model.mp3',
+      ),
+      registers: [
+        RegisterLine(
+          label: 'casual',
+          jp: '来月、日本に行くんだ。',
+          romaji: 'raigetsu iku n da',
+          note: 'friends',
+          audio: 'stance-react-model.mp3',
+        ),
+      ],
+      answer: 0,
+      contracts: [
+        ContractPair(base: '行くのだ', casual: '行くんだ', hint: 'のだ to んだ'),
+      ],
+      friend: LessonLine(
+        jp: '貯金してるの？',
+        romaji: 'chokin shiteru no?',
+        en: 'saving?',
+        audio: 'stance-react-friend.mp3',
+      ),
+      replies: [
+        ReplyOption(jp: 'うん、行くんだ。', romaji: 'un iku n da', note: 'natural', natural: true),
+      ],
+      chunks: ['来月、', '日本に', '行くんだ。'],
+    );
+    const unit = GrammarUnit(id: 'react', title: 'React', blurb: 'b', turns: []);
+
+    Future<void> verifyAllExits(Widget Function() builder, String marker) async {
+      await tester.binding.setSurfaceSize(const Size(360, 640));
+      late BuildContext rootCtx;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildKoeTheme(Brightness.dark),
+          home: Builder(
+            builder: (context) {
+              rootCtx = context;
+              return const Scaffold(body: Center(child: Text('CALLER_ROOT')));
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      Future<void> pushRoute() async {
+        unawaited(
+          Navigator.of(rootCtx).push(
+            MaterialPageRoute<void>(builder: (_) => builder()),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.text(marker), findsOneWidget);
+      }
+
+      Future<void> settleBack() async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 700));
+        expect(find.text('CALLER_ROOT'), findsOneWidget);
+        expect(find.text(marker), findsNothing);
+      }
+
+      // 1. Tap 'End' button
+      await pushRoute();
+      await tester.tap(find.text('End'));
+      await settleBack();
+
+      // 2. Tap leading 'Back' IconButton
+      await pushRoute();
+      await tester.tap(find.byTooltip('Back'));
+      await settleBack();
+
+      // 3. System back / Navigator.maybePop()
+      await pushRoute();
+      final childCtx = tester.element(find.text(marker));
+      await Navigator.of(childCtx).maybePop();
+      await settleBack();
+    }
+
+    await verifyAllExits(
+      () => GrammarTurnPractice(title: 'React', turns: [turn]),
+      'Pick who you are talking to, then answer out loud.',
+    );
+    await verifyAllExits(
+      () => const GrammarLessonScreen(unit: unit, lesson: lesson),
+      'One move, then use it.',
+    );
+
+    // Silence unmocked UUID audioplayers channel exceptions during disposal.
+    while (tester.takeException() != null) {}
   });
 }

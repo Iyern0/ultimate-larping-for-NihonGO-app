@@ -81,16 +81,6 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
     if (index < stages.length - 1) setState(() => _stage = stages[index + 1]);
   }
 
-  void _back() {
-    final stages = _Stage.values;
-    final index = stages.indexOf(_stage);
-    if (index > 0) {
-      setState(() => _stage = stages[index - 1]);
-    } else {
-      Navigator.of(context).maybePop();
-    }
-  }
-
   bool _contractsCorrect() => _contractResult.every((r) => r == true);
 
   void _checkContracts() {
@@ -136,7 +126,7 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
       purpose: 'One move, then use it.',
       progress: (index + 1, _Stage.values.length),
       scroll: false,
-      onEnd: _back,
+      onEnd: () => Navigator.of(context).pop(),
       footer: isLast
           ? null
           : _Footer(

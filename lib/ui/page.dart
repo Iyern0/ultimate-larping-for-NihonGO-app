@@ -158,14 +158,31 @@ class KoePage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      KoeSpace.s24,
+                    padding: EdgeInsets.fromLTRB(
+                      onEnd != null ? KoeSpace.s12 : KoeSpace.s24,
                       KoeSpace.s12,
                       KoeSpace.s12,
                       0,
                     ),
                     child: Row(
                       children: [
+                        if (onEnd != null) ...[
+                          IconButton(
+                            tooltip: 'Back',
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              _leave(context);
+                            },
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            color: scheme.onSurface,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
+                          ),
+                          const SizedBox(width: KoeSpace.s4),
+                        ],
                         if (jpMark != null) ...[
                           KoeHankoStamp(
                             glyph: jpMark!,

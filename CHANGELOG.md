@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.1 — 2026-12-19
+
+- **Fixed Grammar `End` & System Back Exit**: Replaced `Navigator.maybePop()` calls in `GrammarTurnPractice` and `GrammarLessonScreen` (which were blocked by `KoePage`'s `PopScope(canPop: false)`) with `Navigator.pop()` so tapping `End` or pressing system Back exits cleanly from every Grammar session and stage.
+- **Top-Left Back Button (`KoePage`)**: Added a dedicated top-left Back arrow button alongside `End` on every pushed screen (`onEnd != null`).
+
 ## 0.15.0 — 2026-12-19
 
 - **Full Crash & Hang Audit (6 Root Causes Fixed)**:

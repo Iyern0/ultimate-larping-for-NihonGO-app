@@ -92,7 +92,7 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
 
   void _next() {
     if (_index + 1 >= widget.turns.length) {
-      Navigator.of(context).maybePop();
+      Navigator.of(context).pop();
       return;
     }
     setState(() {
@@ -116,7 +116,7 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
       jpMark: '会',
       purpose: 'Pick who you are talking to, then answer out loud.',
       progress: (_index + 1, widget.turns.length),
-      onEnd: () => Navigator.of(context).maybePop(),
+      onEnd: () => Navigator.of(context).pop(),
       footer: _revealed ? _gradeRow(scheme, brightness) : null,
       primary: _revealed ? (_showNote ? 'Next' : null) : 'Reveal',
       onPrimary: _revealed ? (_showNote ? _next : null) : _reveal,
