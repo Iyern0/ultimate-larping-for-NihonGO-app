@@ -5,9 +5,10 @@ import 'screens/decks.dart';
 import 'screens/grammar_units.dart';
 import 'screens/kanji_progress.dart';
 import 'screens/speaking_drill.dart';
-import 'screens/words.dart';
 import 'screens/today.dart';
+import 'screens/words.dart';
 import 'theme.dart';
+import 'ui/tokens.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -59,6 +60,7 @@ class _HomeShellState extends State<HomeShell> {
 
   void _select(int index) {
     if (index == _index) return;
+    HapticFeedback.selectionClick();
     setState(() => _index = index);
   }
 
@@ -73,51 +75,160 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     return Scaffold(
-      body: _tab(_index),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: scheme.outline, width: 1),
+      body: AnimatedSwitcher(
+        duration: disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        child: KeyedSubtree(
+          key: ValueKey<int>(_index),
+          child: _tab(_index),
+        ),
+      ),
+      bottomNavigationBar: _KoeBottomBar(
+        selectedIndex: _index,
+        onSelected: _select,
+      ),
+    );
+  }
+}
+
+class _NavItem {
+  const _NavItem(this.label, this.icon, this.activeIcon);
+
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+}
+
+const _navItems = <_NavItem>[
+  _NavItem('Today', Icons.today_outlined, Icons.today_rounded),
+  _NavItem('Speak', Icons.graphic_eq_outlined, Icons.graphic_eq_rounded),
+  _NavItem('Grammar', Icons.construction_outlined, Icons.construction_rounded),
+  _NavItem('Words', Icons.menu_book_outlined, Icons.menu_book_rounded),
+  _NavItem('Decks', Icons.style_outlined, Icons.style_rounded),
+  _NavItem('Kanji', Icons.translate_outlined, Icons.translate_rounded),
+];
+
+class _KoeBottomBar extends StatelessWidget {
+  const _KoeBottomBar({
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        border: Border(
+          top: BorderSide(color: scheme.outline, width: 1),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              for (var i = 0; i < _navItems.length; i++)
+                Expanded(
+                  child: _KoeNavButton(
+                    item: _navItems[i],
+                    selected: i == selectedIndex,
+                    isDark: isDark,
+                    disableAnimations: disableAnimations,
+                    onTap: () => onSelected(i),
+                  ),
+                ),
+            ],
           ),
         ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _select,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.today_outlined),
-              selectedIcon: Icon(Icons.today),
-              label: 'Today',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.graphic_eq_outlined),
-              selectedIcon: Icon(Icons.graphic_eq),
-              label: 'Speak',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.construction_outlined),
-              selectedIcon: Icon(Icons.construction),
-              label: 'Grammar',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.menu_book_outlined),
-              selectedIcon: Icon(Icons.menu_book),
-              label: 'Words',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.style_outlined),
-              selectedIcon: Icon(Icons.style),
-              label: 'Decks',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.translate_outlined),
-              selectedIcon: Icon(Icons.translate),
-              label: 'Kanji',
-            ),
-          ],
+      ),
+    );
+  }
+}
+
+class _KoeNavButton extends StatelessWidget {
+  const _KoeNavButton({
+    required this.item,
+    required this.selected,
+    required this.isDark,
+    required this.disableAnimations,
+    required this.onTap,
+  });
+
+  final _NavItem item;
+  final bool selected;
+  final bool isDark;
+  final bool disableAnimations;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final activeColor = scheme.primary;
+    final inactiveColor = scheme.onSurfaceVariant;
+
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: item.label,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 160),
+                curve: Curves.easeOutCubic,
+                width: selected ? 44 : 32,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? activeColor.withValues(alpha: isDark ? 0.20 : 0.14)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(KoeRadius.chip),
+                ),
+                child: Icon(
+                  selected ? item.activeIcon : item.icon,
+                  size: 20,
+                  color: selected ? activeColor : inactiveColor,
+                ),
+              ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: KoeType.fontSans,
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    letterSpacing: 0.1,
+                    color: selected ? activeColor : inactiveColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -11,6 +11,7 @@ import '../data/prompts.dart';
 import '../services/mora.dart';
 import '../theme.dart';
 import '../ui/furigana.dart';
+import '../ui/koe_craft.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
 
@@ -19,7 +20,7 @@ enum _SpeakMode { prompts, fillers, retell }
 enum _Phase { ready, recording, analysing, result, unavailable }
 
 /// Speaking hub: casual prompts with furigana & toggleable Romaji, Fillers &
-/// Contractions rehearsal, and the 60-second Retell timer.
+/// Contractions rehearsal, and the 60-second Retell studio dial.
 class SpeakingDrillScreen extends StatefulWidget {
   const SpeakingDrillScreen({super.key, this.sessionId});
 
@@ -231,7 +232,8 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(content: Text('Set complete — starting from prompt 1.')),
+            const SnackBar(
+                content: Text('Set complete — starting from prompt 1.')),
           );
       }
       return;
@@ -279,20 +281,33 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
     final romajiAction = _mode == _SpeakMode.prompts
         ? Padding(
             padding: const EdgeInsets.only(right: KoeSpace.s4),
-            child: ActionChip(
-              label: Text(
-                'Romaji ${_showRomaji ? 'ON' : 'OFF'}',
-                style: KoeType.number.copyWith(
-                  color: _showRomaji ? scheme.primary : scheme.onSurfaceVariant,
+            child: Material(
+              color: _showRomaji
+                  ? scheme.primary.withValues(alpha: 0.14)
+                  : scheme.surfaceContainerLow,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(KoeRadius.chip),
+                side: BorderSide(
+                  color: _showRomaji ? scheme.primary : scheme.outline,
                 ),
               ),
-              side: BorderSide(
-                color: _showRomaji ? scheme.primary : scheme.outline,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(KoeRadius.chip),
+                onTap: _toggleRomaji,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  child: Text(
+                    'Romaji ${_showRomaji ? 'ON' : 'OFF'}',
+                    style: KoeType.number.copyWith(
+                      color:
+                          _showRomaji ? scheme.primary : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               ),
-              backgroundColor: _showRomaji
-                  ? scheme.primary.withValues(alpha: 0.14)
-                  : scheme.surfaceContainerHighest,
-              onPressed: _toggleRomaji,
             ),
           )
         : null;
@@ -310,7 +325,8 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
         onPrimary = () => _stopRec();
       } else if (_phase == _Phase.result) {
         final last = _index + 1 >= speakingPrompts.length;
-        primaryLabel = last ? (_isTabRoot ? 'Start over' : 'Finish') : 'Next prompt';
+        primaryLabel =
+            last ? (_isTabRoot ? 'Start over' : 'Finish') : 'Next prompt';
         onPrimary = _nextPrompt;
         secondary = OutlinedButton.icon(
           onPressed: _replay,
@@ -347,6 +363,7 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
 
     return KoePage(
       eyebrow: 'SPEAK',
+      jpMark: '話',
       purpose: _mode == _SpeakMode.prompts
           ? 'Read with furigana or romaji, then speak out loud.'
           : _mode == _SpeakMode.fillers
@@ -366,10 +383,23 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SegmentedButton<_SpeakMode>(
+            showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: _SpeakMode.prompts, label: Text('Prompts')),
-              ButtonSegment(value: _SpeakMode.fillers, label: Text('Fillers')),
-              ButtonSegment(value: _SpeakMode.retell, label: Text('60s Retell')),
+              ButtonSegment(
+                value: _SpeakMode.prompts,
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text('Prompts')),
+              ),
+              ButtonSegment(
+                value: _SpeakMode.fillers,
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text('Fillers')),
+              ),
+              ButtonSegment(
+                value: _SpeakMode.retell,
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('60s Retell'),
+                ),
+              ),
             ],
             selected: {_mode},
             onSelectionChanged: (s) => setState(() => _mode = s.first),
@@ -386,7 +416,9 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
   Widget _buildPromptsBody(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
     final recording = _phase == _Phase.recording;
+    final vermilion = KoeColor.vermilion(brightness);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -394,9 +426,10 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(KoeSpace.s24),
-          decoration: koeSurface(
+          decoration: koeElevatedSurface(
+            brightness,
             scheme.surfaceContainerLow,
-            recording ? scheme.primary : scheme.outline,
+            recording ? vermilion : scheme.outline,
             radius: KoeRadius.card,
           ),
           child: Column(
@@ -405,19 +438,59 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      _prompt.situation,
-                      style: KoeType.body.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 13,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: koeSurface(
+                        scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                        scheme.outline.withValues(alpha: 0.6),
+                        radius: KoeRadius.chip,
+                      ),
+                      child: Text(
+                        _prompt.situation,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: KoeType.body.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),
-                  if (recording)
-                    Text(
-                      'REC ${_spokenSeconds}s',
-                      style: KoeType.number.copyWith(color: scheme.primary),
+                  if (recording) ...[
+                    const SizedBox(width: KoeSpace.s8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: vermilion.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(KoeRadius.chip),
+                        border: Border.all(
+                          color: vermilion.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          KoeVoiceWave(
+                            active: true,
+                            color: vermilion,
+                            bars: 3,
+                            height: 14,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'REC ${_spokenSeconds}s',
+                            style: KoeType.number.copyWith(color: vermilion),
+                          ),
+                        ],
+                      ),
                     ),
+                  ],
                 ],
               ),
               const SizedBox(height: KoeSpace.s16),
@@ -437,17 +510,16 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
                     horizontal: KoeSpace.s12,
                     vertical: KoeSpace.s8,
                   ),
-                  decoration: koeSurface(
-                    scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-                    scheme.outline,
-                    radius: KoeRadius.field,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: isDark ? 0.10 : 0.08),
+                    borderRadius: BorderRadius.circular(KoeRadius.field),
                   ),
                   child: Text(
                     _prompt.romaji,
                     style: KoeType.body.copyWith(
                       fontSize: 13,
                       color: KoeColor.softHighlight(brightness),
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -467,14 +539,15 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
         if (_phase == _Phase.unavailable)
           Container(
             padding: const EdgeInsets.all(KoeSpace.s16),
-            decoration: koeSurface(
+            decoration: koeElevatedSurface(
+              brightness,
               scheme.surfaceContainerLow,
               scheme.outline,
               radius: KoeRadius.field,
             ),
             child: Row(
               children: [
-                Icon(Icons.mic_off_outlined, color: scheme.onSurfaceVariant),
+                Icon(Icons.mic_off_outlined, color: vermilion),
                 const SizedBox(width: KoeSpace.s12),
                 Expanded(
                   child: Text(
@@ -502,6 +575,7 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
 
   Widget _resultBlock(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final r = _result!;
     final diff = r.nuclei - _prompt.morae;
     final diffLabel = diff == 0
@@ -512,9 +586,10 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
 
     return Container(
       padding: const EdgeInsets.all(KoeSpace.s16),
-      decoration: koeSurface(
+      decoration: koeElevatedSurface(
+        brightness,
         scheme.surfaceContainerLow,
-        scheme.outline,
+        scheme.primary.withValues(alpha: 0.45),
         radius: KoeRadius.field,
       ),
       child: Column(
@@ -544,6 +619,8 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
               ),
             ],
           ),
+          const SizedBox(height: KoeSpace.s12),
+          const Divider(height: 1),
           const SizedBox(height: KoeSpace.s8),
           Text(r.verdict, style: KoeType.body.copyWith(fontSize: 13)),
         ],
@@ -558,7 +635,14 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: KoeType.label(scheme.primary)),
-          Text(val, style: KoeType.title.copyWith(fontSize: 20)),
+          Text(
+            val,
+            style: KoeType.hero.copyWith(
+              fontSize: 22,
+              color: scheme.onSurface,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
           Text(
             sub,
             style: KoeType.body.copyWith(
@@ -573,10 +657,14 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
 
   Widget _buildFillersBody(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final gold = KoeColor.gold(brightness);
     final card = _filler;
+
     return Container(
       padding: const EdgeInsets.all(KoeSpace.s24),
-      decoration: koeSurface(
+      decoration: koeElevatedSurface(
+        brightness,
         scheme.surfaceContainerLow,
         scheme.outline,
         radius: KoeRadius.card,
@@ -587,13 +675,13 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: koeSurface(
-              scheme.primary.withValues(alpha: 0.14),
-              scheme.primary.withValues(alpha: 0.4),
+              gold.withValues(alpha: 0.14),
+              gold.withValues(alpha: 0.45),
               radius: KoeRadius.chip,
             ),
             child: Text(
               card.kind.label.toUpperCase(),
-              style: KoeType.label(scheme.primary),
+              style: KoeType.label(gold),
             ),
           ),
           const SizedBox(height: KoeSpace.s16),
@@ -604,7 +692,10 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
           const SizedBox(height: KoeSpace.s16),
           Text(
             card.target,
-            style: KoeType.title.copyWith(fontSize: 26, color: scheme.primary),
+            style: KoeType.title.copyWith(
+              fontSize: 28,
+              color: scheme.primary,
+            ),
           ),
           const SizedBox(height: KoeSpace.s12),
           Text(
@@ -621,7 +712,6 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
 
   Widget _buildRetellBody(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final brightness = Theme.of(context).brightness;
     return Column(
       children: [
         Text(
@@ -632,48 +722,12 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
           ),
         ),
         const SizedBox(height: KoeSpace.s24),
-        SizedBox(
-          width: 200,
-          height: 200,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: 200,
-                height: 200,
-                child: CircularProgressIndicator(
-                  value: _retellDone ? 1.0 : _retellLeft / _retellSeconds,
-                  strokeWidth: 7,
-                  backgroundColor:
-                      scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-                  valueColor: AlwaysStoppedAnimation(
-                    _retellDone
-                        ? KoeColor.success(brightness)
-                        : scheme.primary,
-                  ),
-                ),
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${_retellDone ? _retellSeconds : _retellLeft}',
-                    style: KoeType.display.copyWith(
-                      fontSize: 56,
-                      fontWeight: FontWeight.w300,
-                    ),
-                  ),
-                  Text(
-                    _retellDone ? 'seconds spoken' : 'seconds left',
-                    style: KoeType.body.copyWith(
-                      fontSize: 13,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        KoeRetellDial(
+          progress: _retellDone ? 1.0 : _retellLeft / _retellSeconds,
+          seconds: _retellDone ? _retellSeconds : _retellLeft,
+          caption: _retellDone ? 'seconds spoken' : 'seconds left',
+          done: _retellDone,
+          active: _retellRunning,
         ),
       ],
     );

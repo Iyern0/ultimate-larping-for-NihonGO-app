@@ -5,7 +5,7 @@ import 'services/fsrs.dart';
 import 'ui/tokens.dart';
 
 /// Persisted dark/light mode state for the entire app (`Deep Ocean Dark` vs
-/// `Daylight Mist Light`).
+/// `Washi Mist Light`).
 final ValueNotifier<ThemeMode> koeThemeMode = ValueNotifier(ThemeMode.dark);
 
 Future<void> loadSavedThemeMode() async {
@@ -34,34 +34,42 @@ Future<void> toggleThemeMode() async {
   } catch (_) {}
 }
 
-/// Koe Teal Palette — Deep Ocean Dark & Daylight Mist Light.
+/// Koe Studio Palette — Deep Ocean Ink & Washi Mist with Vermilion Seal accent.
 abstract final class KoeColor {
   const KoeColor._();
 
   // Deep Ocean Dark (default)
-  static const oceanBg = Color(0xFF0B1316);
-  static const oceanCard = Color(0xFF121E22);
-  static const oceanHigh = Color(0xFF1A2B31);
-  static const oceanLine = Color(0xFF243A42);
-  static const oceanTeal = Color(0xFF14B8A6);
-  static const oceanOnTeal = Color(0xFF042F2E);
-  static const oceanSoft = Color(0xFF5EEAD4);
-  static const oceanText = Color(0xFFF0FDFA);
-  static const oceanMuted = Color(0xFF8CA3A8);
+  static const oceanBg = Color(0xFF071214);
+  static const oceanCard = Color(0xFF0F1E23);
+  static const oceanHigh = Color(0xFF162B31);
+  static const oceanLine = Color(0xFF1F3942);
+  static const oceanTeal = Color(0xFF19C4B0);
+  static const oceanOnTeal = Color(0xFF042624);
+  static const oceanSoft = Color(0xFF67F0DF);
+  static const oceanText = Color(0xFFEDF7F6);
+  static const oceanMuted = Color(0xFF8AA4AA);
 
-  // Daylight Mist Light
-  static const mistBg = Color(0xFFF2F8F8);
+  // Washi Mist Light
+  static const mistBg = Color(0xFFF4F7F5);
   static const mistCard = Color(0xFFFFFFFF);
-  static const mistHigh = Color(0xFFE3F2F1);
-  static const mistLine = Color(0xFFC8DFDD);
-  static const mistTeal = Color(0xFF0D9488);
+  static const mistHigh = Color(0xFFE4EFEF);
+  static const mistLine = Color(0xFFCBDCD9);
+  static const mistTeal = Color(0xFF0B8A7E);
   static const mistOnTeal = Color(0xFFFFFFFF);
-  static const mistSoft = Color(0xFF0F766E);
-  static const mistText = Color(0xFF0F2426);
-  static const mistMuted = Color(0xFF527175);
+  static const mistSoft = Color(0xFF0A6E65);
+  static const mistText = Color(0xFF0E2326);
+  static const mistMuted = Color(0xFF526D70);
 
   static Color softHighlight(Brightness b) =>
       b == Brightness.dark ? oceanSoft : mistSoft;
+
+  /// Japanese vermilion seal (`Shu-iro`) for streaks, live recording, and stamps.
+  static Color vermilion(Brightness b) =>
+      b == Brightness.dark ? const Color(0xFFF06449) : const Color(0xFFD1432C);
+
+  /// Warm amber-gold counterpoint for grammar builders & highlights.
+  static Color gold(Brightness b) =>
+      b == Brightness.dark ? const Color(0xFFF2B84B) : const Color(0xFFC4841D);
 
   static Color success(Brightness b) =>
       b == Brightness.dark ? const Color(0xFF34D399) : const Color(0xFF059669);
@@ -119,24 +127,31 @@ ThemeData buildKoeTheme(Brightness brightness) {
     brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: bg,
+    fontFamily: KoeType.fontSans,
   );
 
   return base.copyWith(
     textTheme: base.textTheme
-        .apply(bodyColor: text, displayColor: text)
+        .apply(
+          bodyColor: text,
+          displayColor: text,
+          fontFamily: KoeType.fontSans,
+        )
         .copyWith(
           displaySmall: base.textTheme.displaySmall?.copyWith(
+            fontFamily: KoeType.fontDisplay,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.5,
           ),
           headlineSmall: base.textTheme.headlineSmall?.copyWith(
+            fontFamily: KoeType.fontDisplay,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.3,
           ),
           titleMedium: base.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
           ),
-          bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.45),
+          bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.48),
           labelLarge: base.textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.2,
@@ -148,7 +163,7 @@ ThemeData buildKoeTheme(Brightness brightness) {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(KoeRadius.card),
-        side: BorderSide(color: line),
+        side: BorderSide(color: isDark ? line : line.withValues(alpha: 0.85)),
       ),
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
@@ -188,6 +203,39 @@ ThemeData buildKoeTheme(Brightness brightness) {
         borderSide: BorderSide(color: primary, width: 1.5),
       ),
     ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        ),
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return primary.withValues(alpha: isDark ? 0.22 : 0.14);
+          }
+          return raised;
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return soft;
+          }
+          return muted;
+        }),
+        side: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return BorderSide(color: primary.withValues(alpha: 0.6));
+          }
+          return BorderSide(color: line);
+        }),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(KoeRadius.field),
+          ),
+        ),
+        textStyle: WidgetStatePropertyAll(
+          KoeType.number.copyWith(fontSize: 12),
+        ),
+      ),
+    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: raised,
       indicatorColor: primary.withValues(alpha: isDark ? 0.18 : 0.14),
@@ -202,6 +250,7 @@ ThemeData buildKoeTheme(Brightness brightness) {
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
+          fontFamily: KoeType.fontSans,
           fontSize: 11,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
@@ -215,7 +264,8 @@ ThemeData buildKoeTheme(Brightness brightness) {
         foregroundColor: onPrimary,
         minimumSize: const Size.fromHeight(52),
         textStyle: const TextStyle(
-          fontSize: 16,
+          fontFamily: KoeType.fontSans,
+          fontSize: 15,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.2,
         ),
@@ -230,7 +280,8 @@ ThemeData buildKoeTheme(Brightness brightness) {
         minimumSize: const Size(48, 48),
         side: BorderSide(color: line),
         textStyle: const TextStyle(
-          fontSize: 15,
+          fontFamily: KoeType.fontSans,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.1,
         ),
@@ -244,6 +295,7 @@ ThemeData buildKoeTheme(Brightness brightness) {
         foregroundColor: muted,
         minimumSize: const Size(48, 48),
         textStyle: const TextStyle(
+          fontFamily: KoeType.fontSans,
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
@@ -254,8 +306,10 @@ ThemeData buildKoeTheme(Brightness brightness) {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: high,
+      selectedColor: primary.withValues(alpha: isDark ? 0.22 : 0.16),
       side: BorderSide(color: line),
       labelStyle: TextStyle(
+        fontFamily: KoeType.fontSans,
         fontSize: 12,
         fontWeight: FontWeight.w600,
         color: text,
@@ -267,7 +321,11 @@ ThemeData buildKoeTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: high,
-      contentTextStyle: TextStyle(color: text, fontSize: 13),
+      contentTextStyle: TextStyle(
+        fontFamily: KoeType.fontSans,
+        color: text,
+        fontSize: 13,
+      ),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),

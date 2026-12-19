@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/fsrs.dart';
 import '../theme.dart';
 import 'furigana.dart';
+import 'koe_craft.dart';
 import 'tokens.dart';
 
 /// One card, used by drills. The front is a guess and nothing else; the
@@ -139,17 +141,7 @@ class CardFace extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: KoeSpace.s16,
-                    vertical: KoeSpace.s24,
-                  ),
-                  decoration: koeSurface(
-                    scheme.surfaceContainerLow,
-                    scheme.outline,
-                    radius: KoeRadius.card,
-                  ),
+                KoeStackedCard(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -235,7 +227,12 @@ class _GradeButton extends StatelessWidget {
         side: BorderSide(color: color.withValues(alpha: 0.75), width: 1.2),
       ),
       child: InkWell(
-        onTap: onPressed,
+        onTap: onPressed == null
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                onPressed!();
+              },
         borderRadius: BorderRadius.circular(KoeRadius.field),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),

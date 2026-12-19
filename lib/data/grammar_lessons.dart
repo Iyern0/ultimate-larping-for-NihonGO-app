@@ -186,9 +186,15 @@ class GrammarLesson {
   }
 }
 
+List<GrammarLesson>? _cachedLessons;
+
 Future<List<GrammarLesson>> loadGrammarLessons() async {
+  final cached = _cachedLessons;
+  if (cached != null) return cached;
   final raw = await rootBundle.loadString('assets/grammar/lessons.json');
-  return parseGrammarLessons(raw);
+  final parsed = parseGrammarLessons(raw);
+  _cachedLessons = parsed;
+  return parsed;
 }
 
 List<GrammarLesson> parseGrammarLessons(String json) {

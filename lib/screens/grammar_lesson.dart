@@ -202,28 +202,48 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
         _Stage.done => _doneStage(),
       };
 
-  Widget _card({required Widget child}) => Container(
-        padding: const EdgeInsets.all(KoeSpace.s16),
-        decoration: koeSurface(
-          Theme.of(context).colorScheme.surface,
-          Theme.of(context).colorScheme.outlineVariant,
-        ),
-        child: child,
-      );
+  Widget _card({required Widget child}) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(KoeSpace.s16),
+      decoration: koeElevatedSurface(
+        theme.brightness,
+        scheme.surfaceContainerLow,
+        scheme.outline,
+      ),
+      child: child,
+    );
+  }
 
-  Widget _playRow(String? asset, String label) => InkWell(
-        onTap: () => _play(asset),
+  Widget _playRow(String? asset, String label) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(KoeRadius.chip),
+      onTap: () => _play(asset),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: KoeSpace.s12,
+          vertical: 6,
+        ),
+        decoration: koeSurface(
+          scheme.primary.withValues(alpha: 0.12),
+          scheme.primary.withValues(alpha: 0.35),
+          radius: KoeRadius.chip,
+        ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.volume_up_outlined, size: 18, color: Theme.of(context).colorScheme.primary),
+            Icon(Icons.volume_up_rounded, size: 17, color: scheme.primary),
             const SizedBox(width: KoeSpace.s8),
             Flexible(
-              child: Text(label,
-                  style: KoeType.label(Theme.of(context).colorScheme.primary)),
+              child: Text(label, style: KoeType.label(scheme.primary)),
             ),
           ],
         ),
-      );
+      ),
+    );
+  }
 
   Widget _modelStage() {
     final scheme = Theme.of(context).colorScheme;

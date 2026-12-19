@@ -22,6 +22,7 @@ class ReviewHeatmapCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final now = today ?? DateTime.now();
     final todayDate = DateTime(now.year, now.month, now.day);
     final todayCount = dailyCounts[_keyFor(todayDate)] ?? 0;
@@ -45,7 +46,8 @@ class ReviewHeatmapCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(KoeSpace.s16),
-      decoration: koeSurface(
+      decoration: koeElevatedSurface(
+        brightness,
         scheme.surfaceContainerLow,
         scheme.outline,
         radius: KoeRadius.field,
@@ -64,9 +66,13 @@ class ReviewHeatmapCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: KoeSpace.s8),
-              Text(
-                '$todayCount today · $totalInWindow total',
-                style: KoeType.number.copyWith(color: scheme.onSurfaceVariant),
+              Flexible(
+                child: Text(
+                  '$todayCount today · $totalInWindow total',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: KoeType.number.copyWith(color: scheme.onSurfaceVariant),
+                ),
               ),
             ],
           ),
@@ -101,6 +107,41 @@ class ReviewHeatmapCard extends StatelessWidget {
               );
             },
           ),
+          const SizedBox(height: KoeSpace.s8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(
+                'Less',
+                style: KoeType.number.copyWith(
+                  fontSize: 10,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 6),
+              for (final alpha in const [0.0, 0.32, 0.62, 1.0]) ...[
+                Container(
+                  width: 9,
+                  height: 9,
+                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                  decoration: BoxDecoration(
+                    color: alpha == 0.0
+                        ? scheme.surfaceContainerHighest.withValues(alpha: 0.6)
+                        : scheme.primary.withValues(alpha: alpha),
+                    borderRadius: BorderRadius.circular(2.5),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 6),
+              Text(
+                'More',
+                style: KoeType.number.copyWith(
+                  fontSize: 10,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -123,6 +164,7 @@ class _HeatCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final isFuture = date.isAfter(todayDate);
     final isToday = date == todayDate;
 
@@ -147,8 +189,8 @@ class _HeatCell extends StatelessWidget {
         borderRadius: BorderRadius.circular(3),
         border: isToday
             ? Border.all(
-                color: KoeColor.softHighlight(Theme.of(context).brightness),
-                width: 1.2,
+                color: KoeColor.vermilion(brightness),
+                width: 1.4,
               )
             : (isFuture
                 ? Border.all(

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:record/record.dart';
 
 import '../data/anki/importer.dart';
@@ -16,6 +17,7 @@ import '../services/fsrs.dart';
 import '../theme.dart';
 import '../ui/card_face.dart';
 import '../ui/furigana.dart';
+import '../ui/koe_craft.dart';
 import '../ui/page.dart';
 import '../ui/pitch_accent.dart';
 import '../ui/tokens.dart';
@@ -325,6 +327,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
 
   void _reveal() {
     if (_revealed || _cards.isEmpty) return;
+    HapticFeedback.selectionClick();
     _stopFocusTimer();
     setState(() => _revealed = true);
     if (_autoPlay && _studyMode != _AnkiStudyMode.listen) {
@@ -521,6 +524,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
 
   Future<void> _answer(FsrsGrade grade) async {
     if (_submitting || _cards.isEmpty) return;
+    HapticFeedback.lightImpact();
     _stopFocusTimer();
     setState(() => _submitting = true);
 
@@ -840,6 +844,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
       child: Column(
         children: [
           SegmentedButton<_AnkiStudyMode>(
+            showSelectedIcon: false,
             segments: const [
               ButtonSegment(
                 value: _AnkiStudyMode.standard,
@@ -882,20 +887,29 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        _revealed
-                            ? _buildAnswerCard(
-                                context,
-                                card: card,
-                                frontParts: frontParts,
-                                backParts: backParts,
-                                maxImageHeight: maxImageHeight,
-                              )
-                            : _buildFrontCard(
-                                context,
-                                frontParts: frontParts,
-                                backParts: backParts,
-                                maxImageHeight: maxImageHeight,
-                              ),
+                        AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          switchInCurve: Curves.easeOutCubic,
+                          child: KeyedSubtree(
+                            key: ValueKey('${card.id}-$_revealed'),
+                            child: _revealed
+                                ? _buildAnswerCard(
+                                    context,
+                                    card: card,
+                                    frontParts: frontParts,
+                                    backParts: backParts,
+                                    maxImageHeight: maxImageHeight,
+                                  )
+                                : _buildFrontCard(
+                                    context,
+                                    frontParts: frontParts,
+                                    backParts: backParts,
+                                    maxImageHeight: maxImageHeight,
+                                  ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -922,34 +936,29 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
         if (_mediaPaths[c] != null) c,
     ];
 
+    final brightness = Theme.of(context).brightness;
     // V1 Audio-First Listening Mode
     if (_studyMode == _AnkiStudyMode.listen && playable.isNotEmpty) {
-      return Container(
-        width: double.infinity,
+      return KoeStackedCard(
+        decoration: koeHeroSurface(brightness, scheme),
         padding: const EdgeInsets.symmetric(
           horizontal: KoeSpace.s16,
           vertical: KoeSpace.s32,
         ),
-        decoration: koeSurface(
-          scheme.surfaceContainerLow,
-          scheme.primary.withValues(alpha: 0.45),
-          radius: KoeRadius.card,
-        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              _playingClip != null
-                  ? Icons.graphic_eq_rounded
-                  : Icons.headphones_rounded,
-              size: 44,
+            KoeVoiceWave(
+              active: _playingClip != null,
               color: scheme.primary,
+              bars: 7,
+              height: 30,
             ),
-            const SizedBox(height: KoeSpace.s12),
+            const SizedBox(height: KoeSpace.s16),
             Text(
               'Listen & repeat out loud',
               textAlign: TextAlign.center,
-              style: KoeType.title.copyWith(fontSize: 20),
+              style: KoeType.pageTitle.copyWith(fontSize: 22),
             ),
             const SizedBox(height: KoeSpace.s16),
             OutlinedButton.icon(
@@ -965,29 +974,35 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     // V2 Reverse Speaking Mode (English cue -> speak Japanese)
     if (_studyMode == _AnkiStudyMode.speak) {
       final cue = _extractEnglishCue(frontParts.text, backParts.text);
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(
-          horizontal: KoeSpace.s16,
-          vertical: KoeSpace.s24,
-        ),
-        decoration: koeSurface(
-          scheme.surfaceContainerLow,
-          scheme.primary.withValues(alpha: 0.45),
-          radius: KoeRadius.card,
-        ),
+      final vermilion = KoeColor.vermilion(brightness);
+      return KoeStackedCard(
+        decoration: koeHeroSurface(brightness, scheme),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'SAY IN JAPANESE',
-              style: KoeType.label(scheme.primary),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'SAY IN JAPANESE',
+                  style: KoeType.label(scheme.primary),
+                ),
+                if (_shadowRecording) ...[
+                  const SizedBox(width: KoeSpace.s8),
+                  KoeVoiceWave(
+                    active: true,
+                    color: vermilion,
+                    bars: 4,
+                    height: 14,
+                  ),
+                ],
+              ],
             ),
             const SizedBox(height: KoeSpace.s12),
             Text(
               cue,
               textAlign: TextAlign.center,
-              style: KoeType.title.copyWith(fontSize: 24, height: 1.35),
+              style: KoeType.pageTitle.copyWith(fontSize: 24, height: 1.3),
             ),
             const SizedBox(height: KoeSpace.s16),
             Wrap(
@@ -997,6 +1012,12 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
               children: [
                 OutlinedButton.icon(
                   onPressed: _toggleShadowRecord,
+                  style: _shadowRecording
+                      ? OutlinedButton.styleFrom(
+                          side: BorderSide(color: vermilion),
+                          foregroundColor: vermilion,
+                        )
+                      : null,
                   icon: Icon(
                     _shadowRecording
                         ? Icons.stop_rounded
@@ -1019,17 +1040,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     }
 
     // Standard Mode
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: KoeSpace.s16,
-        vertical: KoeSpace.s24,
-      ),
-      decoration: koeSurface(
-        scheme.surfaceContainerLow,
-        scheme.outline,
-        radius: KoeRadius.card,
-      ),
+    return KoeStackedCard(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1094,14 +1105,8 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
       '${frontParts.text}\n${backParts.text}',
     );
 
-    return Container(
-      width: double.infinity,
+    return KoeStackedCard(
       padding: const EdgeInsets.all(KoeSpace.s24),
-      decoration: koeSurface(
-        scheme.surfaceContainerLow,
-        scheme.outline,
-        radius: KoeRadius.card,
-      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1331,7 +1336,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
           const SizedBox(height: KoeSpace.s16),
           Text(
             total == 0 ? 'Nothing due' : '$_completedCount reviewed',
-            style: KoeType.display.copyWith(fontSize: 36),
+            style: KoeType.hero.copyWith(fontSize: 32),
           ),
           const SizedBox(height: KoeSpace.s8),
           Text(
@@ -1348,11 +1353,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(KoeSpace.s16),
-              decoration: koeSurface(
-                scheme.surfaceContainerLow,
-                scheme.primary.withValues(alpha: 0.45),
-                radius: KoeRadius.card,
-              ),
+              decoration: koeHeroSurface(brightness, scheme),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

@@ -5,6 +5,7 @@ import '../data/anki/apkg.dart';
 import '../data/anki/importer.dart';
 import '../data/database.dart';
 import '../theme.dart';
+import '../ui/koe_craft.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
 import 'anki_study.dart';
@@ -176,6 +177,7 @@ class _DecksScreenState extends State<DecksScreen> {
 
     return KoePage(
       eyebrow: 'DECKS',
+      jpMark: '札',
       purpose: 'Bring a deck you already own. Koe reads it and keeps it local.',
       scroll: true,
       primary: _busy ? null : 'Import deck',
@@ -248,16 +250,33 @@ class _DecksScreenState extends State<DecksScreen> {
           else if (_decks.isEmpty)
             _empty(scheme)
           else ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: KoeSpace.s12),
+            Container(
+              margin: const EdgeInsets.only(bottom: KoeSpace.s12),
+              padding: const EdgeInsets.symmetric(
+                horizontal: KoeSpace.s16,
+                vertical: KoeSpace.s8,
+              ),
+              decoration: koeElevatedSurface(
+                Theme.of(context).brightness,
+                scheme.surfaceContainerLow,
+                scheme.outline,
+                radius: KoeRadius.field,
+              ),
               child: Row(
                 children: [
+                  Icon(
+                    Icons.auto_awesome_outlined,
+                    size: 18,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: KoeSpace.s8),
                   Expanded(
                     child: Text(
                       'Smart i+1 card order',
                       style: KoeType.body.copyWith(
                         fontSize: 13,
-                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurface,
                       ),
                     ),
                   ),
@@ -311,6 +330,7 @@ class _DecksScreenState extends State<DecksScreen> {
   }
 
   Widget _deckRow(_DeckSummary deck, ColorScheme scheme) {
+    final brightness = Theme.of(context).brightness;
     final hasWork = deck.due > 0 || deck.fresh > 0;
     final progress = deck.total == 0
         ? 0.0
@@ -318,137 +338,152 @@ class _DecksScreenState extends State<DecksScreen> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: KoeSpace.s12),
-      child: Material(
-        color: scheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(KoeRadius.field),
-          side: BorderSide(color: scheme.outline),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(KoeRadius.field),
-          onTap: () => _study(deck.id, deck.name),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              KoeSpace.s16,
-              KoeSpace.s12,
-              KoeSpace.s8,
-              KoeSpace.s12,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            deck.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: KoeType.title.copyWith(fontSize: 16),
-                          ),
-                          const SizedBox(height: KoeSpace.s4),
-                          Wrap(
-                            spacing: KoeSpace.s8,
-                            runSpacing: KoeSpace.s4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              if (deck.due > 0)
-                                Text(
+      child: KoePressable(
+        onTap: () => _study(deck.id, deck.name),
+        borderRadius: BorderRadius.circular(KoeRadius.card),
+        child: Container(
+          decoration: koeElevatedSurface(
+            brightness,
+            scheme.surfaceContainerLow,
+            hasWork ? scheme.primary.withValues(alpha: 0.42) : scheme.outline,
+            radius: KoeRadius.card,
+          ),
+          padding: const EdgeInsets.fromLTRB(
+            KoeSpace.s16,
+            KoeSpace.s12,
+            KoeSpace.s8,
+            KoeSpace.s12,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          deck.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: KoeType.title.copyWith(fontSize: 17),
+                        ),
+                        const SizedBox(height: KoeSpace.s4),
+                        Wrap(
+                          spacing: KoeSpace.s8,
+                          runSpacing: KoeSpace.s4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (deck.due > 0)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: koeSurface(
+                                  scheme.primary.withValues(alpha: 0.14),
+                                  scheme.primary.withValues(alpha: 0.4),
+                                  radius: KoeRadius.chip,
+                                ),
+                                child: Text(
                                   '${deck.due} due',
                                   style: KoeType.number.copyWith(
                                     color: scheme.primary,
                                   ),
                                 ),
-                              if (deck.fresh > 0)
-                                Text(
+                              ),
+                            if (deck.fresh > 0)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: koeSurface(
+                                  KoeColor.success(brightness)
+                                      .withValues(alpha: 0.14),
+                                  KoeColor.success(brightness)
+                                      .withValues(alpha: 0.4),
+                                  radius: KoeRadius.chip,
+                                ),
+                                child: Text(
                                   '${deck.fresh} new',
                                   style: KoeType.number.copyWith(
-                                    color: KoeColor.success(
-                                      Theme.of(context).brightness,
-                                    ),
+                                    color: KoeColor.success(brightness),
                                   ),
                                 ),
-                              if (!hasWork)
-                                Text(
-                                  'resting',
-                                  style: KoeType.number.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
+                              ),
+                            if (!hasWork)
                               Text(
-                                '· ${deck.total} cards',
+                                'resting',
                                 style: KoeType.number.copyWith(
                                   color: scheme.onSurfaceVariant,
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    PopupMenuButton<String>(
-                      tooltip: 'Deck actions',
-                      icon: Icon(
-                        Icons.more_vert_rounded,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      onSelected: (value) async {
-                        if (value == 'study') {
-                          _study(deck.id, deck.name);
-                        } else if (value == 'browse') {
-                          await Navigator.of(context).push<bool>(
-                            MaterialPageRoute(
-                              builder: (_) => DeckBrowserScreen(
-                                deckId: deck.id,
-                                deckName: deck.name,
+                            Text(
+                              '· ${deck.total} cards',
+                              style: KoeType.number.copyWith(
+                                color: scheme.onSurfaceVariant,
                               ),
                             ),
-                          );
-                          if (mounted) _load();
-                        } else if (value == 'remove') {
-                          _remove(deck.id, deck.name);
-                        }
-                      },
-                      itemBuilder: (context) => [
-                        const PopupMenuItem(
-                          value: 'study',
-                          child: Text('Study now'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'browse',
-                          child: Text('Browse cards'),
-                        ),
-                        PopupMenuItem(
-                          value: 'remove',
-                          child: Text(
-                            'Remove deck',
-                            style: TextStyle(color: scheme.error),
-                          ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: KoeSpace.s8),
-                Padding(
-                  padding: const EdgeInsets.only(right: KoeSpace.s8),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(KoeRadius.chip),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 3,
-                      backgroundColor: scheme.surfaceContainerHighest,
-                      valueColor: AlwaysStoppedAnimation(
-                        KoeColor.success(Theme.of(context).brightness),
-                      ),
-                    ),
                   ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Deck actions',
+                    icon: Icon(
+                      Icons.more_vert_rounded,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    onSelected: (value) async {
+                      if (value == 'study') {
+                        _study(deck.id, deck.name);
+                      } else if (value == 'browse') {
+                        await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => DeckBrowserScreen(
+                              deckId: deck.id,
+                              deckName: deck.name,
+                            ),
+                          ),
+                        );
+                        if (mounted) _load();
+                      } else if (value == 'remove') {
+                        _remove(deck.id, deck.name);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'study',
+                        child: Text('Study now'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'browse',
+                        child: Text('Browse cards'),
+                      ),
+                      PopupMenuItem(
+                        value: 'remove',
+                        child: Text(
+                          'Remove deck',
+                          style: TextStyle(color: scheme.error),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: KoeSpace.s8),
+              Padding(
+                padding: const EdgeInsets.only(right: KoeSpace.s8),
+                child: KoeProgressBar(
+                  value: progress,
+                  height: 4,
+                  color: KoeColor.success(brightness),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:koe/data/anki/models.dart';
+import 'package:koe/main.dart';
 import 'package:koe/data/database.dart';
 import 'package:koe/data/dictionary_db.dart';
 import 'package:koe/data/grammar_patterns.dart';
@@ -25,6 +26,7 @@ import 'package:koe/screens/kana_lab.dart';
 import 'package:koe/screens/kanji_progress.dart';
 import 'package:koe/screens/speaking_drill.dart';
 import 'package:koe/screens/today.dart';
+import 'package:koe/screens/words.dart';
 import 'package:koe/theme.dart';
 
 void main() {
@@ -108,7 +110,7 @@ void main() {
   }
 
   Future<void> flushAsync(WidgetTester tester) async {
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 60; i++) {
       await tester.runAsync(
         () => Future.delayed(const Duration(milliseconds: 50)),
       );
@@ -254,6 +256,7 @@ void main() {
       const KanjiProgressScreen(),
       const KanaLabScreen(),
       const DictionaryScreen(),
+      const WordsScreen(),
     ];
 
     for (final brightness in [Brightness.dark, Brightness.light]) {
@@ -264,10 +267,47 @@ void main() {
           ex,
           isNull,
           reason:
-              '${screen.runtimeType} ($brightness) threw at 360x640 @ 1.3x: $ex',
+              '${screen.runtimeType} ($brightness) threw at 360x640 @ 1.3x: $ex\n${ex?.toStringDeep()}',
         );
       }
     }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 11));
+  });
+
+  testWidgets('HomeShell switches tabs cleanly and Today opens Decks (4) and Kanji (5)',
+      (tester) async {
+    for (final brightness in [Brightness.dark, Brightness.light]) {
+      await pumpUntilReady(tester, const HomeShell(), brightness: brightness);
+      expect(tester.takeException(), isNull);
+
+      for (final label in ['Speak', 'Grammar', 'Words', 'Decks', 'Kanji', 'Today']) {
+        await tester.tap(find.text(label).last);
+        await flushAsync(tester);
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'HomeShell tab $label ($brightness) threw at 360x640 @ 1.3x',
+        );
+      }
+    }
+
+    int? openedTab;
+    await pumpUntilReady(
+      tester,
+      TodayScreen(onOpenTab: (i) => openedTab = i),
+      brightness: Brightness.dark,
+    );
+    await tester.ensureVisible(find.text('JLPT N5 KANJI'));
+    await tester.tap(find.text('JLPT N5 KANJI'));
+    await tester.pump();
+    expect(openedTab, 5);
+
+    await tester.ensureVisible(find.text('Import .apkg deck'));
+    await tester.tap(find.text('Import .apkg deck'));
+    await tester.pump();
+    expect(openedTab, 4);
+
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 11));
   });

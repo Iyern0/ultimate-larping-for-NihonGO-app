@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import 'koe_craft.dart';
 import 'tokens.dart';
 
 /// The one screen shell. Every screen returns a [KoePage]; none of them builds
@@ -8,13 +10,14 @@ import 'tokens.dart';
 /// Four guarantees are enforced here so they cannot regress per screen:
 /// 1. at most one primary action (the bottom filled button),
 /// 2. exactly one exit — the `End` button and Android back share one path,
-/// 3. the eyebrow and the purpose sentence always render,
+/// 3. the editorial title and the purpose sentence always render,
 /// 4. safe area and keyboard insets are handled once.
 class KoePage extends StatelessWidget {
   const KoePage({
     super.key,
     required this.eyebrow,
     required this.purpose,
+    this.jpMark,
     this.progress,
     this.primary,
     this.onPrimary,
@@ -27,13 +30,16 @@ class KoePage extends StatelessWidget {
     required this.child,
   });
 
-  /// Small uppercase label, e.g. `TODAY`.
+  /// Screen title or section heading, e.g. `TODAY` (formatted into Fraunces display).
   final String eyebrow;
+
+  /// Optional compact Japanese mark shown beside the title.
+  final String? jpMark;
 
   /// One sentence saying what this screen is for.
   final String purpose;
 
-  /// `(done, total)`; a thin bar appears when non-null.
+  /// `(done, total)`; a smooth progress pill bar appears when non-null.
   final (int, int)? progress;
 
   /// Label of the single filled button. Null for read-only screens.
@@ -59,6 +65,34 @@ class KoePage extends StatelessWidget {
   final bool scroll;
 
   final Widget child;
+
+  static const _acronyms = {
+    'JLPT',
+    'FSRS',
+    'N5',
+    'N4',
+    'N3',
+    'N2',
+    'N1',
+    'AI',
+    'OK',
+  };
+
+  static String _formatTitle(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return trimmed;
+    if (trimmed != trimmed.toUpperCase()) return trimmed;
+    final parts = trimmed.split(' ');
+    return [
+      for (final word in parts)
+        if (word.isEmpty || _acronyms.contains(word))
+          word
+        else if (word.length == 1)
+          word
+        else
+          '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}',
+    ].join(' ');
+  }
 
   Future<void> _leave(BuildContext context) async {
     final onEnd = this.onEnd;
@@ -91,11 +125,11 @@ class KoePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final muted = scheme.onSurfaceVariant;
     final total = progress?.$2 ?? 0;
     final done = progress?.$1 ?? 0;
+    final titleText = _formatTitle(eyebrow);
 
     final body = Padding(
       padding: const EdgeInsets.symmetric(horizontal: KoeSpace.s24),
@@ -111,131 +145,166 @@ class KoePage extends StatelessWidget {
         _leave(context);
       },
       child: Scaffold(
-        body: SafeArea(
-          bottom: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  KoeSpace.s24,
-                  KoeSpace.s8,
-                  KoeSpace.s12,
-                  0,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        eyebrow.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: KoeType.label(scheme.primary),
-                      ),
+        body: Stack(
+          children: [
+            const KoeAmbientBackdrop(),
+            SafeArea(
+              bottom: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      KoeSpace.s24,
+                      KoeSpace.s12,
+                      KoeSpace.s12,
+                      0,
                     ),
-                    if (progress != null)
-                      Padding(
-                        padding: const EdgeInsets.only(right: KoeSpace.s4),
-                        child: Text(
-                          '$done / $total',
-                          style: KoeType.number.copyWith(color: muted),
-                        ),
-                      ),
-                    ...?actions,
-                    if (onEnd != null)
-                      TextButton(
-                        onPressed: () => _leave(context),
-                        style: TextButton.styleFrom(
-                          foregroundColor: muted,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: KoeSpace.s12,
+                    child: Row(
+                      children: [
+                        if (jpMark != null) ...[
+                          KoeHankoStamp(
+                            glyph: jpMark!,
+                            color: scheme.primary,
+                            size: 24,
                           ),
-                          minimumSize: const Size(48, 48),
+                          const SizedBox(width: KoeSpace.s8),
+                        ],
+                        Expanded(
+                          child: Text(
+                            titleText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: KoeType.pageTitle.copyWith(
+                              fontSize: 24,
+                              color: scheme.onSurface,
+                            ),
+                          ),
                         ),
-                        child: const Text('End', style: TextStyle(fontSize: 14)),
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  KoeSpace.s24,
-                  KoeSpace.s4,
-                  KoeSpace.s24,
-                  0,
-                ),
-                child: Text(
-                  purpose,
-                  style: KoeType.body.copyWith(color: muted),
-                ),
-              ),
-              if (progress != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    KoeSpace.s24,
-                    KoeSpace.s12,
-                    KoeSpace.s24,
-                    0,
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(
-                      value: total == 0 ? 0 : done / total,
-                      minHeight: 3,
-                      backgroundColor: scheme.outline,
-                      valueColor: AlwaysStoppedAnimation(scheme.primary),
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: scroll
-                    ? SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: KoeSpace.s16,
-                        ),
-                        child: body,
-                      )
-                    : Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: KoeSpace.s16,
-                        ),
-                        child: body,
-                      ),
-              ),
-              if (hasDock)
-                Container(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: scheme.outline, width: 1),
-                    ),
-                  ),
-                  padding: EdgeInsets.fromLTRB(
-                    KoeSpace.s24,
-                    KoeSpace.s12,
-                    KoeSpace.s24,
-                    KoeSpace.s16 + MediaQuery.viewInsetsOf(context).bottom,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (secondary != null) ...[
-                        secondary!,
-                        if (footer != null || primary != null)
-                          const SizedBox(height: KoeSpace.s8),
+                        if (progress != null)
+                          Padding(
+                            padding: const EdgeInsets.only(right: KoeSpace.s4),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: koeSurface(
+                                scheme.surfaceContainerLow,
+                                scheme.outline,
+                                radius: KoeRadius.chip,
+                              ),
+                              child: Text(
+                                '$done/$total',
+                                style: KoeType.number.copyWith(color: muted),
+                              ),
+                            ),
+                          ),
+                        ...?actions,
+                        if (onEnd != null)
+                          TextButton(
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              _leave(context);
+                            },
+                            style: TextButton.styleFrom(
+                              foregroundColor: muted,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: KoeSpace.s12,
+                              ),
+                              minimumSize: const Size(48, 48),
+                            ),
+                            child: const Text('End', style: TextStyle(fontSize: 14)),
+                          ),
                       ],
-                      if (footer != null)
-                        footer!
-                      else if (primary != null)
-                        FilledButton(
-                          onPressed: onPrimary,
-                          child: Text(primary!),
-                        ),
-                    ],
+                    ),
                   ),
-                ),
-            ],
-          ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      KoeSpace.s24,
+                      KoeSpace.s4,
+                      KoeSpace.s24,
+                      0,
+                    ),
+                    child: Text(
+                      purpose,
+                      style: KoeType.body.copyWith(
+                        fontSize: 14,
+                        color: muted,
+                      ),
+                    ),
+                  ),
+                  if (progress != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        KoeSpace.s24,
+                        KoeSpace.s12,
+                        KoeSpace.s24,
+                        0,
+                      ),
+                      child: KoeProgressBar(
+                        value: total == 0 ? 0 : done / total,
+                        height: 4,
+                        backgroundColor: scheme.outline.withValues(alpha: 0.65),
+                      ),
+                    ),
+                  Expanded(
+                    child: scroll
+                        ? SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: KoeSpace.s16,
+                            ),
+                            child: body,
+                          )
+                        : Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: KoeSpace.s16,
+                            ),
+                            child: body,
+                          ),
+                  ),
+                  if (hasDock)
+                    Container(
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow.withValues(alpha: 0.94),
+                        border: Border(
+                          top: BorderSide(color: scheme.outline, width: 1),
+                        ),
+                      ),
+                      padding: EdgeInsets.fromLTRB(
+                        KoeSpace.s24,
+                        KoeSpace.s12,
+                        KoeSpace.s24,
+                        KoeSpace.s16 + MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (secondary != null) ...[
+                            secondary!,
+                            if (footer != null || primary != null)
+                              const SizedBox(height: KoeSpace.s8),
+                          ],
+                          if (footer != null)
+                            footer!
+                          else if (primary != null)
+                            FilledButton(
+                              onPressed: onPrimary == null
+                                  ? null
+                                  : () {
+                                      HapticFeedback.selectionClick();
+                                      onPrimary!();
+                                    },
+                              child: Text(primary!),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -4,11 +4,13 @@ import '../data/database.dart';
 import '../data/grammar_lessons.dart';
 import '../data/grammar_turns.dart';
 import '../data/scheduler.dart';
+import '../theme.dart';
+import '../ui/koe_craft.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
 import 'grammar_hub.dart';
-import 'grammar_library.dart';
 import 'grammar_lesson.dart';
+import 'grammar_library.dart';
 import 'grammar_turn_practice.dart';
 
 /// Grammar is practice, not reading: six everyday functions, twenty turns
@@ -88,10 +90,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
             if ((_states[turn.id] ?? 0) > 0 && _isDue(turn.id)) turn,
       ];
 
-  bool _isDue(String id) {
-    // `loadQueue` already filtered; re-derived here to keep the list honest.
-    return _dueIds.contains(id);
-  }
+  bool _isDue(String id) => _dueIds.contains(id);
 
   Set<String> _dueIds = const {};
 
@@ -126,13 +125,29 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
     await _load();
   }
 
+  (String, Color) _unitBadge(
+    String id,
+    ColorScheme scheme,
+    Brightness brightness,
+  ) =>
+      switch (id) {
+        'react' => ('応', scheme.primary),
+        'ask' => ('頼', KoeColor.info(brightness)),
+        'explain' => ('説', KoeColor.gold(brightness)),
+        'soften' => ('和', KoeColor.success(brightness)),
+        'compress' => ('縮', KoeColor.vermilion(brightness)),
+        _ => ('繋', KoeColor.softHighlight(brightness)),
+      };
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final library = _library;
 
     return KoePage(
       eyebrow: 'GRAMMAR',
+      jpMark: '型',
       purpose: 'Hear a line, pick your listener, answer out loud.',
       scroll: false,
       child: _loading || library == null
@@ -175,38 +190,67 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
               children: [
                 if (_due > 0) _reviewCard(scheme, library),
                 for (final unit in library.units) ...[
-                  _unitCard(scheme, unit),
+                  _unitCard(scheme, brightness, unit),
                   const SizedBox(height: KoeSpace.s12),
                 ],
                 const SizedBox(height: KoeSpace.s8),
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(KoeRadius.card),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const GrammarLibraryScreen(),
-                      ),
+                KoePressable(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const GrammarLibraryScreen(),
                     ),
-                    child: Container(
-                      padding: const EdgeInsets.all(KoeSpace.s16),
-                      decoration: koeSurface(
-                        scheme.surfaceContainerLow,
-                        scheme.outline,
-                        radius: KoeRadius.card,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('The pattern library',
-                              style: KoeType.title.copyWith(fontSize: 18)),
-                          const SizedBox(height: KoeSpace.s4),
-                          Text(
-                            '526 patterns · 2,959 real sentences. Read how each one is built, then see it used.',
-                            style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                  borderRadius: BorderRadius.circular(KoeRadius.card),
+                  child: Container(
+                    padding: const EdgeInsets.all(KoeSpace.s16),
+                    decoration: koeHeroSurface(brightness, scheme),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: scheme.primary.withValues(alpha: 0.4),
+                            ),
                           ),
-                        ],
-                      ),
+                          child: Text(
+                            '型',
+                            style: KoeType.title.copyWith(
+                              fontSize: 22,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: KoeSpace.s12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'The pattern library',
+                                style: KoeType.pageTitle.copyWith(fontSize: 19),
+                              ),
+                              const SizedBox(height: KoeSpace.s4),
+                              Text(
+                                '526 patterns · 2,959 real sentences. Read how each one is built, then see it used.',
+                                style: KoeType.body.copyWith(
+                                  fontSize: 13,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: KoeSpace.s8),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: scheme.primary,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -227,78 +271,108 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
   Widget _reviewCard(ColorScheme scheme, GrammarLibrary library) {
     return Padding(
       padding: const EdgeInsets.only(bottom: KoeSpace.s16),
-      child: FilledButton(
+      child: FilledButton.icon(
         onPressed: () => _open(_dueTurns(library), 'Review'),
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
-        ),
-        child: Text('Review $_due due'),
+        icon: const Icon(Icons.play_arrow_rounded),
+        label: Text('Review $_due due'),
       ),
     );
   }
 
-  Widget _unitCard(ColorScheme scheme, GrammarUnit unit) {
+  Widget _unitCard(
+    ColorScheme scheme,
+    Brightness brightness,
+    GrammarUnit unit,
+  ) {
     final seen = _seen(unit);
     final total = unit.turns.length;
-    final complete = seen >= total;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(KoeRadius.card),
-        onTap: () => _openUnit(unit),
-        child: Container(
-          padding: const EdgeInsets.all(KoeSpace.s16),
-          decoration: koeSurface(
-            scheme.surfaceContainerLow,
-            scheme.outline,
-            radius: KoeRadius.card,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            unit.title,
-                            style: KoeType.title.copyWith(fontSize: 17),
-                          ),
-                        ),
-                        if (complete)
-                          Icon(
-                            Icons.check_circle_outline,
-                            size: 18,
-                            color: scheme.primary,
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: KoeSpace.s4),
-                    Text(
-                      unit.blurb,
-                      style: KoeType.body.copyWith(
-                        fontSize: 13,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: KoeSpace.s8),
-                    Text(
-                      '$seen / $total turns · form first',
-                      style: KoeType.number.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+    final complete = total > 0 && seen >= total;
+    final pct = total == 0 ? 0.0 : (seen / total).clamp(0.0, 1.0);
+    final (emblem, accent) = _unitBadge(unit.id, scheme, brightness);
+
+    return KoePressable(
+      onTap: () => _openUnit(unit),
+      borderRadius: BorderRadius.circular(KoeRadius.card),
+      child: Container(
+        padding: const EdgeInsets.all(KoeSpace.s16),
+        decoration: koeElevatedSurface(
+          brightness,
+          scheme.surfaceContainerLow,
+          scheme.outline,
+          radius: KoeRadius.card,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: accent.withValues(alpha: 0.35)),
               ),
-              const SizedBox(width: KoeSpace.s12),
-              Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
-            ],
-          ),
+              child: Text(
+                emblem,
+                style: KoeType.title.copyWith(fontSize: 20, color: accent),
+              ),
+            ),
+            const SizedBox(width: KoeSpace.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          unit.title,
+                          style: KoeType.title.copyWith(fontSize: 16),
+                        ),
+                      ),
+                      if (complete) ...[
+                        const SizedBox(width: KoeSpace.s8),
+                        KoeHankoStamp(
+                          glyph: '済',
+                          color: KoeColor.success(brightness),
+                          size: 22,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: KoeSpace.s4),
+                  Text(
+                    unit.blurb,
+                    style: KoeType.body.copyWith(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: KoeSpace.s8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: KoeProgressBar(
+                          value: pct,
+                          color: accent,
+                          height: 4,
+                        ),
+                      ),
+                      const SizedBox(width: KoeSpace.s8),
+                      Text(
+                        '$seen / $total',
+                        style: KoeType.number.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: KoeSpace.s8),
+            Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+          ],
         ),
       ),
     );

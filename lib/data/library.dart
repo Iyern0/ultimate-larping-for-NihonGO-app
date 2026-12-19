@@ -108,10 +108,14 @@ class Library {
   List<LibraryWord> wordsAt(String? level) =>
       level == null ? words : words.where((w) => w.level == level).toList(growable: false);
 
+  static Library? _cached;
+
   static Future<Library> load() async {
+    final cached = _cached;
+    if (cached != null) return cached;
     final rawPatterns = await rootBundle.loadString('assets/library/patterns.json');
     final rawWords = await rootBundle.loadString('assets/library/words.json');
-    return Library(
+    final loaded = Library(
       patterns: (jsonDecode(rawPatterns) as List<dynamic>)
           .map((e) => GrammarPattern.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
@@ -119,5 +123,7 @@ class Library {
           .map((e) => LibraryWord.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
     );
+    _cached = loaded;
+    return loaded;
   }
 }

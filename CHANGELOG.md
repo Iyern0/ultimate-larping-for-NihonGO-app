@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.0 — 2026-12-19
+
+- **Koe Studio Overhaul (Typography & Palette)**: Bundled self-hosted `Fraunces` (600/700 display titles) and `Plus Jakarta Sans` (400/500/600/700 body/labels/numbers); refined **Deep Ocean Dark** & **Washi Mist Light** contrast pairs with **Vermilion** seal and **Gold** counterpoint accents and soft directional elevation.
+- **Signature Motifs (`koe_craft.dart`)**: Ambient top-right radial wash, Japanese `Hanko` seal stamps (`声`, `話`, `型`, `語`, `札`, `漢`, `済`), idle-safe live `KoeVoiceWave` bars, custom-painted 60-second `KoeRetellDial`, smooth animated `KoeProgressBar`, subtle `KoeStackedCard` deck depth, and tactile press micro-interactions.
+- **Navigation & Tab Routing**: Replaced stock `NavigationBar` with custom compact pill bottom navigation + 160ms tab crossfade; fixed `TodayScreen` quick-links to open **Decks** (`4`) and **Kanji** (`5`).
+- **Tactile Screen Upgrades**: Redesigned `TodayScreen` hero & greeting bar, `ReviewHeatmapCard` legend, `GrammarUnitsScreen` kanji emblems & hero library card, `WordsScreen` JLPT pills & color-coded FSRS grade buttons, `AnkiStudyScreen` stacked cards & waveform feedback, and compact above-the-fold horizontal N5–N1 ribbon on `KanjiProgressScreen`.
+- **Caching**: Cached immutable `loadGrammarLessons()` and `Library.load()` asset parses in memory for instant tab switching.
+
 ## 0.13.0 — 2026-12-19
 
 - **Easy Kanji Picker**: Grading an Anki card **Easy** when it contains multiple kanji opens a per-kanji bottom sheet so you pick which kanji to mark learned instead of assuming you know them all.

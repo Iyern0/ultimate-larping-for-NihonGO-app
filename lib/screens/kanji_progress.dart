@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/database.dart';
 import '../data/dictionary_db.dart';
 import '../theme.dart';
+import '../ui/koe_craft.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
 import '../ui/word_detail_sheet.dart';
@@ -60,10 +61,12 @@ class _KanjiProgressScreenState extends State<KanjiProgressScreen> {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
     final soft = KoeColor.softHighlight(brightness);
+    final vermilion = KoeColor.vermilion(brightness);
 
     if (_loading) {
       return const KoePage(
         eyebrow: 'JLPT KANJI',
+        jpMark: '漢',
         purpose: 'Loading N5–N1 kanji coverage.',
         child: Padding(
           padding: EdgeInsets.only(top: KoeSpace.s32),
@@ -75,6 +78,7 @@ class _KanjiProgressScreenState extends State<KanjiProgressScreen> {
     if (_error != null) {
       return KoePage(
         eyebrow: 'JLPT KANJI',
+        jpMark: '漢',
         purpose: 'Could not read JLPT kanji.',
         primary: 'Retry',
         onPrimary: () {
@@ -96,34 +100,114 @@ class _KanjiProgressScreenState extends State<KanjiProgressScreen> {
     final ankiCount =
         _learned.values.where((source) => source == 'anki_easy').length;
     final currentList = _byLevel[_selectedLevel] ?? const <DictKanji>[];
+    var currentLearned = 0;
+    for (final k in currentList) {
+      if (_learned.containsKey(k.char)) currentLearned++;
+    }
+    final activePct = currentList.isEmpty
+        ? 0.0
+        : (currentLearned / currentList.length).clamp(0.0, 1.0);
+    final pctInt = (activePct * 100).round();
 
     return KoePage(
       eyebrow: 'JLPT KANJI · $totalLearned LEARNED',
+      jpMark: '漢',
       purpose:
-          'Tap any kanji to inspect or mark it. Anki "Easy" cards mark kanji automatically.',
+          'Tap any kanji to inspect or mark it. Anki "Easy" cards promote kanji you pick.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (ankiCount > 0)
-            Padding(
-              padding: const EdgeInsets.only(bottom: KoeSpace.s12),
-              child: Text(
-                '$ankiCount auto-learned from Anki · ${totalLearned - ankiCount} marked manually',
-                style: KoeType.number.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            ),
+          // Compact horizontal N5–N1 ribbon so the Kanji grid opens above the fold
+          Row(
+            children: [
+              for (var i = 0; i < 5; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: _LevelRibbonTile(
+                    level: 5 - i,
+                    items: _byLevel[5 - i] ?? const [],
+                    learned: _learned,
+                    selected: _selectedLevel == (5 - i),
+                    onTap: () => setState(() => _selectedLevel = 5 - i),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: KoeSpace.s12),
 
-          // JLPT N5..N1 level cards
-          for (final lvl in const [5, 4, 3, 2, 1]) ...[
-            _LevelRow(
-              level: lvl,
-              items: _byLevel[lvl] ?? const [],
-              learned: _learned,
-              selected: _selectedLevel == lvl,
-              onTap: () => setState(() => _selectedLevel = lvl),
+          // Active level hero progress card
+          Container(
+            padding: const EdgeInsets.all(KoeSpace.s16),
+            decoration: koeHeroSurface(brightness, scheme),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'JLPT N$_selectedLevel',
+                      style: KoeType.pageTitle.copyWith(fontSize: 22),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: koeSurface(
+                        scheme.primary.withValues(alpha: 0.14),
+                        scheme.primary.withValues(alpha: 0.4),
+                        radius: KoeRadius.chip,
+                      ),
+                      child: Text(
+                        '$pctInt%',
+                        style: KoeType.number.copyWith(color: scheme.primary),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: KoeSpace.s8),
+                KoeProgressBar(value: activePct, height: 7),
+                const SizedBox(height: KoeSpace.s8),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: KoeSpace.s8,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      '$currentLearned / ${currentList.length} kanji known',
+                      style: KoeType.number.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (ankiCount > 0)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: vermilion,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '$ankiCount from Anki',
+                            style: KoeType.number.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: KoeSpace.s8),
-          ],
+          ),
           const SizedBox(height: KoeSpace.s16),
 
           SectionLabel(
@@ -191,7 +275,7 @@ class _KanjiProgressScreenState extends State<KanjiProgressScreen> {
                           width: 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: scheme.primary,
+                            color: vermilion,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -207,8 +291,8 @@ class _KanjiProgressScreenState extends State<KanjiProgressScreen> {
   }
 }
 
-class _LevelRow extends StatelessWidget {
-  const _LevelRow({
+class _LevelRibbonTile extends StatelessWidget {
+  const _LevelRibbonTile({
     required this.level,
     required this.items,
     required this.learned,
@@ -225,6 +309,7 @@ class _LevelRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final total = items.length;
     var count = 0;
     for (final k in items) {
@@ -232,58 +317,47 @@ class _LevelRow extends StatelessWidget {
     }
     final pct = total == 0 ? 0.0 : (count / total).clamp(0.0, 1.0);
 
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(KoeRadius.field),
-        side: BorderSide(
-          color: selected ? scheme.primary : scheme.outline,
-          width: selected ? 1.5 : 1,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(KoeRadius.field),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        decoration: koeElevatedSurface(
+          brightness,
+          selected
+              ? scheme.primary.withValues(alpha: 0.16)
+              : scheme.surfaceContainerLow,
+          selected ? scheme.primary : scheme.outline,
+          radius: KoeRadius.field,
         ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(KoeRadius.field),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: KoeSpace.s16,
-            vertical: KoeSpace.s12,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'JLPT N$level',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: KoeType.label(
-                        selected ? scheme.primary : scheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: KoeSpace.s8),
-                  Text(
-                    '$count / $total',
-                    style: KoeType.number.copyWith(
-                      color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: KoeSpace.s8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  value: pct,
-                  minHeight: 5,
-                  backgroundColor: scheme.surfaceContainerHighest,
-                  valueColor: AlwaysStoppedAnimation(scheme.primary),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'N$level',
+                maxLines: 1,
+                style: KoeType.label(
+                  selected ? scheme.primary : scheme.onSurface,
                 ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 3),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$count/$total',
+                maxLines: 1,
+                style: KoeType.number.copyWith(
+                  fontSize: 10,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: 5),
+            KoeProgressBar(value: pct, height: 3),
+          ],
         ),
       ),
     );
