@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import 'package:koe/main.dart';
 import 'package:koe/data/database.dart';
 import 'package:koe/data/dictionary_db.dart';
 import 'package:koe/data/grammar_patterns.dart';
+import 'package:koe/data/kana.dart';
 import 'package:koe/screens/anki_study.dart';
 import 'package:koe/screens/conjugation_sprint.dart';
 import 'package:koe/screens/deck_browser.dart';
@@ -671,4 +673,123 @@ void main() {
 
     expect(find.text('食べる'), findsOneWidget);
   });
+
+  test('buildShuffledKanaQuizOrder never returns aiueo order, never repeats previous order, and avoids boundary repeat',
+      () {
+    final naturalIds = [for (final c in hiragana) c.id];
+    final random = math.Random(12345);
+    List<String>? prevOrder;
+    String? avoidFirst;
+
+    for (var round = 0; round < 50; round++) {
+      final next = buildShuffledKanaQuizOrder(
+        hiragana,
+        random,
+        previousOrderIds: prevOrder,
+        avoidFirstId: avoidFirst,
+      );
+      final nextIds = [for (final c in next) c.id];
+      expect(nextIds.length, hiragana.length);
+      expect(nextIds.toSet(), naturalIds.toSet());
+      expect(nextIds, isNot(equals(naturalIds)));
+      if (prevOrder != null) {
+        expect(nextIds, isNot(equals(prevOrder)));
+      }
+      if (avoidFirst != null) {
+        expect(nextIds.first, isNot(equals(avoidFirst)));
+      }
+      prevOrder = nextIds;
+      avoidFirst = nextIds.last;
+    }
+
+    // Adversarial RNG always returning 0 must still satisfy all guards via fallback.
+    final zeroRng = _ZeroRandom();
+    final small = hiragana.take(3).toList();
+    final smallNatural = [for (final c in small) c.id];
+    final firstSmall = buildShuffledKanaQuizOrder(
+      small,
+      zeroRng,
+      previousOrderIds: smallNatural,
+      avoidFirstId: smallNatural.first,
+    );
+    expect([for (final c in firstSmall) c.id], isNot(equals(smallNatural)));
+    expect(firstSmall.first.id, isNot(equals(smallNatural.first)));
+
+    final zeroHiragana = buildShuffledKanaQuizOrder(
+      hiragana,
+      zeroRng,
+      previousOrderIds: naturalIds,
+      avoidFirstId: naturalIds.first,
+    );
+    expect([for (final c in zeroHiragana) c.id], isNot(equals(naturalIds)));
+    expect(zeroHiragana.first.id, isNot(equals(naturalIds.first)));
+  });
+
+  testWidgets('KanaLabScreen Quiz uses shuffled non-aiueo order and reshuffles on re-entry and script switch',
+      (tester) async {
+    String currentQuizGlyph() {
+      final glyphText = tester
+          .widgetList<Text>(find.byType(Text))
+          .firstWhere((t) => t.style?.fontSize == 96);
+      return glyphText.data!;
+    }
+
+    Future<void> scrollAndTap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pump();
+      await tester.tap(finder);
+    }
+
+    await pumpUntilReady(tester, KanaLabScreen(random: math.Random(42)));
+    await scrollAndTap(find.text('Quiz'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    final byGlyph = {for (final c in hiragana) c.glyph: c};
+    final seen = <String>[];
+    for (var i = 0; i < 6; i++) {
+      final glyph = currentQuizGlyph();
+      expect(byGlyph.containsKey(glyph), isTrue);
+      seen.add(glyph);
+
+      final romaji = byGlyph[glyph]!.romaji;
+      await scrollAndTap(find.text(romaji));
+      await flushAsync(tester);
+      expect(tester.takeException(), isNull);
+
+      await scrollAndTap(find.text('Next question'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
+
+    expect(seen, isNot(equals(['あ', 'い', 'う', 'え', 'お', 'か'])));
+    expect(seen.toSet().length, 6);
+
+    final lastQuizGlyphBeforeLeave = currentQuizGlyph();
+    await scrollAndTap(find.text('Draw'));
+    await tester.pump();
+    await scrollAndTap(find.text('Quiz'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    final reenteredGlyph = currentQuizGlyph();
+    expect(reenteredGlyph, isNot(equals(lastQuizGlyphBeforeLeave)));
+
+    await scrollAndTap(find.text('Katakana'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final katakanaGlyphs = {for (final c in katakana) c.glyph};
+    expect(katakanaGlyphs.contains(currentQuizGlyph()), isTrue);
+  });
+}
+
+class _ZeroRandom implements math.Random {
+  @override
+  bool nextBool() => false;
+
+  @override
+  double nextDouble() => 0.0;
+
+  @override
+  int nextInt(int max) => 0;
 }

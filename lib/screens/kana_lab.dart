@@ -12,6 +12,84 @@ import '../ui/tokens.dart';
 
 enum _KanaMode { draw, quiz, chart }
 
+bool _matchesKanaOrder(List<KanaCard> cards, List<String> ids) {
+  if (cards.length != ids.length) return false;
+  for (var i = 0; i < cards.length; i++) {
+    if (cards[i].id != ids[i]) return false;
+  }
+  return true;
+}
+
+/// Builds a shuffled quiz order for [cards] that never matches the natural
+/// (`aiueo`) sequence, never matches [previousOrderIds], and avoids starting
+/// with [avoidFirstId].
+List<KanaCard> buildShuffledKanaQuizOrder(
+  List<KanaCard> cards,
+  math.Random random, {
+  List<String>? previousOrderIds,
+  String? avoidFirstId,
+}) {
+  if (cards.length <= 1) return List<KanaCard>.from(cards);
+  final naturalIds = [for (final c in cards) c.id];
+
+  bool isForbidden(List<KanaCard> candidate) {
+    if (_matchesKanaOrder(candidate, naturalIds)) return true;
+    if (previousOrderIds != null &&
+        _matchesKanaOrder(candidate, previousOrderIds)) {
+      return true;
+    }
+    if (avoidFirstId != null && candidate.first.id == avoidFirstId) {
+      return true;
+    }
+    return false;
+  }
+
+  final deck = List<KanaCard>.from(cards);
+  for (var attempt = 0; attempt < 24; attempt++) {
+    deck.shuffle(random);
+    if (!isForbidden(deck)) return deck;
+  }
+
+  void swap(int i, int j) {
+    final tmp = deck[i];
+    deck[i] = deck[j];
+    deck[j] = tmp;
+  }
+
+  // Deterministic fallback when RNG hits repeated/forbidden permutations.
+  if (avoidFirstId != null && deck.first.id == avoidFirstId) {
+    final validIdx = deck.indexWhere((c) => c.id != avoidFirstId);
+    if (validIdx > 0) swap(0, validIdx);
+  }
+  if (!isForbidden(deck)) return deck;
+
+  if (deck.length == 2) {
+    if (avoidFirstId == null || deck[1].id != avoidFirstId) {
+      swap(0, 1);
+    }
+    return deck;
+  }
+
+  // Try tail swaps keeping a valid first item, then different valid heads.
+  for (var i = 1; i < deck.length; i++) {
+    for (var j = i + 1; j < deck.length; j++) {
+      swap(i, j);
+      if (!isForbidden(deck)) return deck;
+      swap(i, j);
+    }
+  }
+  for (var j = 1; j < deck.length; j++) {
+    if (avoidFirstId != null && deck[j].id == avoidFirstId) continue;
+    swap(0, j);
+    if (!isForbidden(deck)) return deck;
+    swap(1, 2);
+    if (!isForbidden(deck)) return deck;
+    swap(1, 2);
+    swap(0, j);
+  }
+  return deck;
+}
+
 /// Anytime Kana Lab: switch Hiragana/Katakana, trace guided KanjiVG strokes,
 /// quiz recognition, or browse the 46-glyph chart.
 class KanaLabScreen extends StatefulWidget {
@@ -20,18 +98,20 @@ class KanaLabScreen extends StatefulWidget {
     this.initialScript = 'hiragana',
     this.topBanner,
     this.embedded = false,
+    this.random,
   });
 
   final String initialScript;
   final Widget? topBanner;
   final bool embedded;
+  final math.Random? random;
 
   @override
   State<KanaLabScreen> createState() => _KanaLabScreenState();
 }
 
 class _KanaLabScreenState extends State<KanaLabScreen> {
-  final _random = math.Random();
+  late final math.Random _random;
   late String _script;
   _KanaMode _mode = _KanaMode.draw;
   int _index = 0;
@@ -39,19 +119,26 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
   int _mastered = 0;
   int _total = 92;
 
-  // Quiz state
+  // Quiz state (decoupled from Draw/Chart sequential _index)
+  List<KanaCard> _quizDeck = const [];
+  int _quizPos = 0;
+  final Map<String, List<String>> _lastQuizOrderByScript = {};
   late List<KanaCard> _quizChoices;
   String? _pickedId;
   int _quizStreak = 0;
 
   List<KanaCard> get _cards => kanaByScript[_script] ?? hiragana;
   KanaCard get _current => _cards[_index.clamp(0, _cards.length - 1)];
+  KanaCard get _currentQuiz => _quizDeck.isEmpty
+      ? _current
+      : _quizDeck[_quizPos.clamp(0, _quizDeck.length - 1)];
 
   @override
   void initState() {
     super.initState();
+    _random = widget.random ?? math.Random();
     _script = widget.initialScript;
-    _buildQuizChoices();
+    _resetQuizDeck();
     _load();
   }
 
@@ -79,16 +166,34 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
     } catch (_) {}
   }
 
-  void _buildQuizChoices() {
+  void _resetQuizDeck({String? avoidFirstId}) {
     if (_cards.isEmpty) {
+      _quizDeck = const [];
+      _quizPos = 0;
+      _buildQuizChoices();
+      return;
+    }
+    _quizDeck = buildShuffledKanaQuizOrder(
+      _cards,
+      _random,
+      previousOrderIds: _lastQuizOrderByScript[_script],
+      avoidFirstId: avoidFirstId,
+    );
+    _lastQuizOrderByScript[_script] = [for (final c in _quizDeck) c.id];
+    _quizPos = 0;
+    _buildQuizChoices();
+  }
+
+  void _buildQuizChoices() {
+    if (_cards.isEmpty || _quizDeck.isEmpty) {
       _quizChoices = const [];
       _pickedId = null;
       return;
     }
-    final safeIdx = _index.clamp(0, _cards.length - 1);
-    final pool = List<KanaCard>.from(_cards)..removeAt(safeIdx);
-    pool.shuffle(_random);
-    _quizChoices = [_current, ...pool.take(3)]..shuffle(_random);
+    final target = _currentQuiz;
+    final pool = _cards.where((c) => c.id != target.id).toList()
+      ..shuffle(_random);
+    _quizChoices = [target, ...pool.take(3)]..shuffle(_random);
     _pickedId = null;
   }
 
@@ -97,26 +202,42 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
     setState(() {
       _script = script;
       _index = 0;
-      _buildQuizChoices();
+      _resetQuizDeck();
     });
   }
 
   void _nextChar([int delta = 1]) {
     setState(() {
       _index = (_index + delta + _cards.length) % _cards.length;
-      _buildQuizChoices();
+    });
+  }
+
+  void _nextQuizQuestion() {
+    setState(() {
+      if (_quizDeck.isEmpty) {
+        _resetQuizDeck();
+        return;
+      }
+      final prevId = _currentQuiz.id;
+      if (_quizPos + 1 < _quizDeck.length) {
+        _quizPos++;
+        _buildQuizChoices();
+      } else {
+        _resetQuizDeck(avoidFirstId: prevId);
+      }
     });
   }
 
   Future<void> _answerQuiz(KanaCard choice) async {
     if (_pickedId != null) return;
-    final correct = choice.id == _current.id;
+    final target = _currentQuiz;
+    final correct = choice.id == target.id;
     setState(() {
       _pickedId = choice.id;
       _quizStreak = correct ? _quizStreak + 1 : 0;
     });
     try {
-      await AppDatabase.instance.recordKana(_current.id, correct: correct);
+      await AppDatabase.instance.recordKana(target.id, correct: correct);
       final mastery = await AppDatabase.instance.totalKanaMastery();
       if (mounted) {
         setState(() {
@@ -164,10 +285,17 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
               ButtonSegment(value: _KanaMode.chart, label: Text('Chart')),
             ],
             selected: {_mode},
-            onSelectionChanged: (m) => setState(() {
-              _mode = m.first;
-              if (_mode == _KanaMode.quiz) _buildQuizChoices();
-            }),
+            onSelectionChanged: (m) {
+              if (m.first == _mode) return;
+              setState(() {
+                _mode = m.first;
+                if (_mode == _KanaMode.quiz) {
+                  _resetQuizDeck(
+                    avoidFirstId: _quizDeck.isEmpty ? null : _currentQuiz.id,
+                  );
+                }
+              });
+            },
           ),
           const SizedBox(height: KoeSpace.s16),
           if (_mode == _KanaMode.draw) ...[
@@ -224,11 +352,15 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'WHICH SOUND IS THIS?',
-                        style: KoeType.label(scheme.onSurfaceVariant),
+                      Expanded(
+                        child: Text(
+                          'WHICH SOUND IS THIS?',
+                          style: KoeType.label(scheme.onSurfaceVariant),
+                        ),
                       ),
+                      const SizedBox(width: KoeSpace.s8),
                       Text(
                         'Streak $_quizStreak',
                         style: KoeType.number.copyWith(color: scheme.primary),
@@ -237,7 +369,7 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
                   ),
                   const SizedBox(height: KoeSpace.s16),
                   Text(
-                    _current.glyph,
+                    _currentQuiz.glyph,
                     style: KoeType.display.copyWith(fontSize: 96),
                   ),
                   const SizedBox(height: KoeSpace.s24),
@@ -254,7 +386,7 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
                           label: choice.romaji,
                           picked: _pickedId != null,
                           isThisPicked: _pickedId == choice.id,
-                          isCorrect: choice.id == _current.id,
+                          isCorrect: choice.id == _currentQuiz.id,
                           successColor: KoeColor.success(brightness),
                           dangerColor: KoeColor.danger(brightness),
                           onTap: () => _answerQuiz(choice),
@@ -267,7 +399,7 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
             if (_pickedId != null) ...[
               const SizedBox(height: KoeSpace.s12),
               FilledButton(
-                onPressed: () => _nextChar(1),
+                onPressed: _nextQuizQuestion,
                 child: const Text('Next question'),
               ),
             ],
