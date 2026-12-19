@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../ui/koe_craft.dart';
 import '../ui/page.dart';
 import '../ui/review_heatmap.dart';
+import '../ui/settings_sheet.dart';
 import '../ui/tokens.dart';
 import 'anki_study.dart';
 import 'dictionary_screen.dart';
@@ -190,6 +191,15 @@ class _TodayScreenState extends State<TodayScreen> {
         icon: Icon(
           isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
         ),
+      ),
+      IconButton(
+        tooltip: 'Study settings',
+        onPressed: () async {
+          HapticFeedback.selectionClick();
+          await showKoeSettingsSheet(context);
+          if (mounted) _load();
+        },
+        icon: const Icon(Icons.tune_rounded),
       ),
     ];
 

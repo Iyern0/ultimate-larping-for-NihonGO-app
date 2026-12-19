@@ -10,9 +10,10 @@ import '../data/naturalness.dart';
 import '../data/prompts.dart';
 import '../services/mora.dart';
 import '../theme.dart';
-import '../ui/furigana.dart';
 import '../ui/koe_craft.dart';
 import '../ui/page.dart';
+import '../ui/shadow_loop_bar.dart';
+import '../ui/tappable_jp_text.dart';
 import '../ui/tokens.dart';
 
 enum _SpeakMode { prompts, fillers, retell }
@@ -504,7 +505,7 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
                 ],
               ),
               const SizedBox(height: KoeSpace.s16),
-              FuriganaText(
+              TappableJpText(
                 _prompt.furiganaTarget,
                 style: KoeType.title.copyWith(
                   fontSize: 26,
@@ -542,6 +543,8 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
+              const SizedBox(height: KoeSpace.s12),
+              ShadowLoopBar(ttsText: _prompt.target),
             ],
           ),
         ),

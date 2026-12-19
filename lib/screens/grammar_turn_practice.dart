@@ -7,6 +7,8 @@ import '../data/scheduler.dart';
 import '../services/fsrs.dart';
 import '../theme.dart';
 import '../ui/page.dart';
+import '../ui/shadow_loop_bar.dart';
+import '../ui/tappable_jp_text.dart';
 import '../ui/tokens.dart';
 
 /// Chat roleplay turn: hear the incoming line, pick who you are talking to
@@ -254,7 +256,7 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
             ],
           ),
           const SizedBox(height: KoeSpace.s12),
-          Text(
+          TappableJpText(
             turn.promptJp,
             style: KoeType.title.copyWith(fontSize: 25, height: 1.45),
           ),
@@ -352,7 +354,7 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
             ],
           ),
           const SizedBox(height: KoeSpace.s12),
-          Text(
+          TappableJpText(
             reply.jp,
             style: KoeType.title.copyWith(fontSize: 25, height: 1.45),
           ),
@@ -394,6 +396,11 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
               ],
             ),
           ],
+          const SizedBox(height: KoeSpace.s12),
+          ShadowLoopBar(
+            audioAsset: reply.audioAsset,
+            ttsText: reply.jp,
+          ),
         ],
       ),
     );

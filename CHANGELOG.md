@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 — 2026-12-19
+
+- **Offline Japanese TTS (`B1`, `lib/services/tts.dart`)**: Lazy `ja-JP` neural/OS speech playback wired into `WordDetailSheet` (`Listen` / `Slow` + example speakers), `WordsScreen`, `GrammarPatternScreen`, and `AnkiStudyScreen` (preserving `'Audio missing'` alongside a new `'Read aloud'` chip and auto-speak fallback when clip audio is absent).
+- **Japanese Conjugation + Deinflector Engine (`B3`, `lib/services/conjugation.dart`)**: Pure-Dart conjugate + deinflect engine covering Godan (`行く` exception), Ichidan, `する`, `来る`, `い`-adj (`いい` exception), and `な`-adj forms plus casual spoken contractions (`〜てる`, `〜ちゃう`, `〜ちゃった`, `〜とく`, `〜なきゃ`) across a `40`-word Sprint pool.
+- **Yomitan-Style Tap-Any-Word Lookup (`F1`, `lib/ui/tappable_jp_text.dart`)**: Tap any Japanese word or conjugated verb inside `GrammarLessonScreen`, `GrammarTurnPractice`, `SpeakingDrillScreen`, `GrammarPatternScreen`, `ConjugationSprintScreen`, or revealed Anki cards (`CardFace` / `AnkiStudyScreen`) to open `WordDetailSheet` with automatic deinflection, pitch accent, audio, and `+ Save to My Deck`.
+- **60-Second Reflex Conjugation Sprint (`F2`, `lib/screens/conjugation_sprint.dart`)**: Timed/untimed rapid conjugation drill launched from `GrammarUnitsScreen` (`60s Reflex Sprint`) with category filters, streak tracking, auto-TTS reveal, and a missed-forms review list.
+- **1-Tap A/B Shadow Loop (`F3`, `lib/ui/shadow_loop_bar.dart`)**: Plays native audio (asset clip or TTS) → records your voice with live waveform → plays *Native → You* back-to-back in `GrammarLessonScreen`, `GrammarTurnPractice`, and `SpeakingDrillScreen`.
+- **Mobile Study Settings Sheet (`F5`, `lib/ui/settings_sheet.dart`)**: Calm modal settings drawer on `TodayScreen` for FSRS retention target (`85%`/`90%`/`95%`), daily new-card cap (`10`–`50`), TTS speed (`0.75×`–`1.15×`) + `Test voice`, auto-play, romaji toggle, and Midnight Mist / Soft Calm Daylight switch.
+
 ## 0.15.1 — 2026-12-19
 
 - **Fixed Grammar `End` & System Back Exit**: Replaced `Navigator.maybePop()` calls in `GrammarTurnPractice` and `GrammarLessonScreen` (which were blocked by `KoePage`'s `PopScope(canPop: false)`) with `Navigator.pop()` so tapping `End` or pressing system Back exits cleanly from every Grammar session and stage.

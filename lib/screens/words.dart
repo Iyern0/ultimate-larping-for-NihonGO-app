@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/database.dart';
 import '../data/library.dart';
 import '../services/fsrs.dart';
+import '../services/tts.dart';
 import '../theme.dart';
 import '../ui/furigana.dart';
 import '../ui/koe_craft.dart';
@@ -361,13 +362,30 @@ class _WordSheetState extends State<WordSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(word.word, style: KoeType.display.copyWith(fontSize: 44)),
-            const SizedBox(height: KoeSpace.s4),
-            Text(
-              [word.reading, word.romaji]
-                  .where((s) => s.isNotEmpty)
-                  .join('  ·  '),
-              style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(word.word, style: KoeType.display.copyWith(fontSize: 44)),
+                      const SizedBox(height: KoeSpace.s4),
+                      Text(
+                        [word.reading, word.romaji]
+                            .where((s) => s.isNotEmpty)
+                            .join('  ·  '),
+                        style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: 'Listen',
+                  onPressed: () => TtsService.instance.speak(word.word),
+                  icon: const Icon(Icons.volume_up_rounded),
+                ),
+              ],
             ),
             const SizedBox(height: KoeSpace.s16),
             if (!_revealed)
@@ -526,6 +544,14 @@ class _WordStudyScreenState extends State<WordStudyScreen> {
                           style: KoeType.title.copyWith(
                             color: scheme.primary,
                             fontSize: 17,
+                          ),
+                        ),
+                        const SizedBox(height: KoeSpace.s8),
+                        Center(
+                          child: OutlinedButton.icon(
+                            onPressed: () => TtsService.instance.speak(_word.word),
+                            icon: const Icon(Icons.volume_up_rounded, size: 18),
+                            label: const Text('Listen'),
                           ),
                         ),
                         if (_revealed) ...[

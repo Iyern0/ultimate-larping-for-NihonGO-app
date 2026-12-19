@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../ui/koe_craft.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
+import 'conjugation_sprint.dart';
 import 'grammar_hub.dart';
 import 'grammar_lesson.dart';
 import 'grammar_library.dart';
@@ -252,6 +253,61 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
                             fontSize: 13,
                             color: scheme.onSurfaceVariant,
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: KoeSpace.s12),
+
+                // 60s Reflex Conjugation Sprint card
+                KoePressable(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ConjugationSprintScreen(),
+                    ),
+                  ),
+                  borderRadius: BorderRadius.circular(KoeRadius.field),
+                  child: Container(
+                    padding: const EdgeInsets.all(KoeSpace.s16),
+                    decoration: koeElevatedSurface(
+                      brightness,
+                      scheme.surfaceContainerLow,
+                      scheme.outline,
+                      radius: KoeRadius.field,
+                    ),
+                    child: Row(
+                      children: [
+                        KoeHankoStamp(
+                          glyph: '瞬',
+                          color: KoeColor.gold(brightness),
+                          size: 40,
+                        ),
+                        const SizedBox(width: KoeSpace.s12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '60s Reflex Sprint',
+                                style: KoeType.title.copyWith(fontSize: 16),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Fast verb contractions (~てる, ~ちゃう, ~とく)',
+                                style: KoeType.body.copyWith(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: KoeSpace.s8),
+                        Icon(
+                          Icons.bolt_rounded,
+                          color: KoeColor.gold(brightness),
+                          size: 20,
                         ),
                       ],
                     ),

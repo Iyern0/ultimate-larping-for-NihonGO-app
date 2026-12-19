@@ -5,6 +5,7 @@ import '../services/fsrs.dart';
 import '../theme.dart';
 import 'furigana.dart';
 import 'koe_craft.dart';
+import 'tappable_jp_text.dart';
 import 'tokens.dart';
 
 /// One card, used by drills. The front is a guess and nothing else; the
@@ -22,6 +23,7 @@ class CardFace extends StatelessWidget {
     this.translation,
     this.chips = const [],
     this.extra,
+    this.tappable = false,
   });
 
   final String prompt;
@@ -33,6 +35,7 @@ class CardFace extends StatelessWidget {
   final String? translation;
   final List<String> chips;
   final Widget? extra;
+  final bool tappable;
 
   @override
   Widget build(BuildContext context) {
@@ -80,11 +83,18 @@ class CardFace extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      FuriganaText(
-                        example!,
-                        textAlign: TextAlign.center,
-                        style: KoeType.title.copyWith(fontSize: 17),
-                      ),
+                      if (tappable)
+                        TappableJpText(
+                          example!,
+                          textAlign: TextAlign.center,
+                          style: KoeType.title.copyWith(fontSize: 17),
+                        )
+                      else
+                        FuriganaText(
+                          example!,
+                          textAlign: TextAlign.center,
+                          style: KoeType.title.copyWith(fontSize: 17),
+                        ),
                       if (translation != null) ...[
                         const SizedBox(height: KoeSpace.s4),
                         Text(

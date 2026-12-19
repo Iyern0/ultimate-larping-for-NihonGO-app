@@ -59,5 +59,15 @@ void main() {
 
     final chunks = await dict.spokenChunksForText('食べる');
     expect(chunks, isNotEmpty);
+
+    final deinflectedEat = await dict.lookupSurface('食べちゃった');
+    expect(deinflectedEat?.word.headword, '食べる');
+    expect(deinflectedEat?.inflectionNote, isNotNull);
+
+    final deinflectedGo = await dict.lookupSurface('行かなかった');
+    expect(deinflectedGo?.word.headword, '行く');
+
+    final offsetHit = await dict.lookupAtOffset('昨日、寿司を食べちゃった！', 6);
+    expect(offsetHit?.word.headword, '食べる');
   });
 }

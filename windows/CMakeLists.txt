@@ -57,6 +57,7 @@ add_subdirectory("runner")
 # them to the application.
 # Repo-local NuGet fetcher avoids legacy nuget.exe failing on %LOCALAPPDATA%\NuGet\Migrations.
 set(NUGET "${CMAKE_CURRENT_SOURCE_DIR}/tool/nuget_fetch.cmd" CACHE FILEPATH "Repo-local NuGet fetcher" FORCE)
+set(NUGET_EXE "${CMAKE_CURRENT_SOURCE_DIR}/tool/nuget_fetch.cmd" CACHE FILEPATH "Repo-local NuGet fetcher" FORCE)
 include(flutter/generated_plugins.cmake)
 
 

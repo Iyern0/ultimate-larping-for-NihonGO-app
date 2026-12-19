@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/database.dart';
 import '../data/dictionary_db.dart';
+import '../services/tts.dart';
 import '../theme.dart';
 import 'pitch_accent.dart';
 import 'tokens.dart';
@@ -11,6 +12,7 @@ Future<void> showWordDetailSheet(
   BuildContext context, {
   DictWord? word,
   String? kanjiChar,
+  String? inflectionNote,
   VoidCallback? onKanjiChanged,
 }) {
   return showModalBottomSheet<void>(
@@ -20,6 +22,7 @@ Future<void> showWordDetailSheet(
     builder: (_) => _WordDetailSheet(
       word: word,
       kanjiChar: kanjiChar,
+      inflectionNote: inflectionNote,
       onKanjiChanged: onKanjiChanged,
     ),
   );
@@ -29,11 +32,13 @@ class _WordDetailSheet extends StatefulWidget {
   const _WordDetailSheet({
     this.word,
     this.kanjiChar,
+    this.inflectionNote,
     this.onKanjiChanged,
   });
 
   final DictWord? word;
   final String? kanjiChar;
+  final String? inflectionNote;
   final VoidCallback? onKanjiChanged;
 
   @override
@@ -195,6 +200,28 @@ class _WordDetailSheetState extends State<_WordDetailSheet> {
                 ),
               ),
               if (word != null) ...[
+                if (widget.inflectionNote != null &&
+                    widget.inflectionNote!.isNotEmpty) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: KoeSpace.s12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: koeSurface(
+                        scheme.primary.withValues(alpha: 0.14),
+                        Colors.transparent,
+                        radius: KoeRadius.chip,
+                      ),
+                      child: Text(
+                        widget.inflectionNote!,
+                        style: KoeType.label(scheme.primary),
+                      ),
+                    ),
+                  ),
+                ],
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -219,6 +246,29 @@ class _WordDetailSheetState extends State<_WordDetailSheet> {
                     ),
                     if (word.jlpt != null)
                       _Badge(label: 'N${word.jlpt}', color: scheme.primary),
+                  ],
+                ),
+                const SizedBox(height: KoeSpace.s12),
+                Wrap(
+                  spacing: KoeSpace.s8,
+                  runSpacing: KoeSpace.s8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => TtsService.instance.speak(
+                        word.headword,
+                        rateMultiplier: 1.0,
+                      ),
+                      icon: const Icon(Icons.volume_up_rounded, size: 18),
+                      label: const Text('Listen'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => TtsService.instance.speak(
+                        word.headword,
+                        rateMultiplier: 0.72,
+                      ),
+                      icon: const Icon(Icons.slow_motion_video_rounded, size: 18),
+                      label: const Text('Slow'),
+                    ),
                   ],
                 ),
                 const SizedBox(height: KoeSpace.s12),
@@ -348,23 +398,37 @@ class _WordDetailSheetState extends State<_WordDetailSheet> {
                         scheme.outline,
                         radius: KoeRadius.field,
                       ),
-                      child: Column(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            ex.jp,
-                            style: KoeType.body.copyWith(
-                              fontWeight: FontWeight.w600,
-                              height: 1.5,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  ex.jp,
+                                  style: KoeType.body.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.5,
+                                  ),
+                                ),
+                                const SizedBox(height: KoeSpace.s4),
+                                Text(
+                                  ex.en,
+                                  style: KoeType.body.copyWith(
+                                    fontSize: 13,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: KoeSpace.s4),
-                          Text(
-                            ex.en,
-                            style: KoeType.body.copyWith(
-                              fontSize: 13,
-                              color: scheme.onSurfaceVariant,
-                            ),
+                          IconButton(
+                            tooltip: 'Listen to example',
+                            onPressed: () => TtsService.instance.speak(ex.jp),
+                            icon: const Icon(Icons.volume_up_rounded, size: 19),
+                            color: scheme.primary,
+                            visualDensity: VisualDensity.compact,
                           ),
                         ],
                       ),

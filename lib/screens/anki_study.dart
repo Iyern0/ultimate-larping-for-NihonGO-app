@@ -14,12 +14,14 @@ import '../data/database.dart';
 import '../data/dictionary_db.dart';
 import '../data/scheduler.dart';
 import '../services/fsrs.dart';
+import '../services/tts.dart';
 import '../theme.dart';
 import '../ui/card_face.dart';
 import '../ui/furigana.dart';
 import '../ui/koe_craft.dart';
 import '../ui/page.dart';
 import '../ui/pitch_accent.dart';
+import '../ui/tappable_jp_text.dart';
 import '../ui/tokens.dart';
 import '../ui/word_detail_sheet.dart';
 
@@ -253,6 +255,11 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
       if (playable.isNotEmpty) {
         _autoQueue = playable.length > 1 ? playable.sublist(1) : const [];
         _play(playable.first, keepQueue: true);
+      } else {
+        TtsService.instance.speak(
+          _ttsTargetForCard(card),
+          rateMultiplier: _playbackRate,
+        );
       }
     }
   }
@@ -340,10 +347,19 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
       if (playable.isNotEmpty) {
         _autoQueue = playable.length > 1 ? playable.sublist(1) : const [];
         _play(playable.first, keepQueue: true);
+      } else {
+        TtsService.instance.speak(
+          _ttsTargetForCard(card),
+          rateMultiplier: _playbackRate,
+        );
       }
-    } else if (_autoPlay && _studyMode == _AnkiStudyMode.listen) {
-      // In listen mode audio already played on front; replay on reveal only if nothing playing.
     }
+  }
+
+  String _ttsTargetForCard(_StudyCard card) {
+    final frontLine = _plainHeadword(_parts(card.front).text);
+    if (frontLine.isNotEmpty) return frontLine;
+    return _plainHeadword(_parts(card.back).text);
   }
 
   Future<void> _toggleAutoPlay() async {
@@ -1111,7 +1127,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (promptSection != null && promptSection.isNotEmpty) ...[
-            FuriganaText(
+            TappableJpText(
               promptSection,
               textAlign: TextAlign.center,
               style: KoeType.title.copyWith(
@@ -1129,7 +1145,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
             const SizedBox(height: KoeSpace.s16),
           ],
           if (primaryAnswer.isNotEmpty)
-            FuriganaText(
+            TappableJpText(
               primaryAnswer,
               textAlign: TextAlign.center,
               style: KoeType.title.copyWith(
@@ -1147,7 +1163,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
           if (detailLines.isNotEmpty) ...[
             const SizedBox(height: KoeSpace.s12),
             for (var i = 0; i < detailLines.length; i++) ...[
-              FuriganaText(
+              TappableJpText(
                 detailLines[i],
                 textAlign: TextAlign.center,
                 style: KoeType.body.copyWith(
@@ -1182,7 +1198,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    TappableJpText(
                       chunk.jp,
                       style: KoeType.body.copyWith(
                         fontSize: 14,
@@ -1200,10 +1216,12 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
                 ),
               ),
           ],
-          if (clips.isNotEmpty) ...[
-            const SizedBox(height: KoeSpace.s12),
-            _soundAndShadowRow(clips, scheme),
-          ],
+          const SizedBox(height: KoeSpace.s12),
+          _soundAndShadowRow(
+            clips,
+            scheme,
+            ttsFallback: _ttsTargetForCard(card),
+          ),
           if (kanjiChips.isNotEmpty) ...[
             const SizedBox(height: KoeSpace.s16),
             Wrap(
@@ -1248,7 +1266,12 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     );
   }
 
-  Widget _soundAndShadowRow(List<String> names, ColorScheme scheme) {
+  Widget _soundAndShadowRow(
+    List<String> names,
+    ColorScheme scheme, {
+    required String ttsFallback,
+  }) {
+    final hasPlayableClip = names.any((n) => _mediaPaths[n] != null);
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: KoeSpace.s8,
@@ -1259,6 +1282,19 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
             name: names[i],
             label: names.length == 1 ? 'Play' : 'Play ${i + 1}',
             scheme: scheme,
+          ),
+        if (!hasPlayableClip && ttsFallback.isNotEmpty)
+          OutlinedButton.icon(
+            onPressed: () => TtsService.instance.speak(
+              ttsFallback,
+              rateMultiplier: _playbackRate,
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            icon: const Icon(Icons.record_voice_over_rounded, size: 18),
+            label: const Text('Read aloud'),
           ),
         OutlinedButton(
           onPressed: _toggleSpeed,

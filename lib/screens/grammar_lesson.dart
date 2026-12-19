@@ -7,6 +7,8 @@ import '../data/grammar_turns.dart';
 import '../theme.dart';
 import '../ui/koe_craft.dart';
 import '../ui/page.dart';
+import '../ui/shadow_loop_bar.dart';
+import '../ui/tappable_jp_text.dart';
 import '../ui/tokens.dart';
 import 'grammar_turn_practice.dart';
 
@@ -286,7 +288,7 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              TappableJpText(
                 _lesson.model.jp,
                 style: KoeType.title.copyWith(fontSize: 24, height: 1.35),
               ),
@@ -309,6 +311,11 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
               ),
               const SizedBox(height: KoeSpace.s12),
               _playRow(_lesson.model.audioPath, 'Hear it'),
+              const SizedBox(height: KoeSpace.s8),
+              ShadowLoopBar(
+                audioAsset: _lesson.model.audioPath,
+                ttsText: _lesson.model.jp,
+              ),
             ],
           ),
         ),
@@ -567,7 +574,7 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              TappableJpText(
                 _lesson.friend.jp,
                 style: KoeType.title.copyWith(fontSize: 20, height: 1.35),
               ),
@@ -650,13 +657,13 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
         child: _chatBubble(
           outgoing: true,
           borderColor: border,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                reply.jp,
-                style: KoeType.title.copyWith(fontSize: 17, height: 1.35),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reply.jp,
+                  style: KoeType.title.copyWith(fontSize: 17, height: 1.35),
+                ),
               if (showState && picked) ...[
                 const SizedBox(height: KoeSpace.s4),
                 Text(
@@ -688,12 +695,17 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              TappableJpText(
                 _lesson.model.jp,
                 style: KoeType.title.copyWith(fontSize: 22, height: 1.35),
               ),
               const SizedBox(height: KoeSpace.s8),
               _playRow(_lesson.model.audioPath, 'Play the model'),
+              const SizedBox(height: KoeSpace.s8),
+              ShadowLoopBar(
+                audioAsset: _lesson.model.audioPath,
+                ttsText: _lesson.model.jp,
+              ),
             ],
           ),
         ),
@@ -763,7 +775,7 @@ class _GrammarLessonScreenState extends State<GrammarLessonScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              TappableJpText(
                 _lesson.model.jp,
                 style: KoeType.title.copyWith(fontSize: 20, height: 1.35),
               ),

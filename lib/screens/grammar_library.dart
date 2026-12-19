@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../data/library.dart';
-import '../ui/furigana.dart';
+import '../services/tts.dart';
 import '../ui/page.dart';
+import '../ui/tappable_jp_text.dart';
 import '../ui/tokens.dart';
 import '../widgets.dart';
 
@@ -273,25 +274,38 @@ class GrammarPatternScreen extends StatelessWidget {
                 scheme.outline,
                 radius: KoeRadius.field,
               ),
-              child: Column(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FuriganaText(
-                    example.furigana.isNotEmpty
-                        ? example.furigana
-                        : example.japanese,
-                    style: KoeType.body.copyWith(fontSize: 18, height: 1.6),
-                  ),
-                  if (example.english.isNotEmpty) ...[
-                    const SizedBox(height: KoeSpace.s4),
-                    Text(
-                      example.english,
-                      style: KoeType.body.copyWith(
-                        fontSize: 13,
-                        color: scheme.onSurfaceVariant,
-                      ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TappableJpText(
+                          example.furigana.isNotEmpty
+                              ? example.furigana
+                              : example.japanese,
+                          style: KoeType.body.copyWith(fontSize: 18, height: 1.6),
+                        ),
+                        if (example.english.isNotEmpty) ...[
+                          const SizedBox(height: KoeSpace.s4),
+                          Text(
+                            example.english,
+                            style: KoeType.body.copyWith(
+                              fontSize: 13,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
+                  ),
+                  IconButton(
+                    tooltip: 'Listen',
+                    onPressed: () => TtsService.instance.speak(example.japanese),
+                    icon: const Icon(Icons.volume_up_rounded, size: 20),
+                    color: scheme.primary,
+                  ),
                 ],
               ),
             ),

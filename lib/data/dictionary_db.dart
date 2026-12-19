@@ -7,6 +7,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../services/conjugation.dart';
+
 /// A common Japanese word entry from the offline Common Core dictionary.
 class DictWord {
   const DictWord({
@@ -145,6 +147,72 @@ class DictionaryDatabase {
     } finally {
       _opening = null;
     }
+  }
+
+  /// Exact dictionary lookup with conjugation deinflection fallback.
+  Future<({DictWord word, String? inflectionNote})?> lookupSurface(
+    String raw,
+  ) async {
+    final clean = raw
+        .replaceAll(RegExp(r'[\s。、,.!?！？「」『』（）()\-\u3000]'), '')
+        .trim();
+    if (clean.isEmpty) return null;
+    final d = await db;
+
+    Future<DictWord?> findExact(String target) async {
+      final rows = await d.rawQuery(
+        '''
+        SELECT id, kanji, reading, romaji, gloss, jlpt, pitch
+        FROM words
+        WHERE kanji = ? OR reading = ?
+        ORDER BY CASE WHEN kanji = ? THEN 0 ELSE 1 END, COALESCE(jlpt, 0) DESC, id ASC
+        LIMIT 1
+        ''',
+        [target, target, target],
+      );
+      return rows.isEmpty ? null : _mapWord(rows.first);
+    }
+
+    final direct = await findExact(clean);
+    if (direct != null) return (word: direct, inflectionNote: null);
+
+    for (final cand in ConjugationEngine.deinflect(clean)) {
+      final hit = await findExact(cand.baseForm);
+      if (hit != null) {
+        return (
+          word: hit,
+          inflectionNote: 'from ${hit.headword} · ${cand.reason}',
+        );
+      }
+    }
+    return null;
+  }
+
+  /// Yomitan-style longest-match scan around [charIndex] inside unspaced Japanese
+  /// text, checking inflected forms as well as dictionary headwords.
+  Future<({DictWord word, String? inflectionNote})?> lookupAtOffset(
+    String plainText,
+    int charIndex,
+  ) async {
+    if (plainText.isEmpty) return null;
+    final clamped = charIndex.clamp(0, plainText.length - 1);
+    final starts = <int>[
+      clamped,
+      for (var back = 1; back <= 3; back++)
+        if (clamped - back >= 0) clamped - back,
+    ];
+    const maxLen = 9;
+    for (final start in starts) {
+      final cap = (plainText.length - start).clamp(1, maxLen);
+      for (var len = cap; len >= 1; len--) {
+        // Avoid single-hiragana particle stealing a match before trying longer
+        final sub = plainText.substring(start, start + len);
+        if (RegExp(r'^[\s。、,.!?！？「」『』（）()]+$').hasMatch(sub)) continue;
+        final hit = await lookupSurface(sub);
+        if (hit != null) return hit;
+      }
+    }
+    return null;
   }
 
   /// Extracts unique CJK ideographs (`U+4E00..U+9FFF`) in display order.

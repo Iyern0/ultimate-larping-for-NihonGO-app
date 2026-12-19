@@ -13,6 +13,7 @@ import 'package:koe/data/database.dart';
 import 'package:koe/data/dictionary_db.dart';
 import 'package:koe/data/grammar_patterns.dart';
 import 'package:koe/screens/anki_study.dart';
+import 'package:koe/screens/conjugation_sprint.dart';
 import 'package:koe/screens/deck_browser.dart';
 import 'package:koe/screens/decks.dart';
 import 'package:koe/screens/dictionary_screen.dart';
@@ -32,6 +33,8 @@ import 'package:koe/screens/today.dart';
 import 'package:koe/screens/vocab_hub.dart';
 import 'package:koe/screens/words.dart';
 import 'package:koe/theme.dart';
+import 'package:koe/ui/shadow_loop_bar.dart';
+import 'package:koe/ui/tappable_jp_text.dart';
 
 void main() {
   late Directory docsDir;
@@ -68,6 +71,10 @@ void main() {
     messenger.setMockMethodCallHandler(
       const MethodChannel('com.llfbandit.record/messages'),
       (call) async => call.method == 'hasPermission' ? false : null,
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('flutter_tts'),
+      (call) async => 1,
     );
 
     await AppDatabase.instance.resetForTest();
@@ -273,6 +280,7 @@ void main() {
       const ProgressHubScreen(),
       const DictionaryScreen(),
       const WordsScreen(),
+      const ConjugationSprintScreen(),
     ];
 
     for (final brightness in [Brightness.dark, Brightness.light]) {
@@ -346,6 +354,12 @@ void main() {
   testWidgets('GrammarUnitsScreen lists Mixed Conversation and the six units at 360x640', (tester) async {
     await pumpUntilReady(tester, const GrammarUnitsScreen());
     expect(find.text('Mixed Conversation'), findsOneWidget);
+    expect(find.text('60s Reflex Sprint'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('React'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('React'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Ask for what you need'),
@@ -580,5 +594,81 @@ void main() {
 
     // Silence unmocked UUID audioplayers channel exceptions during disposal.
     while (tester.takeException() != null) {}
+  });
+
+  testWidgets('ConjugationSprintScreen walks setup -> reveal -> grade -> done cleanly',
+      (tester) async {
+    await pumpUntilReady(tester, const ConjugationSprintScreen());
+    expect(find.text('Start Sprint'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Untimed'));
+    await tester.tap(find.text('Untimed'));
+    await tester.pump();
+    await tester.tap(find.text('Start Sprint'));
+    await tester.pump();
+
+    expect(find.text('Reveal answer'), findsOneWidget);
+    await tester.tap(find.text('Reveal answer'));
+    await tester.pump();
+
+    expect(find.text('Got it!'), findsOneWidget);
+    await tester.tap(find.text('Got it!'));
+    await tester.pump();
+    expect(find.text('✓ 1  ·  Streak 1'), findsOneWidget);
+
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    expect(find.text('1 / 1'), findsOneWidget);
+    expect(find.text('Sprint Again'), findsOneWidget);
+  });
+
+  testWidgets('TodayScreen Settings sheet opens and persists retention + daily new cap',
+      (tester) async {
+    await pumpUntilReady(tester, const TodayScreen());
+    await tester.tap(find.byTooltip('Study settings'));
+    await flushAsync(tester);
+
+    expect(find.text('Study Settings'), findsOneWidget);
+    await tester.tap(find.text('20 / day'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+    await tester.pump();
+    await tester.tap(find.text('95%'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+    await tester.pump();
+
+    final savedNew = await tester.runAsync(
+      () => AppDatabase.instance.getIntSetting('fsrs_new_per_day', defaultValue: 10),
+    );
+    final savedRet = await tester.runAsync(
+      () => AppDatabase.instance.getDoubleSetting('fsrs_retention_target', defaultValue: 0.9),
+    );
+    expect(savedNew, 20);
+    expect(savedRet, closeTo(0.95, 0.001));
+  });
+
+  testWidgets('TappableJpText opens WordDetailSheet with deinflected word and ShadowLoopBar renders cleanly',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    await tester.pumpWidget(
+      wrapScreen(
+        const Scaffold(
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TappableJpText('食べちゃった', style: TextStyle(fontSize: 22)),
+              SizedBox(height: 16),
+              ShadowLoopBar(ttsText: '食べちゃった'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Shadow Loop'), findsOneWidget);
+    await tester.tap(find.byType(TappableJpText));
+    await flushAsync(tester);
+
+    expect(find.text('食べる'), findsOneWidget);
   });
 }
