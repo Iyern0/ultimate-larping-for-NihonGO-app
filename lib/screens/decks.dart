@@ -13,7 +13,10 @@ import 'deck_browser.dart';
 
 /// The deck library: everything imported from an `.apkg`, plus the one way in.
 class DecksScreen extends StatefulWidget {
-  const DecksScreen({super.key});
+  const DecksScreen({super.key, this.topBanner, this.headerActions});
+
+  final Widget? topBanner;
+  final List<Widget>? headerActions;
 
   @override
   State<DecksScreen> createState() => _DecksScreenState();
@@ -178,6 +181,8 @@ class _DecksScreenState extends State<DecksScreen> {
     return KoePage(
       eyebrow: 'DECKS',
       jpMark: '札',
+      topBanner: widget.topBanner,
+      actions: widget.headerActions,
       purpose: 'Bring a deck you already own. Koe reads it and keeps it local.',
       scroll: true,
       primary: _busy ? null : 'Import deck',

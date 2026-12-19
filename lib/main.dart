@@ -2,14 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'screens/decks.dart';
 import 'screens/grammar_units.dart';
-import 'screens/kanji_progress.dart';
-import 'screens/speaking_drill.dart';
+import 'screens/progress_hub.dart';
 import 'screens/today.dart';
-import 'screens/words.dart';
+import 'screens/vocab_hub.dart';
 import 'theme.dart';
 import 'ui/tokens.dart';
 
@@ -37,7 +35,7 @@ class KoeApp extends StatelessWidget {
               .copyWith(
             statusBarColor: Colors.transparent,
             systemNavigationBarColor:
-                isDark ? KoeColor.oceanCard : KoeColor.mistCard,
+                isDark ? KoeColor.oceanBg : KoeColor.mistBg,
             systemNavigationBarIconBrightness:
                 isDark ? Brightness.light : Brightness.dark,
           ),
@@ -73,11 +71,9 @@ class _HomeShellState extends State<HomeShell> {
 
   Widget _tab(int index) => switch (index) {
         0 => TodayScreen(onOpenTab: _select),
-        1 => const SpeakingDrillScreen(),
-        2 => const GrammarUnitsScreen(),
-        3 => const WordsScreen(),
-        4 => const DecksScreen(),
-        _ => const KanjiProgressScreen(),
+        1 => const GrammarUnitsScreen(),
+        2 => const VocabHubScreen(),
+        _ => const ProgressHubScreen(),
       };
 
   @override
@@ -113,12 +109,10 @@ class _NavItem {
 }
 
 const _navItems = <_NavItem>[
-  _NavItem('Today', Icons.today_outlined, Icons.today_rounded),
-  _NavItem('Speak', Icons.graphic_eq_outlined, Icons.graphic_eq_rounded),
-  _NavItem('Grammar', Icons.construction_outlined, Icons.construction_rounded),
-  _NavItem('Words', Icons.menu_book_outlined, Icons.menu_book_rounded),
-  _NavItem('Decks', Icons.style_outlined, Icons.style_rounded),
-  _NavItem('Kanji', Icons.translate_outlined, Icons.translate_rounded),
+  _NavItem('Home', Icons.home_outlined, Icons.home_rounded),
+  _NavItem('Grammar', Icons.forum_outlined, Icons.forum_rounded),
+  _NavItem('Vocab', Icons.style_outlined, Icons.style_rounded),
+  _NavItem('Progress', Icons.auto_awesome_outlined, Icons.auto_awesome_rounded),
 ];
 
 class _KoeBottomBar extends StatelessWidget {
@@ -133,20 +127,27 @@ class _KoeBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        border: Border(
-          top: BorderSide(color: scheme.outline, width: 1),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          KoeSpace.s16,
+          KoeSpace.s4,
+          KoeSpace.s16,
+          KoeSpace.s12,
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
+        child: Container(
+          height: 68,
+          decoration: koeElevatedSurface(
+            brightness,
+            scheme.surfaceContainerLow,
+            scheme.outline,
+            radius: 26,
+          ),
           child: Row(
             children: [
               for (var i = 0; i < _navItems.length; i++)
@@ -193,10 +194,12 @@ class _KoeNavButton extends StatelessWidget {
       button: true,
       label: item.label,
       child: InkWell(
+        borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedContainer(
@@ -204,12 +207,12 @@ class _KoeNavButton extends StatelessWidget {
                     ? Duration.zero
                     : const Duration(milliseconds: 160),
                 curve: Curves.easeOutCubic,
-                width: selected ? 44 : 32,
-                height: 28,
+                width: selected ? 48 : 34,
+                height: 26,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: selected
-                      ? activeColor.withValues(alpha: isDark ? 0.20 : 0.14)
+                      ? activeColor.withValues(alpha: isDark ? 0.22 : 0.14)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(KoeRadius.chip),
                 ),
@@ -219,17 +222,16 @@ class _KoeNavButton extends StatelessWidget {
                   color: selected ? activeColor : inactiveColor,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   item.label,
                   maxLines: 1,
                   style: TextStyle(
-                    fontFamily: KoeType.fontSans,
-                    fontSize: 11,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    letterSpacing: 0.1,
+                    fontFamily: KoeType.fontDisplay,
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     color: selected ? activeColor : inactiveColor,
                   ),
                 ),

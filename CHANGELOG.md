@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.15.0 — 2026-12-19
+
+- **Full Crash & Hang Audit (6 Root Causes Fixed)**:
+  - Fixed `RenderBox` / `Expanded`-in-`SingleChildScrollView` crash on `GrammarLibraryScreen` (`scroll: false` on `KoePage`) and horizontal choice-chip overflow (`ListView.separated`) plus error/retry state on load failure.
+  - Eliminated N1 (`1,401` kanji) UI thread freeze on `KanjiProgressScreen` by switching to a lazy `CustomScrollView` + `SliverGrid`.
+  - Moved `835 KB` `patterns.json` + `3.84 MB` `words.json` parsing off the main UI isolate into `Isolate.run` (`lib/data/library.dart`) with `_inFlight` future deduplication.
+  - Added async open locks (`_opening`) to both `AppDatabase` and `DictionaryDatabase`, atomic `.tmp` + rename copy of `assets/koe_dict.db` with `< 1 MB` guard, and safe `getApplicationSupportDirectory()` desktop routing with unit-test fallback.
+  - Removed `PlayerMode.lowLatency` audio freezes on Windows/Android, guarded `stop()`/`dispose()` cleanup calls across `AudioPlayer`/`AudioRecorder`, and moved mic permission check (`hasPermission()`) lazily to tap-time in `SpeakingDrillScreen`.
+  - Added load retry in `WordsScreen`, clamped quiz index in `KanaLabScreen`, and null guards in `GrammarBuilderScreen`.
+- **Soft Calm UI & 4-Tab Navigation**:
+  - Softened **Soft Calm Daylight** & **Midnight Mist** palettes (`theme.dart`, `tokens.dart`) with pill-soft `22px` corners, pastel teal + peach/honey accents, borderless elevated surfaces (`koeElevatedSurface`), and bundled static `Nunito` display typography.
+  - Consolidated bottom navigation into **4 clean tabs**: `Home · Grammar · Vocab (My Decks + Word Bank) · Progress (JLPT Kanji + Kana Lab)` via new `KoeSoftTabs` hubs (`vocab_hub.dart`, `progress_hub.dart`).
+- **SLA Research-Backed Grammar Overhaul (`docs/research/grammar-pedagogy.md`)**:
+  - Added top Featured **Mixed Conversation** (12 interleaved friend & stranger turns across all 6 speech moves, following Suzuki & Sunada 2020) and live Japanese phrase previews on `GrammarUnitsScreen`.
+  - Redesigned `GrammarLessonScreen` with 2-sided chat roleplay bubbles, register playback + hints, 1-tap contraction chips above input, rhythm chunk cards, and `Material`-backed checklists.
+  - Updated `GrammarTurnPractice` with soft pill Friend / Colleague / Stranger switcher, chat bubbles, tappable `OTHER WAYS` chips, and explicit `WHY THIS SOUNDS NATURAL` stance contrast cards.
+
 ## 0.14.0 — 2026-12-19
 
 - **Koe Studio Overhaul (Typography & Palette)**: Bundled self-hosted `Fraunces` (600/700 display titles) and `Plus Jakarta Sans` (400/500/600/700 body/labels/numbers); refined **Deep Ocean Dark** & **Washi Mist Light** contrast pairs with **Vermilion** seal and **Gold** counterpoint accents and soft directional elevation.

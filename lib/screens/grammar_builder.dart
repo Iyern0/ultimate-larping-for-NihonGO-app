@@ -187,7 +187,7 @@ class _GrammarBuilderScreenState extends State<GrammarBuilderScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_step == 0) _buildRuleStep(context, p),
-          if (_step == 1 || _step == 2)
+          if ((_step == 1 || _step == 2) && _currentTile != null)
             _buildTileStep(context, _currentTile!, brightness),
           if (_step == 3) _buildBlankStep(context, p.blank, brightness),
           if (_step == 4) _buildSpeakStep(context, p, scheme),

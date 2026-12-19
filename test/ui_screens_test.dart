@@ -17,6 +17,7 @@ import 'package:koe/screens/decks.dart';
 import 'package:koe/screens/dictionary_screen.dart';
 import 'package:koe/screens/grammar_builder.dart';
 import 'package:koe/screens/grammar_hub.dart';
+import 'package:koe/screens/grammar_library.dart';
 import 'package:koe/data/grammar_lessons.dart';
 import 'package:koe/data/grammar_turns.dart';
 import 'package:koe/screens/grammar_lesson.dart';
@@ -24,8 +25,10 @@ import 'package:koe/screens/grammar_turn_practice.dart';
 import 'package:koe/screens/grammar_units.dart';
 import 'package:koe/screens/kana_lab.dart';
 import 'package:koe/screens/kanji_progress.dart';
+import 'package:koe/screens/progress_hub.dart';
 import 'package:koe/screens/speaking_drill.dart';
 import 'package:koe/screens/today.dart';
+import 'package:koe/screens/vocab_hub.dart';
 import 'package:koe/screens/words.dart';
 import 'package:koe/theme.dart';
 
@@ -168,63 +171,72 @@ void main() {
       );
     });
 
-    for (final size in [const Size(390, 844), const Size(360, 640)]) {
-      final scale = size.width == 360 ? 1.3 : 1.0;
-      await pumpUntilReady(
-        tester,
-        AnkiStudyScreen(key: ValueKey(size), deckId: deckId!, deckName: 'Core 2k'),
-        size: size,
-        textScale: scale,
-      );
+    try {
+      for (final size in [const Size(390, 844), const Size(360, 640)]) {
+        final scale = size.width == 360 ? 1.3 : 1.0;
+        await pumpUntilReady(
+          tester,
+          AnkiStudyScreen(key: ValueKey(size), deckId: deckId!, deckName: 'Core 2k'),
+          size: size,
+          textScale: scale,
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Show answer'), findsOneWidget);
+        expect(find.text('Standard'), findsOneWidget);
+        expect(find.text('Listen'), findsOneWidget);
+        expect(find.text('Speak'), findsOneWidget);
+
+        await tester.tap(find.text('Show answer'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 220));
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Again'), findsOneWidget);
+        expect(find.text('Hard'), findsOneWidget);
+        expect(find.text('Good'), findsOneWidget);
+        expect(find.text('Easy'), findsOneWidget);
+        expect(find.text('1.0×'), findsOneWidget);
+        await tester.ensureVisible(find.text('1.0×'));
+        await tester.tap(find.text('1.0×'));
+        await tester.pump();
+        expect(find.text('0.75×'), findsOneWidget);
+        expect(find.text('Shadow'), findsOneWidget);
+        expect(find.text('SIMPLIFIED'), findsOneWidget);
+        expect(find.text('Audio missing'), findsOneWidget);
+      }
+
+      // Tap Easy -> opens selective kanji picker; choose ONLY 駅!
+      await tester.tap(find.text('Easy'));
+      await flushAsync(tester);
+
+      expect(find.text('Which kanji do you know?'), findsOneWidget);
+      await tester.tap(find.text('駅').last);
+      await tester.pump();
+      await tester.ensureVisible(find.text('Mark 1 learned'));
+      await tester.tap(find.text('Mark 1 learned'));
+      for (var i = 0; i < 60; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        if (find.text('1 reviewed').evaluate().isNotEmpty) break;
+      }
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Show answer'), findsOneWidget);
-      expect(find.text('Standard'), findsOneWidget);
-      expect(find.text('Listen'), findsOneWidget);
-      expect(find.text('Speak'), findsOneWidget);
+      expect(find.text('1 reviewed'), findsOneWidget);
+      expect(find.text('Back to decks'), findsOneWidget);
 
-      await tester.tap(find.text('Show answer'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 220));
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('Again'), findsOneWidget);
-      expect(find.text('Hard'), findsOneWidget);
-      expect(find.text('Good'), findsOneWidget);
-      expect(find.text('Easy'), findsOneWidget);
-      expect(find.text('1.0×'), findsOneWidget);
-      await tester.ensureVisible(find.text('1.0×'));
-      await tester.tap(find.text('1.0×'));
-      await tester.pump();
-      expect(find.text('0.75×'), findsOneWidget);
-      expect(find.text('Shadow'), findsOneWidget);
-      expect(find.text('SIMPLIFIED'), findsOneWidget);
-      expect(find.text('Audio missing'), findsOneWidget);
+      final learned = await tester.runAsync(() => AppDatabase.instance.learnedKanji());
+      expect(learned?['駅'], 'anki_easy');
+      expect(learned?.containsKey('電'), isFalse);
+      expect(learned?.containsKey('車'), isFalse);
+      expect(learned?.containsKey('来'), isFalse);
+    } finally {
+      await tester.runAsync(() => AppDatabase.instance.deleteDeck(deckId!));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 11));
     }
-
-    // Tap Easy -> opens selective kanji picker; choose ONLY 駅!
-    await tester.tap(find.text('Easy'));
-    await flushAsync(tester);
-
-    expect(find.text('Which kanji do you know?'), findsOneWidget);
-    await tester.tap(find.text('駅').last);
-    await tester.pump();
-    await tester.tap(find.text('Mark 1 learned'));
-    await flushAsync(tester);
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('1 reviewed'), findsOneWidget);
-    expect(find.text('Back to decks'), findsOneWidget);
-
-    final learned = await tester.runAsync(() => AppDatabase.instance.learnedKanji());
-    expect(learned?['駅'], 'anki_easy');
-    expect(learned?.containsKey('電'), isFalse);
-    expect(learned?.containsKey('車'), isFalse);
-    expect(learned?.containsKey('来'), isFalse);
-
-    await tester.runAsync(() => AppDatabase.instance.deleteDeck(deckId!));
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 11));
   });
 
   testWidgets('SpeakingDrillScreen supports Romaji toggle and mode switching',
@@ -250,11 +262,14 @@ void main() {
     final screens = <Widget>[
       const TodayScreen(),
       const GrammarHubScreen(),
+      const GrammarLibraryScreen(),
       GrammarBuilderScreen(pattern: grammarPatterns.first),
       const DecksScreen(),
       const DeckBrowserScreen(deckId: 1, deckName: 'Sample'),
+      const VocabHubScreen(),
       const KanjiProgressScreen(),
       const KanaLabScreen(),
+      const ProgressHubScreen(),
       const DictionaryScreen(),
       const WordsScreen(),
     ];
@@ -275,13 +290,13 @@ void main() {
     await tester.pump(const Duration(seconds: 11));
   });
 
-  testWidgets('HomeShell switches tabs cleanly and Today opens Decks (4) and Kanji (5)',
+  testWidgets('HomeShell switches 4 tabs cleanly, Progress N1 lazy grid works, and Today routes 2/3',
       (tester) async {
     for (final brightness in [Brightness.dark, Brightness.light]) {
       await pumpUntilReady(tester, const HomeShell(), brightness: brightness);
       expect(tester.takeException(), isNull);
 
-      for (final label in ['Speak', 'Grammar', 'Words', 'Decks', 'Kanji', 'Today']) {
+      for (final label in ['Grammar', 'Vocab', 'Progress', 'Home']) {
         await tester.tap(find.text(label).last);
         await flushAsync(tester);
         expect(
@@ -292,6 +307,21 @@ void main() {
       }
     }
 
+    // Verify N1 lazy SliverGrid (1,401 kanji) and Kana Lab sub-tab inside ProgressHubScreen
+    await pumpUntilReady(tester, const ProgressHubScreen());
+    await tester.tap(find.text('N1'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Kana Lab'));
+    await flushAsync(tester);
+    expect(tester.takeException(), isNull);
+
+    // Verify VocabHubScreen sub-tabs
+    await pumpUntilReady(tester, const VocabHubScreen());
+    await tester.tap(find.text('Word Bank'));
+    await flushAsync(tester);
+    expect(tester.takeException(), isNull);
+
     int? openedTab;
     await pumpUntilReady(
       tester,
@@ -301,24 +331,32 @@ void main() {
     await tester.ensureVisible(find.text('JLPT N5 KANJI'));
     await tester.tap(find.text('JLPT N5 KANJI'));
     await tester.pump();
-    expect(openedTab, 5);
+    expect(openedTab, 3);
 
     await tester.ensureVisible(find.text('Import .apkg deck'));
     await tester.tap(find.text('Import .apkg deck'));
     await tester.pump();
-    expect(openedTab, 4);
+    expect(openedTab, 2);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 11));
   });
 
-  testWidgets('GrammarUnitsScreen lists the six units at 360x640', (tester) async {
+  testWidgets('GrammarUnitsScreen lists Mixed Conversation and the six units at 360x640', (tester) async {
     await pumpUntilReady(tester, const GrammarUnitsScreen());
+    expect(find.text('Mixed Conversation'), findsOneWidget);
+    expect(find.text('React'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Ask for what you need'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Ask for what you need'), findsOneWidget);
-    for (var i = 0; i < 4; i++) {
-      await tester.drag(find.byType(ListView), const Offset(0, -400));
-      await tester.pump();
-    }
+    await tester.scrollUntilVisible(
+      find.text('Keep it going'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Keep it going'), findsOneWidget);
   });
 

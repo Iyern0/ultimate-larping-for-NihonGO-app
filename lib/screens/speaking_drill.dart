@@ -68,7 +68,6 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
   void initState() {
     super.initState();
     _loadPrefs();
-    _checkMic();
   }
 
   Future<void> _loadPrefs() async {
@@ -94,8 +93,8 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
     _recTimer?.cancel();
     _retellTimer?.cancel();
     _pendingSub?.cancel();
-    _recorder.dispose();
-    _player?.dispose();
+    _recorder.dispose().catchError((_) {});
+    _player?.dispose().catchError((_) {});
     super.dispose();
   }
 
@@ -129,6 +128,15 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
 
   Future<void> _startRec() async {
     try {
+      if (!await _recorder.hasPermission()) {
+        if (!mounted) return;
+        setState(() {
+          _phase = _Phase.unavailable;
+          _unavailableReason =
+              'No microphone permission. Allow mic access to record and hear yourself back.';
+        });
+        return;
+      }
       final stream = await _recorder
           .startStream(
             const RecordConfig(
@@ -199,10 +207,12 @@ class _SpeakingDrillScreenState extends State<SpeakingDrillScreen> {
   Future<void> _replay() async {
     final pcm = _pcm;
     if (pcm == null) return;
-    final wav = _wrapWav(pcm, 16000);
-    final player = _ensurePlayer();
-    await player.stop();
-    await player.play(BytesSource(wav));
+    try {
+      final wav = _wrapWav(pcm, 16000);
+      final player = _ensurePlayer();
+      await player.stop().catchError((_) {});
+      await player.play(BytesSource(wav));
+    } catch (_) {}
   }
 
   Future<void> _nextPrompt() async {

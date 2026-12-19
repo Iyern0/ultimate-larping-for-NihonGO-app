@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import '../theme.dart';
 import 'tokens.dart';
 
-/// Soft atmospheric radial wash anchored behind the top-right studio header.
+/// Soft atmospheric radial wash behind the top-right header.
 class KoeAmbientBackdrop extends StatelessWidget {
   const KoeAmbientBackdrop({super.key});
 
@@ -19,10 +19,10 @@ class KoeAmbientBackdrop extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: RadialGradient(
-              center: const Alignment(0.85, -0.95),
-              radius: 1.05,
+              center: const Alignment(0.8, -0.9),
+              radius: 1.15,
               colors: [
-                scheme.primary.withValues(alpha: isDark ? 0.10 : 0.07),
+                scheme.primary.withValues(alpha: isDark ? 0.08 : 0.08),
                 Colors.transparent,
               ],
             ),
@@ -33,7 +33,7 @@ class KoeAmbientBackdrop extends StatelessWidget {
   }
 }
 
-/// Square Japanese seal stamp (`hanko`) used for streaks, mastery, and deck marks.
+/// Soft rounded pastel badge containing a calm Japanese character mark.
 class KoeHankoStamp extends StatelessWidget {
   const KoeHankoStamp({
     super.key,
@@ -48,26 +48,102 @@ class KoeHankoStamp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: -0.07,
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: color.withValues(alpha: 0.78), width: 1.5),
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(size * 0.34),
+      ),
+      child: Text(
+        glyph,
+        style: TextStyle(
+          fontSize: size * 0.52,
+          fontWeight: FontWeight.w700,
+          height: 1.0,
+          color: color,
         ),
-        child: Text(
-          glyph,
-          style: TextStyle(
-            fontSize: size * 0.52,
-            fontWeight: FontWeight.w700,
-            height: 1.0,
-            color: color,
-          ),
-        ),
+      ),
+    );
+  }
+}
+
+/// Soft pill switcher for multi-mode screens (`Vocab`, `Progress`).
+class KoeSoftTabs extends StatelessWidget {
+  const KoeSoftTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: isDark
+            ? scheme.surfaceContainerHigh
+            : scheme.surfaceContainerHigh.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(KoeRadius.chip),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  if (i == index) return;
+                  HapticFeedback.selectionClick();
+                  onChanged(i);
+                },
+                child: AnimatedContainer(
+                  duration: disableAnimations
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 9,
+                    horizontal: 8,
+                  ),
+                  decoration: i == index
+                      ? koeElevatedSurface(
+                          brightness,
+                          scheme.surfaceContainerLow,
+                          scheme.outline,
+                          radius: KoeRadius.chip,
+                        )
+                      : const BoxDecoration(color: Colors.transparent),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      labels[i],
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: KoeType.fontDisplay,
+                        fontSize: 13,
+                        fontWeight:
+                            i == index ? FontWeight.w700 : FontWeight.w600,
+                        color: i == index
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -167,7 +243,7 @@ class _KoeVoiceWaveState extends State<KoeVoiceWave>
       width: 3.5,
       height: (widget.height * factor).clamp(4.0, widget.height),
       decoration: BoxDecoration(
-        color: widget.color.withValues(alpha: widget.active ? 0.95 : 0.55),
+        color: widget.color.withValues(alpha: widget.active ? 0.92 : 0.55),
         borderRadius: BorderRadius.circular(KoeRadius.chip),
       ),
     );
@@ -221,8 +297,8 @@ class KoeProgressBar extends StatelessWidget {
   }
 }
 
-/// Subtle physical flashcard stack effect: adds one offset deck card behind
-/// the active study face so vocabulary sessions feel tactile.
+/// Soft physical flashcard stack effect: gently offset deck layer beneath
+/// the active study face.
 class KoeStackedCard extends StatelessWidget {
   const KoeStackedCard({
     super.key,
@@ -253,15 +329,16 @@ class KoeStackedCard extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Positioned(
-          left: 12,
-          right: 12,
+          left: 14,
+          right: 14,
           bottom: 0,
           height: 22,
           child: DecoratedBox(
-            decoration: koeSurface(
-              scheme.surfaceContainerHighest.withValues(alpha: 0.7),
-              scheme.outline.withValues(alpha: 0.8),
-              radius: KoeRadius.card,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(
+                alpha: brightness == Brightness.dark ? 0.10 : 0.08,
+              ),
+              borderRadius: BorderRadius.circular(KoeRadius.card),
             ),
           ),
         ),
@@ -279,7 +356,7 @@ class KoeStackedCard extends StatelessWidget {
   }
 }
 
-/// Tactile press wrapper with a crisp scale spring + subtle haptic click.
+/// Tactile press wrapper with a gentle spring scale + haptic click.
 class KoePressable extends StatefulWidget {
   const KoePressable({
     super.key,
@@ -337,7 +414,7 @@ class _KoePressableState extends State<KoePressable> {
             widget.onTap!();
           },
           borderRadius:
-              widget.borderRadius ?? BorderRadius.circular(KoeRadius.field),
+              widget.borderRadius ?? BorderRadius.circular(KoeRadius.card),
           child: scaled,
         ),
       ),
@@ -345,8 +422,8 @@ class _KoePressableState extends State<KoePressable> {
   }
 }
 
-/// Custom-painted 60-second Retell studio dial with precision perimeter ticks,
-/// progress arc, and live acoustic bars when running.
+/// Custom-painted 60-second Retell studio dial with subtle ticks, soft arc, and
+/// live acoustic wave when recording/speaking.
 class KoeRetellDial extends StatelessWidget {
   const KoeRetellDial({
     super.key,
@@ -383,7 +460,7 @@ class KoeRetellDial extends StatelessWidget {
               progress: progress.clamp(0.0, 1.0),
               trackColor: scheme.outline,
               activeColor: accent,
-              tickColor: scheme.onSurfaceVariant.withValues(alpha: 0.35),
+              tickColor: scheme.onSurfaceVariant.withValues(alpha: 0.28),
             ),
           ),
           Column(
@@ -435,7 +512,6 @@ class _RetellDialPainter extends CustomPainter {
     final outerRadius = size.width / 2 - 4;
     final ringRadius = outerRadius - 12;
 
-    // 60 studio dial ticks
     final tickPaint = Paint()..strokeCap = StrokeCap.round;
     for (var i = 0; i < 60; i++) {
       final angle = -math.pi / 2 + (i * 2 * math.pi / 60);
@@ -454,14 +530,12 @@ class _RetellDialPainter extends CustomPainter {
       canvas.drawLine(p1, p2, tickPaint);
     }
 
-    // Track ring
     final trackPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 7
       ..color = trackColor.withValues(alpha: 0.45);
     canvas.drawCircle(center, ringRadius, trackPaint);
 
-    // Active progress arc + end-cap glow dot
     if (progress > 0) {
       final sweep = 2 * math.pi * progress;
       final arcPaint = Paint()
@@ -485,7 +559,7 @@ class _RetellDialPainter extends CustomPainter {
       canvas.drawCircle(
         dotCenter,
         5.5,
-        Paint()..color = activeColor.withValues(alpha: 0.28),
+        Paint()..color = activeColor.withValues(alpha: 0.25),
       );
       canvas.drawCircle(dotCenter, 3.2, Paint()..color = activeColor);
     }

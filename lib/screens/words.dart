@@ -9,12 +9,15 @@ import '../ui/furigana.dart';
 import '../ui/koe_craft.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
+import '../widgets.dart';
 
 const _levels = ['All', 'N5', 'N4', 'N3', 'N2', 'N1'];
 
-/// The vocabulary tab: 7,811 words, filtered by JLPT level, graded with FSRS.
+/// The vocabulary bank: 7,811 words, filtered by JLPT level, graded with FSRS.
 class WordsScreen extends StatefulWidget {
-  const WordsScreen({super.key});
+  const WordsScreen({super.key, this.topBanner});
+
+  final Widget? topBanner;
 
   @override
   State<WordsScreen> createState() => _WordsScreenState();
@@ -22,6 +25,7 @@ class WordsScreen extends StatefulWidget {
 
 class _WordsScreenState extends State<WordsScreen> {
   Library? _library;
+  String? _error;
   String _level = 'All';
   String _query = '';
   Set<String> _seen = const {};
@@ -34,24 +38,31 @@ class _WordsScreenState extends State<WordsScreen> {
   }
 
   Future<void> _load() async {
-    final library = await Library.load();
-    final db = await AppDatabase.instance.db;
-    final seen = await db.query(
-      'card_state',
-      columns: ['card_id'],
-      where: "deck = 'word'",
-    );
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final due = await db.rawQuery(
-      "SELECT COUNT(*) AS n FROM card_state WHERE deck = 'word' AND due_at IS NOT NULL AND due_at <= ?",
-      [now],
-    );
-    if (!mounted) return;
-    setState(() {
-      _library = library;
-      _seen = {for (final row in seen) row['card_id'] as String};
-      _due = (due.first['n'] as int?) ?? 0;
-    });
+    setState(() => _error = null);
+    try {
+      final library = await Library.load();
+      final db = await AppDatabase.instance.db;
+      final seen = await db.query(
+        'card_state',
+        columns: ['card_id'],
+        where: "deck = 'word'",
+      );
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final due = await db.rawQuery(
+        "SELECT COUNT(*) AS n FROM card_state WHERE deck = 'word' AND due_at IS NOT NULL AND due_at <= ?",
+        [now],
+      );
+      if (!mounted) return;
+      setState(() {
+        _library = library;
+        _seen = {for (final row in seen) row['card_id'] as String};
+        _due = (due.first['n'] as int?) ?? 0;
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = '$e');
+    }
   }
 
   List<LibraryWord> get _visible {
@@ -115,6 +126,7 @@ class _WordsScreenState extends State<WordsScreen> {
     return KoePage(
       eyebrow: 'WORDS',
       jpMark: '語',
+      topBanner: widget.topBanner,
       purpose: 'Thousands of words, one deck at a time.',
       scroll: false,
       actions: [
@@ -170,9 +182,28 @@ class _WordsScreenState extends State<WordsScreen> {
                 ],
               ),
             ),
-          if (library == null)
-            const Padding(
-              padding: EdgeInsets.all(KoeSpace.s24),
+          if (_error != null)
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    EmptyNote(
+                      icon: Icons.error_outline,
+                      title: 'Could not open Word Bank',
+                      body: _error!,
+                    ),
+                    const SizedBox(height: KoeSpace.s12),
+                    FilledButton(
+                      onPressed: _load,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (library == null)
+            const Expanded(
               child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             )
           else

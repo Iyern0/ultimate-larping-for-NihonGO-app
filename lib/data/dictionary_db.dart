@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 /// A common Japanese word entry from the offline Common Core dictionary.
@@ -68,12 +69,14 @@ class DictionaryDatabase {
   static final DictionaryDatabase instance = DictionaryDatabase._();
 
   Database? _cache;
+  Future<Database>? _opening;
 
   @visibleForTesting
   String? testDictDbPath;
 
   @visibleForTesting
   Future<void> resetForTest() async {
+    _opening = null;
     final cached = _cache;
     _cache = null;
     if (cached != null && cached.isOpen) {
@@ -81,35 +84,67 @@ class DictionaryDatabase {
     }
   }
 
-  Future<Database> get db async {
+  Future<Database> get db {
     final cached = _cache;
-    if (cached != null && cached.isOpen) return cached;
+    if (cached != null && cached.isOpen) return Future.value(cached);
+    final pending = _opening;
+    if (pending != null) return pending;
 
-    final String path;
-    if (testDictDbPath != null) {
-      path = testDictDbPath!;
-    } else {
-      final dbDir = await getDatabasesPath();
-      path = p.join(dbDir, 'koe_dict_v2.db');
-      final file = File(path);
-      if (!await file.exists()) {
-        await file.parent.create(recursive: true);
-        final legacy = File(p.join(dbDir, 'koe_dict_v1.db'));
-        if (await legacy.exists()) {
-          await legacy.delete().catchError((_) => legacy);
-        }
-        final data = await rootBundle.load('assets/koe_dict.db');
-        final bytes = data.buffer.asUint8List(
-          data.offsetInBytes,
-          data.lengthInBytes,
-        );
-        await file.writeAsBytes(bytes, flush: true);
+    final future = _open();
+    _opening = future;
+    return future;
+  }
+
+  Future<String> _resolveDbDir() async {
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      try {
+        final supportDir = await getApplicationSupportDirectory();
+        await supportDir.create(recursive: true);
+        return supportDir.path;
+      } catch (_) {
+        // Pure-Dart FFI tests run without ServicesBinding initialized.
       }
     }
+    return getDatabasesPath();
+  }
 
-    final opened = await openDatabase(path, readOnly: true);
-    _cache = opened;
-    return opened;
+  Future<Database> _open() async {
+    try {
+      final String path;
+      if (testDictDbPath != null) {
+        path = testDictDbPath!;
+      } else {
+        final dbDir = await _resolveDbDir();
+        path = p.join(dbDir, 'koe_dict_v2.db');
+        final file = File(path);
+        final needsCopy =
+            !await file.exists() || await file.length() < 1024 * 1024;
+        if (needsCopy) {
+          await file.parent.create(recursive: true);
+          final legacy = File(p.join(dbDir, 'koe_dict_v1.db'));
+          if (await legacy.exists()) {
+            await legacy.delete().catchError((_) => legacy);
+          }
+          final data = await rootBundle.load('assets/koe_dict.db');
+          final bytes = data.buffer.asUint8List(
+            data.offsetInBytes,
+            data.lengthInBytes,
+          );
+          final tmpFile = File('$path.tmp');
+          await tmpFile.writeAsBytes(bytes, flush: true);
+          if (await file.exists()) {
+            await file.delete().catchError((_) => file);
+          }
+          await tmpFile.rename(path);
+        }
+      }
+
+      final opened = await openDatabase(path, readOnly: true);
+      _cache = opened;
+      return opened;
+    } finally {
+      _opening = null;
+    }
   }
 
   /// Extracts unique CJK ideographs (`U+4E00..U+9FFF`) in display order.

@@ -11,6 +11,7 @@ import '../ui/tokens.dart';
 import 'anki_study.dart';
 import 'dictionary_screen.dart';
 import 'kana_lab.dart';
+import 'speaking_drill.dart';
 
 /// Daily Studio Hub (`Today`): surfaces due Anki decks, quick speaking and
 /// grammar launches, anytime Kana Lab status, review cadence heatmap, and
@@ -143,7 +144,7 @@ class _TodayScreenState extends State<TodayScreen> {
       if (mounted) _load();
       return;
     }
-    widget.onOpenTab?.call(4);
+    widget.onOpenTab?.call(2);
   }
 
   Future<void> _openKanaLab() async {
@@ -342,30 +343,36 @@ class _TodayScreenState extends State<TodayScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: koeSurface(
-                              scheme.primary.withValues(alpha: 0.14),
-                              scheme.primary.withValues(alpha: 0.42),
-                              radius: KoeRadius.chip,
-                            ),
-                            child: Text(
-                              'ANKI VOCABULARY',
-                              style: KoeType.label(scheme.primary),
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: koeSurface(
+                                scheme.primary.withValues(alpha: 0.14),
+                                scheme.primary.withValues(alpha: 0.42),
+                                radius: KoeRadius.chip,
+                              ),
+                              child: Text(
+                                'ANKI VOCABULARY',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: KoeType.label(scheme.primary),
+                              ),
                             ),
                           ),
-                          const Spacer(),
-                          if (_deckCount > 0)
+                          if (_deckCount > 0) ...[
+                            const SizedBox(width: KoeSpace.s8),
                             Text(
                               '$_deckCount ${_deckCount == 1 ? 'deck' : 'decks'}',
                               style: KoeType.number.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: KoeSpace.s12),
@@ -430,17 +437,21 @@ class _TodayScreenState extends State<TodayScreen> {
                     bars: 4,
                     height: 14,
                   ),
-                  onTap: () => widget.onOpenTab?.call(1),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const SpeakingDrillScreen(),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: KoeSpace.s12),
               Expanded(
                 child: _QuickTile(
-                  icon: Icons.construction_rounded,
+                  icon: Icons.forum_rounded,
                   accent: gold,
                   title: 'Sentence Builder',
-                  subtitle: 'Stances & N5–N1 builds',
-                  onTap: () => widget.onOpenTab?.call(2),
+                  subtitle: 'Chat Roleplay & N5–N1',
+                  onTap: () => widget.onOpenTab?.call(1),
                 ),
               ),
             ],
@@ -526,9 +537,9 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
           const SizedBox(height: KoeSpace.s12),
 
-          // JLPT N5 Kanji progress strip -> opens Kanji tab (index 5)
+          // JLPT N5 Kanji progress strip -> opens Progress tab (index 3)
           KoePressable(
-            onTap: () => widget.onOpenTab?.call(5),
+            onTap: () => widget.onOpenTab?.call(3),
             borderRadius: BorderRadius.circular(KoeRadius.field),
             child: Container(
               padding: const EdgeInsets.all(KoeSpace.s16),

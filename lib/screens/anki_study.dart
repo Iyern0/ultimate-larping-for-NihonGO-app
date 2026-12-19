@@ -127,8 +127,8 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     _autoQueue = const [];
     _completeSub?.cancel();
     _shadowSub?.cancel();
-    _recorder.dispose();
-    _player?.dispose();
+    _recorder.dispose().catchError((_) {});
+    _player?.dispose().catchError((_) {});
     super.dispose();
   }
 

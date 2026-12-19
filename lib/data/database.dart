@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../services/fsrs.dart';
@@ -18,12 +20,14 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   Database? _cache;
+  Future<Database>? _opening;
 
   @visibleForTesting
   String? testDbPath;
 
   @visibleForTesting
   Future<void> resetForTest() async {
+    _opening = null;
     final cached = _cache;
     _cache = null;
     if (cached != null && cached.isOpen) {
@@ -31,28 +35,55 @@ class AppDatabase {
     }
   }
 
-  Future<Database> get db async {
+  Future<Database> get db {
     final cached = _cache;
-    if (cached != null && cached.isOpen) return cached;
-    final path = testDbPath ?? p.join(await getDatabasesPath(), 'koe.db');
-    final opened = await openDatabase(
-      path,
-      version: 6,
-      onConfigure: (d) => d.execute('PRAGMA foreign_keys = ON'),
-      onCreate: _createSchema,
-      onUpgrade: (d, oldVersion, newVersion) async {
-        if (oldVersion < 2) await _createVocabTable(d);
-        if (oldVersion < 3) {
-          await _createDrillTable(d, 'naturalness_state');
-          await _createDrillTable(d, 'grammar_state');
-        }
-        if (oldVersion < 4) await _createAnkiTables(d);
-        if (oldVersion < 5) await _cleanExistingAnkiCards(d);
-        if (oldVersion < 6) await _migrateToV6(d);
-      },
-    );
-    _cache = opened;
-    return opened;
+    if (cached != null && cached.isOpen) return Future.value(cached);
+    final pending = _opening;
+    if (pending != null) return pending;
+
+    final future = _open();
+    _opening = future;
+    return future;
+  }
+
+  Future<String> _resolveDbPath() async {
+    if (testDbPath != null) return testDbPath!;
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      try {
+        final supportDir = await getApplicationSupportDirectory();
+        await supportDir.create(recursive: true);
+        return p.join(supportDir.path, 'koe.db');
+      } catch (_) {
+        // Pure-Dart FFI tests run without ServicesBinding initialized.
+      }
+    }
+    return p.join(await getDatabasesPath(), 'koe.db');
+  }
+
+  Future<Database> _open() async {
+    try {
+      final path = await _resolveDbPath();
+      final opened = await openDatabase(
+        path,
+        version: 6,
+        onConfigure: (d) => d.execute('PRAGMA foreign_keys = ON'),
+        onCreate: _createSchema,
+        onUpgrade: (d, oldVersion, newVersion) async {
+          if (oldVersion < 2) await _createVocabTable(d);
+          if (oldVersion < 3) {
+            await _createDrillTable(d, 'naturalness_state');
+            await _createDrillTable(d, 'grammar_state');
+          }
+          if (oldVersion < 4) await _createAnkiTables(d);
+          if (oldVersion < 5) await _cleanExistingAnkiCards(d);
+          if (oldVersion < 6) await _migrateToV6(d);
+        },
+      );
+      _cache = opened;
+      return opened;
+    } finally {
+      _opening = null;
+    }
   }
 
   Future<void> _createSchema(Database d, int version) async {

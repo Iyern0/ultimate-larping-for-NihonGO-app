@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:flutter/services.dart';
 
@@ -7,7 +8,11 @@ import 'package:flutter/services.dart';
 /// [furigana] uses the same `{base|reading}` notation as [FuriganaText]; it is
 /// empty for the Tatoeba-supplied examples.
 class LibraryExample {
-  const LibraryExample({required this.japanese, this.furigana = '', this.english = ''});
+  const LibraryExample({
+    required this.japanese,
+    this.furigana = '',
+    this.english = '',
+  });
 
   final String japanese;
   final String furigana;
@@ -87,11 +92,25 @@ class LibraryWord {
         word: json['word'] as String,
         reading: json['reading'] as String? ?? '',
         romaji: json['romaji'] as String? ?? '',
-        meanings: (json['meanings'] as List<dynamic>? ?? const []).cast<String>(),
+        meanings:
+            (json['meanings'] as List<dynamic>? ?? const []).cast<String>(),
         examples: (json['examples'] as List<dynamic>? ?? const [])
             .map((e) => LibraryExample.fromJson(e as Map<String, dynamic>))
             .toList(growable: false),
       );
+}
+
+/// Top-level isolate worker function that decodes & parses the 4.6 MB offline
+/// pattern + word libraries off the UI thread.
+Library _parseLibrary(String rawPatterns, String rawWords) {
+  return Library(
+    patterns: (jsonDecode(rawPatterns) as List<dynamic>)
+        .map((e) => GrammarPattern.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false),
+    words: (jsonDecode(rawWords) as List<dynamic>)
+        .map((e) => LibraryWord.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false),
+  );
 }
 
 /// Loads the offline library shipped in `assets/library/`.
@@ -105,25 +124,36 @@ class Library {
       ? patterns
       : patterns.where((p) => p.level == level).toList(growable: false);
 
-  List<LibraryWord> wordsAt(String? level) =>
-      level == null ? words : words.where((w) => w.level == level).toList(growable: false);
+  List<LibraryWord> wordsAt(String? level) => level == null
+      ? words
+      : words.where((w) => w.level == level).toList(growable: false);
 
   static Library? _cached;
+  static Future<Library>? _inFlight;
 
-  static Future<Library> load() async {
+  static Future<Library> load() {
     final cached = _cached;
-    if (cached != null) return cached;
-    final rawPatterns = await rootBundle.loadString('assets/library/patterns.json');
-    final rawWords = await rootBundle.loadString('assets/library/words.json');
-    final loaded = Library(
-      patterns: (jsonDecode(rawPatterns) as List<dynamic>)
-          .map((e) => GrammarPattern.fromJson(e as Map<String, dynamic>))
-          .toList(growable: false),
-      words: (jsonDecode(rawWords) as List<dynamic>)
-          .map((e) => LibraryWord.fromJson(e as Map<String, dynamic>))
-          .toList(growable: false),
-    );
-    _cached = loaded;
-    return loaded;
+    if (cached != null) return Future.value(cached);
+    final pending = _inFlight;
+    if (pending != null) return pending;
+
+    final future = _loadImpl();
+    _inFlight = future;
+    return future;
+  }
+
+  static Future<Library> _loadImpl() async {
+    try {
+      final rawPatterns =
+          await rootBundle.loadString('assets/library/patterns.json');
+      final rawWords =
+          await rootBundle.loadString('assets/library/words.json');
+      final loaded =
+          await Isolate.run(() => _parseLibrary(rawPatterns, rawWords));
+      _cached = loaded;
+      return loaded;
+    } finally {
+      _inFlight = null;
+    }
   }
 }

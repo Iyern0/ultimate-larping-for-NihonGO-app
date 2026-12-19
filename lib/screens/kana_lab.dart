@@ -15,9 +15,16 @@ enum _KanaMode { draw, quiz, chart }
 /// Anytime Kana Lab: switch Hiragana/Katakana, trace guided KanjiVG strokes,
 /// quiz recognition, or browse the 46-glyph chart.
 class KanaLabScreen extends StatefulWidget {
-  const KanaLabScreen({super.key, this.initialScript = 'hiragana'});
+  const KanaLabScreen({
+    super.key,
+    this.initialScript = 'hiragana',
+    this.topBanner,
+    this.embedded = false,
+  });
 
   final String initialScript;
+  final Widget? topBanner;
+  final bool embedded;
 
   @override
   State<KanaLabScreen> createState() => _KanaLabScreenState();
@@ -73,7 +80,13 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
   }
 
   void _buildQuizChoices() {
-    final pool = List<KanaCard>.from(_cards)..removeAt(_index);
+    if (_cards.isEmpty) {
+      _quizChoices = const [];
+      _pickedId = null;
+      return;
+    }
+    final safeIdx = _index.clamp(0, _cards.length - 1);
+    final pool = List<KanaCard>.from(_cards)..removeAt(safeIdx);
     pool.shuffle(_random);
     _quizChoices = [_current, ...pool.take(3)]..shuffle(_random);
     _pickedId = null;
@@ -121,8 +134,10 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
 
     return KoePage(
       eyebrow: 'KANA LAB · $_mastered / $_total MASTERED',
+      jpMark: 'あ',
+      topBanner: widget.topBanner,
       purpose: 'Trace strokes, quiz recognition, or inspect the full chart.',
-      onEnd: () => Navigator.of(context).pop(true),
+      onEnd: widget.embedded ? null : () => Navigator.of(context).pop(true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -199,7 +214,8 @@ class _KanaLabScreenState extends State<KanaLabScreen> {
           ] else if (_mode == _KanaMode.quiz) ...[
             Container(
               padding: const EdgeInsets.all(KoeSpace.s24),
-              decoration: koeSurface(
+              decoration: koeElevatedSurface(
+                brightness,
                 scheme.surfaceContainerLow,
                 scheme.outline,
                 radius: KoeRadius.card,

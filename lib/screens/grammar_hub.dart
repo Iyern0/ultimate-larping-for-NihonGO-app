@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/database.dart';
 import '../data/grammar_patterns.dart';
 import '../theme.dart';
+import '../ui/koe_craft.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
 import 'grammar_builder.dart';
@@ -63,7 +64,9 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
 
     return KoePage(
       eyebrow: 'GRAMMAR · SENTENCE BUILDER',
+      jpMark: '組',
       purpose: 'Assemble Japanese word order, pick nuance particles, and speak.',
+      onEnd: () => Navigator.of(context).pop(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -98,12 +101,7 @@ class _GrammarHubScreenState extends State<GrammarHubScreen> {
                 const SizedBox(height: KoeSpace.s8),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: pct,
-                    minHeight: 6,
-                    backgroundColor: scheme.surfaceContainerHighest,
-                    valueColor: AlwaysStoppedAnimation(scheme.primary),
-                  ),
+                  child: KoeProgressBar(value: pct, height: 6),
                 ),
               ],
             ),
@@ -200,12 +198,13 @@ class _PatternCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(KoeRadius.field),
-        side: BorderSide(
-          color: completed ? successColor.withValues(alpha: 0.6) : scheme.outline,
-        ),
+    final brightness = Theme.of(context).brightness;
+    return Container(
+      decoration: koeElevatedSurface(
+        brightness,
+        scheme.surfaceContainerLow,
+        completed ? successColor : scheme.outline,
+        radius: KoeRadius.field,
       ),
       child: InkWell(
         onTap: onTap,

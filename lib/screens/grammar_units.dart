@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/database.dart';
@@ -13,8 +15,9 @@ import 'grammar_lesson.dart';
 import 'grammar_library.dart';
 import 'grammar_turn_practice.dart';
 
-/// Grammar is practice, not reading: six everyday functions, twenty turns
-/// each. The only way to finish a unit is to answer out loud.
+/// Grammar Studio: Blocked stance units (form -> register -> contract -> reply ->
+/// shadow) paired with a Featured Interleaved Mixed Conversation mode (Suzuki &
+/// Sunada 2020) plus the Sentence Builder and 526-pattern offline library.
 class GrammarUnitsScreen extends StatefulWidget {
   const GrammarUnitsScreen({super.key, this.db});
 
@@ -27,6 +30,7 @@ class GrammarUnitsScreen extends StatefulWidget {
 class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
   late final AppDatabase _db = widget.db ?? AppDatabase.instance;
   final Scheduler _scheduler = Scheduler();
+  final _random = math.Random();
 
   GrammarLibrary? _library;
   Map<String, GrammarLesson> _lessons = const {};
@@ -71,7 +75,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
       maxCards: 500,
     );
     if (!mounted) return;
-    _onDueLoaded(due);
+    _dueIds = due.toSet();
     setState(() {
       _library = library;
       _lessons = lessons;
@@ -87,16 +91,10 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
   List<GrammarTurn> _dueTurns(GrammarLibrary library) => [
         for (final unit in library.units)
           for (final turn in unit.turns)
-            if ((_states[turn.id] ?? 0) > 0 && _isDue(turn.id)) turn,
+            if ((_states[turn.id] ?? 0) > 0 && _dueIds.contains(turn.id)) turn,
       ];
 
-  bool _isDue(String id) => _dueIds.contains(id);
-
   Set<String> _dueIds = const {};
-
-  void _onDueLoaded(List<String> due) {
-    _dueIds = due.toSet();
-  }
 
   Future<void> _open(List<GrammarTurn> turns, String title) async {
     if (turns.isEmpty) return;
@@ -109,7 +107,19 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
     await _load();
   }
 
-  /// A unit starts by teaching its form, then hands over to the turns.
+  /// Interleaved retrieval practice: mixes 2 turns from every stance unit so
+  /// you practice choosing the right move under real conversation variety.
+  Future<void> _openMixedConversation(GrammarLibrary library) async {
+    final mixed = <GrammarTurn>[];
+    for (final unit in library.units) {
+      if (unit.turns.isEmpty) continue;
+      final copy = List<GrammarTurn>.from(unit.turns)..shuffle(_random);
+      mixed.addAll(copy.take(2));
+    }
+    mixed.shuffle(_random);
+    await _open(mixed, 'Mixed Conversation');
+  }
+
   Future<void> _openUnit(GrammarUnit unit) async {
     final lesson = _lessons[unit.id];
     if (lesson == null) {
@@ -147,13 +157,13 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
 
     return KoePage(
       eyebrow: 'GRAMMAR',
-      jpMark: '型',
-      purpose: 'Hear a line, pick your listener, answer out loud.',
+      jpMark: '話',
+      purpose: 'Learn how a friend says it, then mix moves in real conversation.',
       scroll: false,
       child: _loading || library == null
           ? Center(
               child: _error == null
-                  ? const CircularProgressIndicator()
+                  ? const CircularProgressIndicator(strokeWidth: 2)
                   : Padding(
                       padding: const EdgeInsets.all(KoeSpace.s24),
                       child: Column(
@@ -189,79 +199,166 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
               padding: EdgeInsets.zero,
               children: [
                 if (_due > 0) _reviewCard(scheme, library),
+
+                // Interleaved Mixed Conversation hero card
+                KoePressable(
+                  onTap: () => _openMixedConversation(library),
+                  borderRadius: BorderRadius.circular(KoeRadius.card),
+                  child: Container(
+                    padding: const EdgeInsets.all(KoeSpace.s24),
+                    decoration: koeHeroSurface(brightness, scheme),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 3,
+                                ),
+                                decoration: koeSurface(
+                                  scheme.primary.withValues(alpha: 0.14),
+                                  Colors.transparent,
+                                  radius: KoeRadius.chip,
+                                ),
+                                child: Text(
+                                  'INTERLEAVED SPEAKING',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: KoeType.label(scheme.primary),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: KoeSpace.s8),
+                            Icon(
+                              Icons.shuffle_rounded,
+                              size: 18,
+                              color: scheme.primary,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: KoeSpace.s8),
+                        Text(
+                          'Mixed Conversation',
+                          style: KoeType.hero.copyWith(fontSize: 22),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '12 random friend & stranger turns across all 6 speech moves.',
+                          style: KoeType.body.copyWith(
+                            fontSize: 13,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: KoeSpace.s16),
+
                 for (final unit in library.units) ...[
                   _unitCard(scheme, brightness, unit),
                   const SizedBox(height: KoeSpace.s12),
                 ],
-                const SizedBox(height: KoeSpace.s8),
-                KoePressable(
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const GrammarLibraryScreen(),
-                    ),
-                  ),
-                  borderRadius: BorderRadius.circular(KoeRadius.card),
-                  child: Container(
-                    padding: const EdgeInsets.all(KoeSpace.s16),
-                    decoration: koeHeroSurface(brightness, scheme),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: scheme.primary.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: scheme.primary.withValues(alpha: 0.4),
-                            ),
-                          ),
-                          child: Text(
-                            '型',
-                            style: KoeType.title.copyWith(
-                              fontSize: 22,
-                              color: scheme.primary,
-                            ),
+                const SizedBox(height: KoeSpace.s4),
+
+                // Builder + Pattern Library tools
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: KoePressable(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const GrammarHubScreen(),
                           ),
                         ),
-                        const SizedBox(width: KoeSpace.s12),
-                        Expanded(
+                        borderRadius: BorderRadius.circular(KoeRadius.field),
+                        child: Container(
+                          padding: const EdgeInsets.all(KoeSpace.s16),
+                          decoration: koeElevatedSurface(
+                            brightness,
+                            scheme.surfaceContainerLow,
+                            scheme.outline,
+                            radius: KoeRadius.field,
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'The pattern library',
-                                style: KoeType.pageTitle.copyWith(fontSize: 19),
+                              KoeHankoStamp(
+                                glyph: '組',
+                                color: KoeColor.gold(brightness),
+                                size: 32,
                               ),
-                              const SizedBox(height: KoeSpace.s4),
+                              const SizedBox(height: KoeSpace.s12),
                               Text(
-                                '526 patterns · 2,959 real sentences. Read how each one is built, then see it used.',
+                                'Sentence Builder',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: KoeType.title.copyWith(fontSize: 16),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '50 N5–N1 patterns',
                                 style: KoeType.body.copyWith(
-                                  fontSize: 13,
+                                  fontSize: 12,
                                   color: scheme.onSurfaceVariant,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: KoeSpace.s8),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: scheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: KoeSpace.s12),
+                    Expanded(
+                      child: KoePressable(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const GrammarLibraryScreen(),
+                          ),
                         ),
-                      ],
+                        borderRadius: BorderRadius.circular(KoeRadius.field),
+                        child: Container(
+                          padding: const EdgeInsets.all(KoeSpace.s16),
+                          decoration: koeElevatedSurface(
+                            brightness,
+                            scheme.surfaceContainerLow,
+                            scheme.outline,
+                            radius: KoeRadius.field,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              KoeHankoStamp(
+                                glyph: '典',
+                                color: scheme.primary,
+                                size: 32,
+                              ),
+                              const SizedBox(height: KoeSpace.s12),
+                              Text(
+                                'The pattern library',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: KoeType.title.copyWith(fontSize: 16),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '526 patterns · search',
+                                style: KoeType.body.copyWith(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: KoeSpace.s8),
-                TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const GrammarHubScreen(),
-                    ),
-                  ),
-                  child: const Text('Classic pattern reference'),
+                  ],
                 ),
               ],
             ),
@@ -270,7 +367,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
 
   Widget _reviewCard(ColorScheme scheme, GrammarLibrary library) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: KoeSpace.s16),
+      padding: const EdgeInsets.only(bottom: KoeSpace.s12),
       child: FilledButton.icon(
         onPressed: () => _open(_dueTurns(library), 'Review'),
         icon: const Icon(Icons.play_arrow_rounded),
@@ -289,6 +386,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
     final complete = total > 0 && seen >= total;
     final pct = total == 0 ? 0.0 : (seen / total).clamp(0.0, 1.0);
     final (emblem, accent) = _unitBadge(unit.id, scheme, brightness);
+    final sample = _lessons[unit.id]?.model.jp;
 
     return KoePressable(
       onTap: () => _openUnit(unit),
@@ -303,20 +401,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
         ),
         child: Row(
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: accent.withValues(alpha: 0.35)),
-              ),
-              child: Text(
-                emblem,
-                style: KoeType.title.copyWith(fontSize: 20, color: accent),
-              ),
-            ),
+            KoeHankoStamp(glyph: emblem, color: accent, size: 42),
             const SizedBox(width: KoeSpace.s12),
             Expanded(
               child: Column(
@@ -327,7 +412,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
                       Expanded(
                         child: Text(
                           unit.title,
-                          style: KoeType.title.copyWith(fontSize: 16),
+                          style: KoeType.title.copyWith(fontSize: 17),
                         ),
                       ),
                       if (complete) ...[
@@ -340,7 +425,7 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
                       ],
                     ],
                   ),
-                  const SizedBox(height: KoeSpace.s4),
+                  const SizedBox(height: 3),
                   Text(
                     unit.blurb,
                     style: KoeType.body.copyWith(
@@ -348,6 +433,19 @@ class _GrammarUnitsScreenState extends State<GrammarUnitsScreen> {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
+                  if (sample != null && sample.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      sample,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: KoeType.body.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: accent,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: KoeSpace.s8),
                   Row(
                     children: [

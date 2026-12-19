@@ -9,11 +9,12 @@ import '../ui/tokens.dart';
 import '../ui/word_detail_sheet.dart';
 import '../widgets.dart';
 
-/// JLPT N5–N1 Kanji Progress tracker using hybrid tracking:
-/// manual tap in the grid/popup + automatic promotion when grading an Anki
-/// card `Easy`.
+/// JLPT N5–N1 Kanji Progress tracker using hybrid tracking + lazy SliverGrid
+/// rendering so N1 (1,401 kanji) scrolls smoothly without UI freezes.
 class KanjiProgressScreen extends StatefulWidget {
-  const KanjiProgressScreen({super.key});
+  const KanjiProgressScreen({super.key, this.topBanner});
+
+  final Widget? topBanner;
 
   @override
   State<KanjiProgressScreen> createState() => _KanjiProgressScreenState();
@@ -64,11 +65,12 @@ class _KanjiProgressScreenState extends State<KanjiProgressScreen> {
     final vermilion = KoeColor.vermilion(brightness);
 
     if (_loading) {
-      return const KoePage(
+      return KoePage(
         eyebrow: 'JLPT KANJI',
         jpMark: '漢',
+        topBanner: widget.topBanner,
         purpose: 'Loading N5–N1 kanji coverage.',
-        child: Padding(
+        child: const Padding(
           padding: EdgeInsets.only(top: KoeSpace.s32),
           child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
         ),
@@ -79,6 +81,7 @@ class _KanjiProgressScreenState extends State<KanjiProgressScreen> {
       return KoePage(
         eyebrow: 'JLPT KANJI',
         jpMark: '漢',
+        topBanner: widget.topBanner,
         purpose: 'Could not read JLPT kanji.',
         primary: 'Retry',
         onPrimary: () {
@@ -112,178 +115,191 @@ class _KanjiProgressScreenState extends State<KanjiProgressScreen> {
     return KoePage(
       eyebrow: 'JLPT KANJI · $totalLearned LEARNED',
       jpMark: '漢',
+      topBanner: widget.topBanner,
+      scroll: false,
       purpose:
-          'Tap any kanji to inspect or mark it. Anki "Easy" cards promote kanji you pick.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Compact horizontal N5–N1 ribbon so the Kanji grid opens above the fold
-          Row(
-            children: [
-              for (var i = 0; i < 5; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                Expanded(
-                  child: _LevelRibbonTile(
-                    level: 5 - i,
-                    items: _byLevel[5 - i] ?? const [],
-                    learned: _learned,
-                    selected: _selectedLevel == (5 - i),
-                    onTap: () => setState(() => _selectedLevel = 5 - i),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: KoeSpace.s12),
-
-          // Active level hero progress card
-          Container(
-            padding: const EdgeInsets.all(KoeSpace.s16),
-            decoration: koeHeroSurface(brightness, scheme),
+          'Tap any kanji to inspect or mark it. Anki "Easy" cards let you pick kanji.',
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Horizontal N5–N1 ribbon
                 Row(
                   children: [
-                    Text(
-                      'JLPT N$_selectedLevel',
-                      style: KoeType.pageTitle.copyWith(fontSize: 22),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                    for (var i = 0; i < 5; i++) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: _LevelRibbonTile(
+                          level: 5 - i,
+                          items: _byLevel[5 - i] ?? const [],
+                          learned: _learned,
+                          selected: _selectedLevel == (5 - i),
+                          onTap: () => setState(() => _selectedLevel = 5 - i),
+                        ),
                       ),
-                      decoration: koeSurface(
-                        scheme.primary.withValues(alpha: 0.14),
-                        scheme.primary.withValues(alpha: 0.4),
-                        radius: KoeRadius.chip,
-                      ),
-                      child: Text(
-                        '$pctInt%',
-                        style: KoeType.number.copyWith(color: scheme.primary),
-                      ),
-                    ),
+                    ],
                   ],
                 ),
-                const SizedBox(height: KoeSpace.s8),
-                KoeProgressBar(value: activePct, height: 7),
-                const SizedBox(height: KoeSpace.s8),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: KoeSpace.s8,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      '$currentLearned / ${currentList.length} kanji known',
-                      style: KoeType.number.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (ankiCount > 0)
+                const SizedBox(height: KoeSpace.s12),
+
+                // Soft hero summary for active JLPT level
+                Container(
+                  padding: const EdgeInsets.all(KoeSpace.s16),
+                  decoration: koeHeroSurface(brightness, scheme),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Row(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: vermilion,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
                           Text(
-                            '$ankiCount from Anki',
-                            style: KoeType.number.copyWith(
-                              color: scheme.onSurfaceVariant,
+                            'JLPT N$_selectedLevel',
+                            style: KoeType.pageTitle.copyWith(fontSize: 21),
+                          ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: koeSurface(
+                              scheme.primary.withValues(alpha: 0.14),
+                              Colors.transparent,
+                              radius: KoeRadius.chip,
+                            ),
+                            child: Text(
+                              '$pctInt%',
+                              style: KoeType.number.copyWith(
+                                color: scheme.primary,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                  ],
+                      const SizedBox(height: KoeSpace.s8),
+                      KoeProgressBar(value: activePct, height: 7),
+                      const SizedBox(height: KoeSpace.s8),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: KoeSpace.s8,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            '$currentLearned / ${currentList.length} kanji known',
+                            style: KoeType.number.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          if (ankiCount > 0)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: vermilion,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  '$ankiCount from Anki',
+                                  style: KoeType.number.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: KoeSpace.s16),
+
+                SectionLabel(
+                  'N$_selectedLevel Kanji (${currentList.length})',
+                  trailing: Flexible(
+                    child: Text(
+                      'Tap to inspect',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: KoeType.body.copyWith(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: KoeSpace.s16),
-
-          SectionLabel(
-            'N$_selectedLevel Kanji (${currentList.length})',
-            trailing: Flexible(
-              child: Text(
-                'Tap to inspect',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: KoeType.body.copyWith(
-                  fontSize: 12,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+          SliverGrid(
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 6,
               mainAxisSpacing: 6,
               crossAxisSpacing: 6,
               childAspectRatio: 1,
             ),
-            itemCount: currentList.length,
-            itemBuilder: (context, i) {
-              final k = currentList[i];
-              final source = _learned[k.char];
-              final isKnown = source != null;
-              final isAuto = source == 'anki_easy';
+            delegate: SliverChildBuilderDelegate(
+              (context, i) {
+                final k = currentList[i];
+                final source = _learned[k.char];
+                final isKnown = source != null;
+                final isAuto = source == 'anki_easy';
 
-              return InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => showWordDetailSheet(
-                  context,
-                  kanjiChar: k.char,
-                  onKanjiChanged: _load,
-                ),
-                child: Stack(
-                  children: [
-                    Container(
-                      alignment: Alignment.center,
-                      decoration: koeSurface(
-                        isKnown
-                            ? scheme.primary.withValues(alpha: 0.18)
-                            : scheme.surfaceContainerLow,
-                        isKnown ? scheme.primary : scheme.outline,
-                        radius: 10,
-                      ),
-                      child: Text(
-                        k.char,
-                        style: KoeType.title.copyWith(
-                          fontSize: 21,
-                          color: isKnown ? soft : scheme.onSurfaceVariant,
+                return InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => showWordDetailSheet(
+                    context,
+                    kanjiChar: k.char,
+                    onKanjiChanged: _load,
+                  ),
+                  child: Stack(
+                    children: [
+                      Container(
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: isKnown
+                              ? scheme.primary.withValues(alpha: 0.16)
+                              : scheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(12),
+                          border: isKnown
+                              ? Border.all(
+                                  color: scheme.primary.withValues(alpha: 0.6),
+                                )
+                              : null,
                         ),
-                      ),
-                    ),
-                    if (isAuto)
-                      Positioned(
-                        top: 4,
-                        right: 4,
-                        child: Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: vermilion,
-                            shape: BoxShape.circle,
+                        child: Text(
+                          k.char,
+                          style: KoeType.title.copyWith(
+                            fontSize: 21,
+                            color: isKnown ? soft : scheme.onSurfaceVariant,
                           ),
                         ),
                       ),
-                  ],
-                ),
-              );
-            },
+                      if (isAuto)
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: vermilion,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+              childCount: currentList.length,
+            ),
           ),
         ],
       ),

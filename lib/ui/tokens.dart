@@ -12,55 +12,54 @@ abstract final class KoeSpace {
   static const s32 = 32.0;
 }
 
-/// Corner radii. Cards are the primary surface, fields live inside them,
-/// and chips remain full pills.
+/// Pillowy, approachable corner radii.
 abstract final class KoeRadius {
   const KoeRadius._();
 
-  static const card = 16.0;
-  static const field = 12.0;
+  static const card = 22.0;
+  static const field = 16.0;
   static const chip = 999.0;
 }
 
-/// Type scale blending editorial serif titles (`Fraunces`), geometric sans UI
+/// Type scale blending soft rounded headings (`Nunito`), clean geometric UI
 /// (`PlusJakartaSans`), and crisp system CJK glyph rendering for Japanese study.
 abstract final class KoeType {
   const KoeType._();
 
-  static const fontDisplay = 'Fraunces';
+  static const fontDisplay = 'Nunito';
   static const fontSans = 'PlusJakartaSans';
 
   /// System font fallback kept intentionally on display Japanese characters so
-  /// kanji and kana render at native stroke weight without Latin serif clash.
+  /// kanji and kana render at native stroke weight.
   static const display = TextStyle(
     fontSize: 56,
     fontWeight: FontWeight.w400,
     height: 1.15,
-    letterSpacing: -1,
+    letterSpacing: -0.8,
   );
 
   static const pageTitle = TextStyle(
     fontFamily: fontDisplay,
-    fontSize: 26,
-    fontWeight: FontWeight.w600,
-    height: 1.15,
-    letterSpacing: -0.5,
+    fontSize: 25,
+    fontWeight: FontWeight.w700,
+    height: 1.18,
+    letterSpacing: -0.3,
   );
 
   static const hero = TextStyle(
     fontFamily: fontDisplay,
-    fontSize: 30,
-    fontWeight: FontWeight.w700,
-    height: 1.15,
-    letterSpacing: -0.7,
+    fontSize: 28,
+    fontWeight: FontWeight.w800,
+    height: 1.18,
+    letterSpacing: -0.4,
   );
 
   static const title = TextStyle(
-    fontFamily: fontSans,
-    fontSize: 20,
-    fontWeight: FontWeight.w600,
+    fontFamily: fontDisplay,
+    fontSize: 19,
+    fontWeight: FontWeight.w700,
     height: 1.3,
-    letterSpacing: -0.2,
+    letterSpacing: -0.1,
   );
 
   static const body = TextStyle(
@@ -70,13 +69,13 @@ abstract final class KoeType {
     height: 1.5,
   );
 
-  /// 11 px uppercase, widely tracked — always used through [label].
+  /// 11 px uppercase label — always created via [label].
   static const _label = TextStyle(
     fontFamily: fontSans,
     fontSize: 11,
     fontWeight: FontWeight.w700,
     height: 1.2,
-    letterSpacing: 1.0,
+    letterSpacing: 0.9,
   );
 
   static const number = TextStyle(
@@ -89,10 +88,10 @@ abstract final class KoeType {
 
   /// Uppercase label without the caller remembering to upper-case the string.
   static TextStyle label(Color color) =>
-      _label.copyWith(color: color, wordSpacing: 0.6);
+      _label.copyWith(color: color, wordSpacing: 0.5);
 }
 
-/// Surface decoration shared by cards and blocks: a 1 px border, no shadow.
+/// Quiet tonal container with optional hairline border.
 BoxDecoration koeSurface(
   Color background,
   Color line, {
@@ -101,12 +100,14 @@ BoxDecoration koeSurface(
   return BoxDecoration(
     color: background,
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: line, width: 1),
+    border: line == Colors.transparent
+        ? null
+        : Border.all(color: line.withValues(alpha: 0.45), width: 1),
   );
 }
 
-/// Crisp tonal card with soft directional paper shadow in Light mode and a
-/// restrained ink border in Dark mode.
+/// Soft pillowy card: borderless diffused cushion in Light mode, gentle twilight
+/// surface with a whisper border in Dark mode.
 BoxDecoration koeElevatedSurface(
   Brightness brightness,
   Color background,
@@ -117,23 +118,28 @@ BoxDecoration koeElevatedSurface(
   return BoxDecoration(
     color: background,
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(
-      color: isDark ? line : line.withValues(alpha: 0.85),
-      width: 1,
-    ),
+    border: isDark
+        ? Border.all(color: line.withValues(alpha: 0.4), width: 1)
+        : null,
     boxShadow: isDark
-        ? null
+        ? [
+            BoxShadow(
+              offset: const Offset(0, 4),
+              blurRadius: 16,
+              color: Colors.black.withValues(alpha: 0.22),
+            ),
+          ]
         : const [
             BoxShadow(
-              offset: Offset(0, 4),
-              blurRadius: 14,
-              color: Color(0x0E0E2326),
+              offset: Offset(0, 6),
+              blurRadius: 20,
+              color: Color(0x0B183033),
             ),
           ],
   );
 }
 
-/// Directional atmospheric teal-ink surface reserved for focal hero panels.
+/// Soft pastel atmospheric hero card for primary focal panels.
 BoxDecoration koeHeroSurface(
   Brightness brightness,
   ColorScheme scheme, {
@@ -146,26 +152,26 @@ BoxDecoration koeHeroSurface(
       end: Alignment.bottomRight,
       colors: isDark
           ? [
-              const Color(0xFF132D33),
-              scheme.surfaceContainerLow,
+              const Color(0xFF193138),
+              const Color(0xFF15252B),
             ]
           : [
+              const Color(0xFFEAF7F5),
               const Color(0xFFFFFFFF),
-              const Color(0xFFE7F4F2),
             ],
     ),
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(
-      color: scheme.primary.withValues(alpha: isDark ? 0.5 : 0.38),
-      width: 1.2,
+      color: scheme.primary.withValues(alpha: isDark ? 0.28 : 0.16),
+      width: 1,
     ),
     boxShadow: [
       BoxShadow(
-        offset: const Offset(0, 6),
-        blurRadius: 18,
+        offset: const Offset(0, 8),
+        blurRadius: 24,
         color: isDark
-            ? Colors.black.withValues(alpha: 0.28)
-            : scheme.primary.withValues(alpha: 0.12),
+            ? Colors.black.withValues(alpha: 0.25)
+            : scheme.primary.withValues(alpha: 0.10),
       ),
     ],
   );

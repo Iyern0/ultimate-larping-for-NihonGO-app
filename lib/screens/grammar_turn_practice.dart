@@ -1,14 +1,17 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/grammar_turns.dart';
 import '../data/scheduler.dart';
 import '../services/fsrs.dart';
+import '../theme.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
 
-/// One turn: hear the line, pick who you are talking to, say your reply aloud,
-/// reveal, then grade yourself. The register choice happens before the answer.
+/// Chat roleplay turn: hear the incoming line, pick who you are talking to
+/// (Friend / Colleague / Stranger), say your reply aloud, compare with the
+/// natural model + textbook contrast, then grade yourself.
 class GrammarTurnPractice extends StatefulWidget {
   const GrammarTurnPractice({
     super.key,
@@ -43,7 +46,7 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
 
   @override
   void dispose() {
-    _player?.dispose();
+    _player?.dispose().catchError((_) {});
     super.dispose();
   }
 
@@ -57,7 +60,9 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
 
   Future<void> _play(String asset) async {
     try {
-      await _ensurePlayer().play(AssetSource(asset));
+      final player = _ensurePlayer();
+      await player.stop().catchError((_) {});
+      await player.play(AssetSource(asset));
     } catch (_) {
       // A missing clip must never block the drill.
     }
@@ -66,6 +71,7 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
   void _playPrompt() => _play(_turn.promptAudio);
 
   void _reveal() {
+    HapticFeedback.selectionClick();
     setState(() {
       _revealed = true;
       _showNote = false;
@@ -74,6 +80,7 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
   }
 
   Future<void> _grade(FsrsGrade grade) async {
+    HapticFeedback.lightImpact();
     await _scheduler.grade('grammar', _turn.id, grade, now: DateTime.now());
     if (!mounted) return;
     if (grade == FsrsGrade.good) {
@@ -100,29 +107,31 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final turn = _turn;
     final reply = turn.replyFor(_audience);
 
     return KoePage(
       eyebrow: widget.title.toUpperCase(),
+      jpMark: '会',
       purpose: 'Pick who you are talking to, then answer out loud.',
       progress: (_index + 1, widget.turns.length),
       onEnd: () => Navigator.of(context).maybePop(),
-      footer: _revealed ? _gradeRow(scheme) : null,
+      footer: _revealed ? _gradeRow(scheme, brightness) : null,
       primary: _revealed ? (_showNote ? 'Next' : null) : 'Reveal',
       onPrimary: _revealed ? (_showNote ? _next : null) : _reveal,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _audienceRow(scheme),
+          _audienceRow(scheme, brightness),
           const SizedBox(height: KoeSpace.s16),
-          _promptCard(scheme),
+          _promptCard(scheme, brightness),
           if (_revealed) ...[
             const SizedBox(height: KoeSpace.s16),
-            _replyCard(scheme, reply),
+            _replyCard(scheme, brightness, reply),
             if (_showNote) ...[
               const SizedBox(height: KoeSpace.s16),
-              _noteCard(scheme, turn),
+              _noteCard(scheme, brightness, turn),
             ],
           ],
         ],
@@ -130,91 +139,152 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
     );
   }
 
-  Widget _audienceRow(ColorScheme scheme) {
-    return Row(
-      children: [
-        for (final listener in Audience.values)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: KoeSpace.s4),
+  Widget _audienceRow(ColorScheme scheme, Brightness brightness) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(KoeRadius.chip),
+      ),
+      child: Row(
+        children: [
+          for (final listener in Audience.values)
+            Expanded(
               child: GestureDetector(
-                onTap: () => setState(() => _audience = listener),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: KoeSpace.s8),
-                  decoration: koeSurface(
-                    _audience == listener
-                        ? scheme.primary.withValues(alpha: 0.14)
-                        : scheme.surfaceContainerLow,
-                    _audience == listener ? scheme.primary : scheme.outline,
-                    radius: KoeRadius.chip,
-                  ),
-                  child: Text(
-                    listener.label,
-                    textAlign: TextAlign.center,
-                    style: KoeType.body.copyWith(
-                      fontSize: 13,
-                      fontWeight: _audience == listener
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: _audience == listener
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _audience = listener);
+                },
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                  decoration: _audience == listener
+                      ? koeElevatedSurface(
+                          brightness,
+                          scheme.surfaceContainerLow,
+                          scheme.outline,
+                          radius: KoeRadius.chip,
+                        )
+                      : const BoxDecoration(color: Colors.transparent),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      listener.label,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: KoeType.fontDisplay,
+                        fontSize: 13,
+                        fontWeight: _audience == listener
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: _audience == listener
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _promptCard(ColorScheme scheme) {
+  Widget _promptCard(ColorScheme scheme, Brightness brightness) {
     final turn = _turn;
     return Container(
       padding: const EdgeInsets.all(KoeSpace.s24),
-      decoration: koeSurface(
-        scheme.surfaceContainerLow,
-        scheme.outline,
-        radius: KoeRadius.card,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(22),
+          topRight: Radius.circular(22),
+          bottomLeft: Radius.circular(6),
+          bottomRight: Radius.circular(22),
+        ),
+        boxShadow: brightness == Brightness.dark
+            ? null
+            : const [
+                BoxShadow(
+                  offset: Offset(0, 6),
+                  blurRadius: 18,
+                  color: Color(0x0A183033),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              IconButton(
-                onPressed: _playPrompt,
-                icon: const Icon(Icons.volume_up_outlined),
-                color: scheme.primary,
-                tooltip: 'Play the line again',
+              InkWell(
+                borderRadius: BorderRadius.circular(KoeRadius.chip),
+                onTap: _playPrompt,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: koeSurface(
+                    scheme.primary.withValues(alpha: 0.14),
+                    Colors.transparent,
+                    radius: KoeRadius.chip,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.volume_up_rounded,
+                        size: 17,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'WHAT YOU HEAR',
+                        style: KoeType.label(scheme.primary),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(width: KoeSpace.s8),
-              Text('WHAT YOU HEAR', style: KoeType.label(scheme.onSurfaceVariant)),
             ],
           ),
-          const SizedBox(height: KoeSpace.s8),
+          const SizedBox(height: KoeSpace.s12),
           Text(
             turn.promptJp,
-            style: KoeType.title.copyWith(fontSize: 26, height: 1.45),
+            style: KoeType.title.copyWith(fontSize: 25, height: 1.45),
           ),
           const SizedBox(height: KoeSpace.s8),
           Text(
             turn.promptRomaji,
             style: KoeType.body.copyWith(
               fontSize: 13,
-              color: scheme.onSurfaceVariant,
+              color: scheme.primary,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: KoeSpace.s12),
           GestureDetector(
             onTap: () => setState(() => _showEnglish = !_showEnglish),
             behavior: HitTestBehavior.opaque,
-            child: Text(
-              _showEnglish ? turn.promptEn : 'Tap to show what it means',
-              style: KoeType.body.copyWith(
-                fontSize: 13,
-                color: _showEnglish ? scheme.onSurface : scheme.onSurfaceVariant,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: koeSurface(
+                scheme.surfaceContainerHigh.withValues(alpha: 0.7),
+                Colors.transparent,
+                radius: KoeRadius.field,
+              ),
+              child: Text(
+                _showEnglish ? turn.promptEn : 'Tap to show what it means',
+                style: KoeType.body.copyWith(
+                  fontSize: 13,
+                  color:
+                      _showEnglish ? scheme.onSurface : scheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
@@ -223,39 +293,68 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
     );
   }
 
-  Widget _replyCard(ColorScheme scheme, TurnReply reply) {
+  Widget _replyCard(
+    ColorScheme scheme,
+    Brightness brightness,
+    TurnReply reply,
+  ) {
     final turn = _turn;
+    final isDark = brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(KoeSpace.s24),
-      decoration: koeSurface(
-        scheme.primary.withValues(alpha: 0.08),
-        scheme.primary.withValues(alpha: 0.4),
-        radius: KoeRadius.card,
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: isDark ? 0.16 : 0.10),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(22),
+          topRight: Radius.circular(22),
+          bottomLeft: Radius.circular(22),
+          bottomRight: Radius.circular(6),
+        ),
+        border: Border.all(
+          color: scheme.primary.withValues(alpha: 0.35),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              IconButton(
-                onPressed: () => _play(reply.audioAsset),
-                icon: const Icon(Icons.volume_up_outlined),
-                color: scheme.primary,
-                tooltip: 'Play the answer',
-              ),
-              const SizedBox(width: KoeSpace.s8),
-              Expanded(
-                child: Text(
-                  'YOU, TO A ${_audience.label.toUpperCase()}',
-                  style: KoeType.label(scheme.primary),
+              InkWell(
+                borderRadius: BorderRadius.circular(KoeRadius.chip),
+                onTap: () => _play(reply.audioAsset),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: koeSurface(
+                    scheme.primary.withValues(alpha: 0.16),
+                    Colors.transparent,
+                    radius: KoeRadius.chip,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.volume_up_rounded,
+                        size: 17,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'YOU, TO A ${_audience.label.toUpperCase()}',
+                        style: KoeType.label(scheme.primary),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: KoeSpace.s8),
+          const SizedBox(height: KoeSpace.s12),
           Text(
             reply.jp,
-            style: KoeType.title.copyWith(fontSize: 26, height: 1.45),
+            style: KoeType.title.copyWith(fontSize: 25, height: 1.45),
           ),
           if (reply.romaji.isNotEmpty) ...[
             const SizedBox(height: KoeSpace.s4),
@@ -273,47 +372,57 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
           ],
           if (turn.alternatives.isNotEmpty) ...[
             const SizedBox(height: KoeSpace.s12),
-            Text('OTHER WAYS', style: KoeType.label(scheme.onSurfaceVariant)),
-            const SizedBox(height: KoeSpace.s4),
-            for (final alt in turn.alternatives)
-              Padding(
-                padding: const EdgeInsets.only(top: KoeSpace.s4),
-                child: GestureDetector(
-                  onTap: () => _play(alt.audioAsset),
-                  child: Text(
-                    '${alt.register.label}: ${alt.jp}',
-                    style: KoeType.body.copyWith(
-                      fontSize: 13,
-                      color: scheme.onSurfaceVariant,
+            Text(
+              'OTHER WAYS',
+              style: KoeType.label(scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: KoeSpace.s8),
+            Wrap(
+              spacing: KoeSpace.s8,
+              runSpacing: KoeSpace.s8,
+              children: [
+                for (final alt in turn.alternatives)
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.volume_up_rounded,
+                      size: 15,
+                      color: scheme.primary,
                     ),
+                    label: Text('${alt.register.label}: ${alt.jp}'),
+                    onPressed: () => _play(alt.audioAsset),
                   ),
-                ),
-              ),
+              ],
+            ),
           ],
         ],
       ),
     );
   }
 
-  Widget _noteCard(ColorScheme scheme, GrammarTurn turn) {
+  Widget _noteCard(
+    ColorScheme scheme,
+    Brightness brightness,
+    GrammarTurn turn,
+  ) {
+    final gold = KoeColor.gold(brightness);
     return Container(
       padding: const EdgeInsets.all(KoeSpace.s16),
       decoration: koeSurface(
-        scheme.surfaceContainerHighest,
-        scheme.outline,
+        gold.withValues(alpha: 0.12),
+        gold.withValues(alpha: 0.35),
         radius: KoeRadius.field,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('WHY', style: KoeType.label(scheme.onSurfaceVariant)),
+          Text('WHY THIS SOUNDS NATURAL', style: KoeType.label(gold)),
           const SizedBox(height: KoeSpace.s8),
           if (turn.note.isNotEmpty)
             Text(turn.note, style: KoeType.body.copyWith(fontSize: 14)),
           if (turn.contrastJp.isNotEmpty) ...[
             const SizedBox(height: KoeSpace.s8),
             Text(
-              'Instead of: ${turn.contrastJp}',
+              'Textbook stiff: ${turn.contrastJp}',
               style: KoeType.body.copyWith(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -333,15 +442,16 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
     );
   }
 
-  Widget _gradeRow(ColorScheme scheme) {
+  Widget _gradeRow(ColorScheme scheme, Brightness brightness) {
     if (_showNote) return const SizedBox.shrink();
     return Row(
       children: [
-        _gradeButton('Missed', FsrsGrade.again, scheme),
+        _gradeButton('Missed', FsrsGrade.again, scheme, brightness),
         const SizedBox(width: KoeSpace.s8),
-        _gradeButton('Close', FsrsGrade.hard, scheme),
+        _gradeButton('Close', FsrsGrade.hard, scheme, brightness),
         const SizedBox(width: KoeSpace.s8),
-        _gradeButton('Nailed it', FsrsGrade.good, scheme, filled: true),
+        _gradeButton('Nailed it', FsrsGrade.good, scheme, brightness,
+            filled: true),
       ],
     );
   }
@@ -349,24 +459,29 @@ class _GrammarTurnPracticeState extends State<GrammarTurnPractice> {
   Widget _gradeButton(
     String label,
     FsrsGrade grade,
-    ColorScheme scheme, {
+    ColorScheme scheme,
+    Brightness brightness, {
     bool filled = false,
   }) {
-    final style = filled
-        ? FilledButton.styleFrom(minimumSize: const Size.fromHeight(48))
-        : OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48));
-    final child = Text(label);
+    final color = KoeColor.forGrade(brightness, grade);
     return Expanded(
       child: filled
           ? FilledButton(
               onPressed: () => _grade(grade),
-              style: style,
-              child: child,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              child: Text(label),
             )
           : OutlinedButton(
               onPressed: () => _grade(grade),
-              style: style,
-              child: child,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                backgroundColor: color.withValues(alpha: 0.12),
+                foregroundColor: color,
+                side: BorderSide(color: color.withValues(alpha: 0.4)),
+              ),
+              child: Text(label),
             ),
     );
   }

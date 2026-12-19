@@ -10,7 +10,7 @@ import 'tokens.dart';
 /// Four guarantees are enforced here so they cannot regress per screen:
 /// 1. at most one primary action (the bottom filled button),
 /// 2. exactly one exit — the `End` button and Android back share one path,
-/// 3. the editorial title and the purpose sentence always render,
+/// 3. the soft rounded title and purpose sentence always render,
 /// 4. safe area and keyboard insets are handled once.
 class KoePage extends StatelessWidget {
   const KoePage({
@@ -18,6 +18,7 @@ class KoePage extends StatelessWidget {
     required this.eyebrow,
     required this.purpose,
     this.jpMark,
+    this.topBanner,
     this.progress,
     this.primary,
     this.onPrimary,
@@ -30,11 +31,14 @@ class KoePage extends StatelessWidget {
     required this.child,
   });
 
-  /// Screen title or section heading, e.g. `TODAY` (formatted into Fraunces display).
+  /// Screen title, e.g. `TODAY` (softly title-cased in Nunito display).
   final String eyebrow;
 
   /// Optional compact Japanese mark shown beside the title.
   final String? jpMark;
+
+  /// Optional pinned sub-navigation or banner below the purpose line.
+  final Widget? topBanner;
 
   /// One sentence saying what this screen is for.
   final String purpose;
@@ -166,7 +170,7 @@ class KoePage extends StatelessWidget {
                           KoeHankoStamp(
                             glyph: jpMark!,
                             color: scheme.primary,
-                            size: 24,
+                            size: 26,
                           ),
                           const SizedBox(width: KoeSpace.s8),
                         ],
@@ -186,12 +190,12 @@ class KoePage extends StatelessWidget {
                             padding: const EdgeInsets.only(right: KoeSpace.s4),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
+                                horizontal: 9,
+                                vertical: 4,
                               ),
                               decoration: koeSurface(
-                                scheme.surfaceContainerLow,
-                                scheme.outline,
+                                scheme.surfaceContainerHigh,
+                                Colors.transparent,
                                 radius: KoeRadius.chip,
                               ),
                               child: Text(
@@ -214,7 +218,8 @@ class KoePage extends StatelessWidget {
                               ),
                               minimumSize: const Size(48, 48),
                             ),
-                            child: const Text('End', style: TextStyle(fontSize: 14)),
+                            child: const Text('End',
+                                style: TextStyle(fontSize: 14)),
                           ),
                       ],
                     ),
@@ -234,6 +239,16 @@ class KoePage extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (topBanner != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        KoeSpace.s24,
+                        KoeSpace.s12,
+                        KoeSpace.s24,
+                        0,
+                      ),
+                      child: topBanner!,
+                    ),
                   if (progress != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
@@ -244,8 +259,9 @@ class KoePage extends StatelessWidget {
                       ),
                       child: KoeProgressBar(
                         value: total == 0 ? 0 : done / total,
-                        height: 4,
-                        backgroundColor: scheme.outline.withValues(alpha: 0.65),
+                        height: 5,
+                        backgroundColor:
+                            scheme.surfaceContainerHigh.withValues(alpha: 0.8),
                       ),
                     ),
                   Expanded(
@@ -267,8 +283,8 @@ class KoePage extends StatelessWidget {
                     Container(
                       decoration: BoxDecoration(
                         color: scheme.surfaceContainerLow.withValues(alpha: 0.94),
-                        border: Border(
-                          top: BorderSide(color: scheme.outline, width: 1),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(KoeRadius.card),
                         ),
                       ),
                       padding: EdgeInsets.fromLTRB(
