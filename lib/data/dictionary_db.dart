@@ -15,6 +15,7 @@ class DictWord {
     required this.romaji,
     required this.gloss,
     this.jlpt,
+    this.pitch,
   });
 
   final int id;
@@ -23,6 +24,7 @@ class DictWord {
   final String romaji;
   final String gloss;
   final int? jlpt;
+  final int? pitch;
 
   String get headword => (kanji != null && kanji!.isNotEmpty) ? kanji! : reading;
 }
@@ -88,10 +90,14 @@ class DictionaryDatabase {
       path = testDictDbPath!;
     } else {
       final dbDir = await getDatabasesPath();
-      path = p.join(dbDir, 'koe_dict_v1.db');
+      path = p.join(dbDir, 'koe_dict_v2.db');
       final file = File(path);
       if (!await file.exists()) {
         await file.parent.create(recursive: true);
+        final legacy = File(p.join(dbDir, 'koe_dict_v1.db'));
+        if (await legacy.exists()) {
+          await legacy.delete().catchError((_) => legacy);
+        }
         final data = await rootBundle.load('assets/koe_dict.db');
         final bytes = data.buffer.asUint8List(
           data.offsetInBytes,
@@ -128,7 +134,7 @@ class DictionaryDatabase {
 
     final rows = await d.rawQuery(
       '''
-      SELECT id, kanji, reading, romaji, gloss, jlpt,
+      SELECT id, kanji, reading, romaji, gloss, jlpt, pitch,
         CASE
           WHEN kanji = ? OR reading = ? OR romaji = ? THEN 0
           WHEN kanji LIKE ? OR reading LIKE ? OR romaji LIKE ? THEN 1
@@ -159,18 +165,7 @@ class DictionaryDatabase {
       ],
     );
 
-    return rows
-        .map(
-          (r) => DictWord(
-            id: r['id'] as int,
-            kanji: r['kanji'] as String?,
-            reading: r['reading'] as String,
-            romaji: r['romaji'] as String,
-            gloss: r['gloss'] as String,
-            jlpt: r['jlpt'] as int?,
-          ),
-        )
-        .toList();
+    return rows.map(_mapWord).toList();
   }
 
   /// Searches kanji by character, meaning, or reading.
@@ -208,6 +203,118 @@ class DictionaryDatabase {
       ['%$lower%', '%$q%', '%$q%', limit],
     );
     return rows.map(_mapKanji).toList();
+  }
+
+  /// Looks up Kanjium pitch accent (`reading`, `downstep`) for a Japanese word.
+  Future<({String reading, int downstep})?> lookupPitch(
+    String surface, {
+    String? reading,
+  }) async {
+    final s = surface.trim();
+    if (s.isEmpty) return null;
+    final d = await db;
+
+    if (reading != null && reading.trim().isNotEmpty) {
+      final r = reading.trim();
+      final exact = await d.query(
+        'pitch_accents',
+        columns: ['reading', 'pattern'],
+        where: 'surface = ? AND reading = ?',
+        whereArgs: [s, r],
+        limit: 1,
+      );
+      if (exact.isNotEmpty) {
+        final ds = int.tryParse(exact.first['pattern'] as String);
+        if (ds != null) {
+          return (reading: exact.first['reading'] as String, downstep: ds);
+        }
+      }
+    }
+
+    final bySurface = await d.query(
+      'pitch_accents',
+      columns: ['reading', 'pattern'],
+      where: 'surface = ?',
+      whereArgs: [s],
+      limit: 1,
+    );
+    if (bySurface.isNotEmpty) {
+      final ds = int.tryParse(bySurface.first['pattern'] as String);
+      if (ds != null) {
+        return (reading: bySurface.first['reading'] as String, downstep: ds);
+      }
+    }
+
+    final byWord = await d.query(
+      'words',
+      columns: ['reading', 'pitch'],
+      where: 'kanji = ? OR reading = ?',
+      whereArgs: [s, s],
+      limit: 1,
+    );
+    if (byWord.isNotEmpty && byWord.first['pitch'] != null) {
+      final ds = int.tryParse('${byWord.first['pitch']}');
+      if (ds != null) {
+        return (reading: byWord.first['reading'] as String, downstep: ds);
+      }
+    }
+    return null;
+  }
+
+  /// Finds up to [limit] short spoken Tatoeba phrases for an Anki card's text.
+  Future<List<DictSentence>> spokenChunksForText(
+    String text, {
+    int limit = 3,
+  }) async {
+    final clean = text
+        .replaceAll(RegExp(r'\{([^{}|]+)\|[^{}|]+\}'), r'$1')
+        .replaceAll(RegExp(r'\[(sound|img):[^\]]+\]'), '')
+        .trim();
+    if (clean.isEmpty) return const [];
+
+    final firstLine = clean
+        .split('\n')
+        .map((l) => l.trim())
+        .firstWhere((l) => l.isNotEmpty && l != '---', orElse: () => '');
+    final d = await db;
+
+    // 1. Direct sentence match containing the headword/phrase (skip overly long).
+    if (firstLine.isNotEmpty && firstLine.runes.length <= 12) {
+      final direct = await d.rawQuery(
+        '''
+        SELECT jp, en FROM sentences
+        WHERE jp LIKE ? AND LENGTH(jp) <= 32
+        ORDER BY LENGTH(jp) ASC
+        LIMIT ?
+        ''',
+        ['%$firstLine%', limit],
+      );
+      if (direct.isNotEmpty) {
+        return direct
+            .map(
+              (r) => DictSentence(jp: r['jp'] as String, en: r['en'] as String),
+            )
+            .toList();
+      }
+    }
+
+    // 2. Fallback to primary kanji sentences.
+    final kanji = extractKanji(clean);
+    if (kanji.isEmpty) return const [];
+    final byKanji = await d.rawQuery(
+      '''
+      SELECT s.jp, s.en
+      FROM sentences s
+      JOIN sentence_kanji sk ON sk.sentence_id = s.id
+      WHERE sk.kanji = ? AND LENGTH(s.jp) <= 32
+      ORDER BY LENGTH(s.jp) ASC
+      LIMIT ?
+      ''',
+      [kanji.first, limit],
+    );
+    return byKanji
+        .map((r) => DictSentence(jp: r['jp'] as String, en: r['en'] as String))
+        .toList();
   }
 
   /// Fetches full metadata for a single kanji character.
@@ -304,7 +411,7 @@ class DictionaryDatabase {
     final d = await db;
     final rows = await d.rawQuery(
       '''
-      SELECT id, kanji, reading, romaji, gloss, jlpt
+      SELECT id, kanji, reading, romaji, gloss, jlpt, pitch
       FROM words
       WHERE kanji LIKE ?
       ORDER BY COALESCE(jlpt, 0) DESC, LENGTH(kanji) ASC
@@ -312,18 +419,7 @@ class DictionaryDatabase {
       ''',
       ['%$char%', limit],
     );
-    return rows
-        .map(
-          (r) => DictWord(
-            id: r['id'] as int,
-            kanji: r['kanji'] as String?,
-            reading: r['reading'] as String,
-            romaji: r['romaji'] as String,
-            gloss: r['gloss'] as String,
-            jlpt: r['jlpt'] as int?,
-          ),
-        )
-        .toList();
+    return rows.map(_mapWord).toList();
   }
 
   /// KanjiVG SVG `d` stroke path strings (`0..109` viewBox) for one kana glyph.
@@ -351,6 +447,19 @@ class DictionaryDatabase {
             (jsonDecode(r['paths_json'] as String) as List<dynamic>)
                 .cast<String>(),
     };
+  }
+
+  static DictWord _mapWord(Map<String, Object?> r) {
+    final rawPitch = r['pitch'];
+    return DictWord(
+      id: r['id'] as int,
+      kanji: r['kanji'] as String?,
+      reading: r['reading'] as String,
+      romaji: r['romaji'] as String,
+      gloss: r['gloss'] as String,
+      jlpt: r['jlpt'] as int?,
+      pitch: rawPitch == null ? null : int.tryParse('$rawPitch'),
+    );
   }
 
   static DictKanji _mapKanji(Map<String, Object?> r) {

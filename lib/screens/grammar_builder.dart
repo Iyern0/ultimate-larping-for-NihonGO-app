@@ -145,6 +145,34 @@ class _GrammarBuilderScreenState extends State<GrammarBuilderScreen> {
     } else {
       primaryLabel = 'I said it — mark complete';
       onPrimary = _complete;
+      secondary = OutlinedButton.icon(
+        onPressed: () async {
+          final sample = p.tiles.isNotEmpty
+              ? p.tiles.first.correctTiles.join(' ')
+              : p.formula;
+          final cue = p.tiles.isNotEmpty
+              ? p.tiles.first.englishCue
+              : p.plainRule;
+          final res = await AppDatabase.instance.addCustomCard(
+            front: sample,
+            back: '$sample\n---\n${p.title}\n$cue\n${p.formula}',
+          );
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  res.alreadyExisted
+                      ? 'Already in My Speaking Deck'
+                      : 'Saved pattern to My Speaking Deck',
+                ),
+              ),
+            );
+        },
+        icon: const Icon(Icons.playlist_add_rounded, size: 18),
+        label: const Text('+ Save pattern to My Deck'),
+      );
     }
 
     return KoePage(

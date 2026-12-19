@@ -17,12 +17,16 @@ import '../theme.dart';
 import '../ui/card_face.dart';
 import '../ui/furigana.dart';
 import '../ui/page.dart';
+import '../ui/pitch_accent.dart';
 import '../ui/tokens.dart';
 import '../ui/word_detail_sheet.dart';
 
-/// Study one imported Anki deck with FSRS-5 4-grade scheduling, auto-play
-/// audio on reveal, 0.75x shadowing, 1-level undo, inline kanji lookup, and
-/// `Easy` JLPT kanji auto-marking.
+enum _AnkiStudyMode { standard, listen, speak }
+
+/// Study one imported or custom Anki deck with FSRS-5 4-grade scheduling,
+/// selective Easy kanji picking, pitch accent, spoken chunks, Speed Focus
+/// countdown, Audio-First Listening mode, Reverse Speaking mode, and 3-word
+/// mini-story output at batch completion.
 class AnkiStudyScreen extends StatefulWidget {
   const AnkiStudyScreen({
     super.key,
@@ -60,6 +64,19 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
   double _playbackRate = 1.0;
   String? _playingClip;
   List<String> _autoQueue = const [];
+  _AnkiStudyMode _studyMode = _AnkiStudyMode.standard;
+
+  // P2 Speed Focus countdown (`0` = off, `5` or `7` seconds)
+  int _speedFocusSec = 0;
+  int _focusMillisLeft = 0;
+  Timer? _focusTimer;
+
+  // P1 Pitch & V3 Spoken Chunks for the active card
+  ({String reading, int downstep})? _cardPitch;
+  List<DictSentence> _cardChunks = const [];
+
+  // V5 Mini-story words collected from this batch
+  final List<String> _reviewedWords = [];
 
   Map<FsrsGrade, String> _intervals = const {
     FsrsGrade.again: '1m',
@@ -68,7 +85,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     FsrsGrade.easy: '16d',
   };
 
-  // Compact in-card shadowing state
+  // Compact in-card shadowing / mini-story mic state
   bool _shadowRecording = false;
   Uint8List? _shadowPcm;
   StreamSubscription<Uint8List>? _shadowSub;
@@ -104,6 +121,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
 
   @override
   void dispose() {
+    _focusTimer?.cancel();
     _autoQueue = const [];
     _completeSub?.cancel();
     _shadowSub?.cancel();
@@ -113,6 +131,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
   }
 
   Future<void> _load() async {
+    _stopFocusTimer();
     setState(() {
       _loading = true;
       _error = null;
@@ -123,6 +142,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
       _moreDue = false;
       _shadowPcm = null;
       _shadowRecording = false;
+      _reviewedWords.clear();
     });
     _scheduler.clearUndo();
 
@@ -132,7 +152,25 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
         'anki_autoplay',
         defaultValue: true,
       );
-      final rows = await db.dueAnkiCards(widget.deckId, limit: 25);
+      final smartOrder = await db.getBoolSetting(
+        'anki_smart_order',
+        defaultValue: true,
+      );
+      final speedSec = await db.getIntSetting(
+        'anki_speed_focus_sec',
+        defaultValue: 0,
+      );
+      final modeRaw = await db.getSetting('anki_study_mode');
+      final mode = _AnkiStudyMode.values.firstWhere(
+        (m) => m.name == modeRaw,
+        orElse: () => _AnkiStudyMode.standard,
+      );
+
+      final rows = await db.dueAnkiCardsSmart(
+        widget.deckId,
+        limit: 25,
+        smartOrder: smartOrder,
+      );
       if (!mounted) return;
 
       final loaded = <_StudyCard>[
@@ -144,16 +182,22 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
             simplified: (row['simplified'] as int?) ?? 0,
           ),
       ];
+      _autoPlay = autoPlay;
+      _speedFocusSec = speedSec;
+      _studyMode = mode;
+
       if (loaded.isNotEmpty) {
         await _prepareCard(loaded.first);
       }
       if (!mounted) return;
       setState(() {
-        _autoPlay = autoPlay;
         _cards = loaded;
         _loading = false;
         _finished = loaded.isEmpty;
       });
+      if (loaded.isNotEmpty) {
+        _onCardPresented(loaded.first);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -164,6 +208,8 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
   }
 
   Future<void> _prepareCard(_StudyCard card) async {
+    _cardPitch = null;
+    _cardChunks = const [];
     await _resolveMediaForCard(card);
     try {
       final preview = await _scheduler.preview(
@@ -175,6 +221,62 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
         setState(() => _intervals = preview);
       }
     } catch (_) {}
+
+    try {
+      final frontPlain = _plainHeadword(_parts(card.front).text);
+      final backPlain = _plainHeadword(_parts(card.back).text);
+      final dict = DictionaryDatabase.instance;
+      final pitch = await dict.lookupPitch(
+        frontPlain,
+        reading: _extractKanaLine(backPlain),
+      );
+      final chunks = await dict.spokenChunksForText(card.front, limit: 2);
+      if (mounted) {
+        setState(() {
+          _cardPitch = pitch;
+          _cardChunks = chunks;
+        });
+      }
+    } catch (_) {}
+  }
+
+  void _onCardPresented(_StudyCard card) {
+    _startFocusTimer();
+    if (_studyMode == _AnkiStudyMode.listen) {
+      final clips = _clipsFor(_parts(card.front), _parts(card.back));
+      final playable = [
+        for (final c in clips)
+          if (_mediaPaths[c] != null) c,
+      ];
+      if (playable.isNotEmpty) {
+        _autoQueue = playable.length > 1 ? playable.sublist(1) : const [];
+        _play(playable.first, keepQueue: true);
+      }
+    }
+  }
+
+  void _startFocusTimer() {
+    _stopFocusTimer();
+    if (_speedFocusSec <= 0 || _revealed || _finished) return;
+    _focusMillisLeft = _speedFocusSec * 1000;
+    _focusTimer = Timer.periodic(const Duration(milliseconds: 200), (t) {
+      if (!mounted || _revealed || _finished) {
+        t.cancel();
+        return;
+      }
+      if (_focusMillisLeft <= 200) {
+        t.cancel();
+        setState(() => _focusMillisLeft = 0);
+        _reveal();
+      } else {
+        setState(() => _focusMillisLeft -= 200);
+      }
+    });
+  }
+
+  void _stopFocusTimer() {
+    _focusTimer?.cancel();
+    _focusTimer = null;
   }
 
   static String _ensureClean(String side) {
@@ -223,8 +325,9 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
 
   void _reveal() {
     if (_revealed || _cards.isEmpty) return;
+    _stopFocusTimer();
     setState(() => _revealed = true);
-    if (_autoPlay) {
+    if (_autoPlay && _studyMode != _AnkiStudyMode.listen) {
       final card = _cards[_index];
       final clips = _clipsFor(_parts(card.front), _parts(card.back));
       final playable = [
@@ -235,6 +338,8 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
         _autoQueue = playable.length > 1 ? playable.sublist(1) : const [];
         _play(playable.first, keepQueue: true);
       }
+    } else if (_autoPlay && _studyMode == _AnkiStudyMode.listen) {
+      // In listen mode audio already played on front; replay on reveal only if nothing playing.
     }
   }
 
@@ -246,6 +351,34 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     } catch (_) {}
   }
 
+  Future<void> _cycleSpeedFocus() async {
+    final next = switch (_speedFocusSec) {
+      0 => 5,
+      5 => 7,
+      _ => 0,
+    };
+    setState(() => _speedFocusSec = next);
+    if (next == 0) {
+      _stopFocusTimer();
+    } else if (!_revealed && !_finished) {
+      _startFocusTimer();
+    }
+    try {
+      await AppDatabase.instance.setSetting('anki_speed_focus_sec', '$next');
+    } catch (_) {}
+  }
+
+  Future<void> _setStudyMode(_AnkiStudyMode mode) async {
+    if (mode == _studyMode) return;
+    setState(() => _studyMode = mode);
+    try {
+      await AppDatabase.instance.setSetting('anki_study_mode', mode.name);
+    } catch (_) {}
+    if (!_revealed && !_finished && _cards.isNotEmpty) {
+      _onCardPresented(_cards[_index]);
+    }
+  }
+
   Future<void> _toggleSpeed() async {
     final next = _playbackRate < 0.9 ? 1.0 : 0.75;
     setState(() => _playbackRate = next);
@@ -254,8 +387,141 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     } catch (_) {}
   }
 
+  Future<List<String>> _pickKanjiToMark(List<String> unlearned) async {
+    final selected = <String>{};
+    final result = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        final soft = KoeColor.softHighlight(Theme.of(ctx).brightness);
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(
+                KoeSpace.s24,
+                KoeSpace.s16,
+                KoeSpace.s24,
+                KoeSpace.s24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Which kanji do you know?',
+                          style: KoeType.title.copyWith(fontSize: 18),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          setSheetState(() {
+                            if (selected.length == unlearned.length) {
+                              selected.clear();
+                            } else {
+                              selected
+                                ..clear()
+                                ..addAll(unlearned);
+                            }
+                          });
+                        },
+                        child: Text(
+                          selected.length == unlearned.length
+                              ? 'Clear'
+                              : 'Select all',
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    'Tap the kanji you want to mark learned in JLPT Kanji.',
+                    style: KoeType.body.copyWith(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: KoeSpace.s16),
+                  Wrap(
+                    spacing: KoeSpace.s8,
+                    runSpacing: KoeSpace.s8,
+                    children: [
+                      for (final ch in unlearned)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(KoeRadius.field),
+                          onTap: () {
+                            setSheetState(() {
+                              if (!selected.add(ch)) {
+                                selected.remove(ch);
+                              }
+                            });
+                          },
+                          child: Container(
+                            width: 56,
+                            height: 56,
+                            alignment: Alignment.center,
+                            decoration: koeSurface(
+                              selected.contains(ch)
+                                  ? scheme.primary.withValues(alpha: 0.2)
+                                  : scheme.surfaceContainerHighest,
+                              selected.contains(ch)
+                                  ? scheme.primary
+                                  : scheme.outline,
+                              radius: KoeRadius.field,
+                            ),
+                            child: Text(
+                              ch,
+                              style: KoeType.title.copyWith(
+                                fontSize: 26,
+                                color: selected.contains(ch)
+                                    ? soft
+                                    : scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: KoeSpace.s24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () =>
+                              Navigator.of(ctx).pop(const <String>[]),
+                          child: const Text('Skip'),
+                        ),
+                      ),
+                      const SizedBox(width: KoeSpace.s8),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () =>
+                              Navigator.of(ctx).pop(selected.toList()),
+                          child: Text(
+                            selected.isEmpty
+                                ? 'Done'
+                                : 'Mark ${selected.length} learned',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    return result ?? const <String>[];
+  }
+
   Future<void> _answer(FsrsGrade grade) async {
     if (_submitting || _cards.isEmpty) return;
+    _stopFocusTimer();
     setState(() => _submitting = true);
 
     final card = _cards[_index];
@@ -263,16 +529,38 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     await _stopShadowIfNeeded();
     await _player?.stop().catchError((_) {});
 
+    var selectedKanji = const <String>[];
+    if (grade == FsrsGrade.easy) {
+      final candidates =
+          DictionaryDatabase.extractKanji('${card.front}\n${card.back}');
+      if (candidates.isNotEmpty) {
+        final learned = await AppDatabase.instance.learnedKanji();
+        final unlearned = [
+          for (final ch in candidates)
+            if (!learned.containsKey(ch)) ch,
+        ];
+        if (unlearned.isNotEmpty && mounted) {
+          selectedKanji = await _pickKanjiToMark(unlearned);
+        }
+      }
+    }
+
+    if (!mounted) return;
+
     try {
       final outcome = await _scheduler.grade(
         _deckKey,
         '${card.id}',
         grade,
         now: DateTime.now(),
-        cardTextForKanji: '${card.front}\n${card.back}',
+        kanjiToMark: selectedKanji,
       );
 
-      // Re-queue in-session learning cards (`Again`/`Hard`) if not yet graduated.
+      final headword = _parts(card.front).text.split('\n').first.trim();
+      if (headword.isNotEmpty && !_reviewedWords.contains(headword)) {
+        _reviewedWords.add(headword);
+      }
+
       if (outcome.result.isLearningStep && _cards.length < 40) {
         _cards.add(card);
       } else {
@@ -281,7 +569,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
 
       if (outcome.newlyMarkedKanji.isNotEmpty && mounted) {
         _toast(
-          'Auto-marked kanji learned: ${outcome.newlyMarkedKanji.join(' ')}',
+          'Marked kanji learned: ${outcome.newlyMarkedKanji.join(' ')}',
         );
       }
 
@@ -308,6 +596,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
       });
       if (!isDone) {
         await _prepareCard(_cards[nextIndex]);
+        if (mounted) _onCardPresented(_cards[nextIndex]);
       }
     } catch (e) {
       if (!mounted) return;
@@ -318,6 +607,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
 
   Future<void> _undo() async {
     if (_submitting || !_scheduler.canUndo) return;
+    _stopFocusTimer();
     _autoQueue = const [];
     await _player?.stop().catchError((_) {});
     final undone = await _scheduler.undo();
@@ -365,7 +655,7 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     }
     try {
       if (!await _recorder.hasPermission()) {
-        _toast('Allow microphone permission to record shadowing.');
+        _toast('Allow microphone permission to record.');
         return;
       }
       final stream = await _recorder
@@ -444,6 +734,36 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
           icon: const Icon(Icons.undo_rounded, size: 20),
         ),
       IconButton(
+        tooltip: _speedFocusSec == 0
+            ? 'Speed focus OFF'
+            : 'Speed focus ${_speedFocusSec}s',
+        onPressed: _cycleSpeedFocus,
+        icon: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              Icons.timer_outlined,
+              size: 20,
+              color:
+                  _speedFocusSec > 0 ? scheme.primary : scheme.onSurfaceVariant,
+            ),
+            if (_speedFocusSec > 0)
+              Positioned(
+                bottom: 0,
+                right: 0,
+                child: Text(
+                  '$_speedFocusSec',
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      IconButton(
         tooltip: _autoPlay ? 'Auto-play audio ON' : 'Auto-play audio OFF',
         onPressed: _toggleAutoPlay,
         icon: Icon(
@@ -489,11 +809,20 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     final frontParts = _parts(card.front);
     final backParts = _parts(card.back);
 
+    final String purpose;
+    if (_revealed) {
+      purpose = 'Say it out loud, check pitch & chunks, then grade yourself.';
+    } else if (_studyMode == _AnkiStudyMode.listen) {
+      purpose = 'Listen first, repeat out loud, then reveal the text.';
+    } else if (_studyMode == _AnkiStudyMode.speak) {
+      purpose = 'Say the Japanese out loud from the meaning, then check.';
+    } else {
+      purpose = 'Say it out loud, then reveal to hear native audio.';
+    }
+
     return KoePage(
       eyebrow: eyebrow,
-      purpose: _revealed
-          ? 'Say it out loud, shadow the audio, then grade yourself.'
-          : 'Say it out loud, then reveal to hear native audio.',
+      purpose: purpose,
       progress: (_index + 1, _cards.length),
       actions: actions,
       scroll: false,
@@ -508,33 +837,73 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
               onGrade: _answer,
             )
           : null,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final maxImageHeight = math.min(220.0, constraints.maxHeight * 0.34);
-          return SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _revealed
-                      ? _buildAnswerCard(
-                          context,
-                          card: card,
-                          frontParts: frontParts,
-                          backParts: backParts,
-                          maxImageHeight: maxImageHeight,
-                        )
-                      : _buildFrontCard(
-                          context,
-                          frontParts: frontParts,
-                          maxImageHeight: maxImageHeight,
-                        ),
-                ],
+      child: Column(
+        children: [
+          SegmentedButton<_AnkiStudyMode>(
+            segments: const [
+              ButtonSegment(
+                value: _AnkiStudyMode.standard,
+                label: Text('Standard'),
+              ),
+              ButtonSegment(
+                value: _AnkiStudyMode.listen,
+                label: Text('Listen'),
+              ),
+              ButtonSegment(
+                value: _AnkiStudyMode.speak,
+                label: Text('Speak'),
+              ),
+            ],
+            selected: {_studyMode},
+            onSelectionChanged: (s) => _setStudyMode(s.first),
+          ),
+          if (_speedFocusSec > 0 && !_revealed) ...[
+            const SizedBox(height: KoeSpace.s8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: (_focusMillisLeft / (_speedFocusSec * 1000))
+                    .clamp(0.0, 1.0),
+                minHeight: 3,
+                backgroundColor: scheme.surfaceContainerHighest,
+                valueColor: AlwaysStoppedAnimation(scheme.primary),
               ),
             ),
-          );
-        },
+          ],
+          const SizedBox(height: KoeSpace.s12),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final maxImageHeight =
+                    math.min(200.0, constraints.maxHeight * 0.34);
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _revealed
+                            ? _buildAnswerCard(
+                                context,
+                                card: card,
+                                frontParts: frontParts,
+                                backParts: backParts,
+                                maxImageHeight: maxImageHeight,
+                              )
+                            : _buildFrontCard(
+                                context,
+                                frontParts: frontParts,
+                                backParts: backParts,
+                                maxImageHeight: maxImageHeight,
+                              ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -542,11 +911,114 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
   Widget _buildFrontCard(
     BuildContext context, {
     required _CardParts frontParts,
+    required _CardParts backParts,
     required double maxImageHeight,
   }) {
     final scheme = Theme.of(context).colorScheme;
     final text = frontParts.text;
+    final clips = _clipsFor(frontParts, backParts);
+    final playable = [
+      for (final c in clips)
+        if (_mediaPaths[c] != null) c,
+    ];
 
+    // V1 Audio-First Listening Mode
+    if (_studyMode == _AnkiStudyMode.listen && playable.isNotEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: KoeSpace.s16,
+          vertical: KoeSpace.s32,
+        ),
+        decoration: koeSurface(
+          scheme.surfaceContainerLow,
+          scheme.primary.withValues(alpha: 0.45),
+          radius: KoeRadius.card,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              _playingClip != null
+                  ? Icons.graphic_eq_rounded
+                  : Icons.headphones_rounded,
+              size: 44,
+              color: scheme.primary,
+            ),
+            const SizedBox(height: KoeSpace.s12),
+            Text(
+              'Listen & repeat out loud',
+              textAlign: TextAlign.center,
+              style: KoeType.title.copyWith(fontSize: 20),
+            ),
+            const SizedBox(height: KoeSpace.s16),
+            OutlinedButton.icon(
+              onPressed: () => _play(playable.first),
+              icon: const Icon(Icons.replay_rounded, size: 18),
+              label: const Text('Replay audio'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // V2 Reverse Speaking Mode (English cue -> speak Japanese)
+    if (_studyMode == _AnkiStudyMode.speak) {
+      final cue = _extractEnglishCue(frontParts.text, backParts.text);
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: KoeSpace.s16,
+          vertical: KoeSpace.s24,
+        ),
+        decoration: koeSurface(
+          scheme.surfaceContainerLow,
+          scheme.primary.withValues(alpha: 0.45),
+          radius: KoeRadius.card,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'SAY IN JAPANESE',
+              style: KoeType.label(scheme.primary),
+            ),
+            const SizedBox(height: KoeSpace.s12),
+            Text(
+              cue,
+              textAlign: TextAlign.center,
+              style: KoeType.title.copyWith(fontSize: 24, height: 1.35),
+            ),
+            const SizedBox(height: KoeSpace.s16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: KoeSpace.s8,
+              runSpacing: KoeSpace.s8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _toggleShadowRecord,
+                  icon: Icon(
+                    _shadowRecording
+                        ? Icons.stop_rounded
+                        : Icons.mic_none_rounded,
+                    size: 18,
+                  ),
+                  label: Text(_shadowRecording ? 'Stop' : 'Speak'),
+                ),
+                if (_shadowPcm != null)
+                  OutlinedButton.icon(
+                    onPressed: _playShadow,
+                    icon: const Icon(Icons.hearing_rounded, size: 18),
+                    label: const Text('Mine'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Standard Mode
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
@@ -660,6 +1132,13 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
                 height: 1.35,
               ),
             ),
+          if (_cardPitch != null) ...[
+            const SizedBox(height: KoeSpace.s12),
+            PitchAccentBadge(
+              reading: _cardPitch!.reading,
+              downstep: _cardPitch!.downstep,
+            ),
+          ],
           if (detailLines.isNotEmpty) ...[
             const SizedBox(height: KoeSpace.s12),
             for (var i = 0; i < detailLines.length; i++) ...[
@@ -675,8 +1154,49 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
               if (i < detailLines.length - 1) const SizedBox(height: KoeSpace.s8),
             ],
           ],
-          if (clips.isNotEmpty) ...[
+          if (_cardChunks.isNotEmpty) ...[
             const SizedBox(height: KoeSpace.s16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'SPOKEN CHUNKS',
+                style: KoeType.label(scheme.primary),
+              ),
+            ),
+            const SizedBox(height: KoeSpace.s8),
+            for (final chunk in _cardChunks)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: KoeSpace.s8),
+                padding: const EdgeInsets.all(KoeSpace.s12),
+                decoration: koeSurface(
+                  scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                  scheme.outline,
+                  radius: KoeRadius.field,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      chunk.jp,
+                      style: KoeType.body.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      chunk.en,
+                      style: KoeType.body.copyWith(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          if (clips.isNotEmpty) ...[
+            const SizedBox(height: KoeSpace.s12),
             _soundAndShadowRow(clips, scheme),
           ],
           if (kanjiChips.isNotEmpty) ...[
@@ -783,6 +1303,8 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
     final total = _cards.length;
+    final storyWords = _reviewedWords.take(3).toList();
+
     return KoePage(
       eyebrow: eyebrow,
       purpose: total == 0
@@ -796,33 +1318,112 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
               child: const Text('Study next batch'),
             )
           : null,
-      scroll: false,
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              total == 0 ? Icons.check_circle_outline : Icons.done_all,
-              size: 44,
-              color: KoeColor.success(brightness),
-            ),
-            const SizedBox(height: KoeSpace.s16),
-            Text(
-              total == 0 ? 'Nothing due' : '$_completedCount reviewed',
-              style: KoeType.display.copyWith(fontSize: 36),
-            ),
-            const SizedBox(height: KoeSpace.s8),
-            Text(
-              total == 0
-                  ? 'Come back tomorrow, or import another deck.'
-                  : (_moreDue
-                      ? 'More cards are waiting in this deck whenever you want another round.'
-                      : 'All due cards in this batch are done for now.'),
-              textAlign: TextAlign.center,
-              style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+      scroll: true,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(height: KoeSpace.s16),
+          Icon(
+            total == 0 ? Icons.check_circle_outline : Icons.done_all,
+            size: 44,
+            color: KoeColor.success(brightness),
+          ),
+          const SizedBox(height: KoeSpace.s16),
+          Text(
+            total == 0 ? 'Nothing due' : '$_completedCount reviewed',
+            style: KoeType.display.copyWith(fontSize: 36),
+          ),
+          const SizedBox(height: KoeSpace.s8),
+          Text(
+            total == 0
+                ? 'Come back tomorrow, or import another deck.'
+                : (_moreDue
+                    ? 'More cards are waiting in this deck whenever you want another round.'
+                    : 'All due cards in this batch are done for now.'),
+            textAlign: TextAlign.center,
+            style: KoeType.body.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          if (storyWords.length >= 3) ...[
+            const SizedBox(height: KoeSpace.s24),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(KoeSpace.s16),
+              decoration: koeSurface(
+                scheme.surfaceContainerLow,
+                scheme.primary.withValues(alpha: 0.45),
+                radius: KoeRadius.card,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'MINI-STORY CHALLENGE',
+                    style: KoeType.label(scheme.primary),
+                  ),
+                  const SizedBox(height: KoeSpace.s8),
+                  Text(
+                    'Say 1 natural Japanese sentence out loud using these 3 words:',
+                    style: KoeType.body.copyWith(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: KoeSpace.s12),
+                  Wrap(
+                    spacing: KoeSpace.s8,
+                    runSpacing: KoeSpace.s8,
+                    children: [
+                      for (final w in storyWords)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: KoeSpace.s12,
+                            vertical: 6,
+                          ),
+                          decoration: koeSurface(
+                            scheme.surfaceContainerHighest,
+                            scheme.outline,
+                            radius: KoeRadius.chip,
+                          ),
+                          child: FuriganaText(
+                            w,
+                            style: KoeType.body.copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: KoeSpace.s12),
+                  Wrap(
+                    spacing: KoeSpace.s8,
+                    runSpacing: KoeSpace.s8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _toggleShadowRecord,
+                        icon: Icon(
+                          _shadowRecording
+                              ? Icons.stop_rounded
+                              : Icons.mic_none_rounded,
+                          size: 18,
+                        ),
+                        label: Text(
+                          _shadowRecording ? 'Stop' : 'Record sentence',
+                        ),
+                      ),
+                      if (_shadowPcm != null)
+                        OutlinedButton.icon(
+                          onPressed: _playShadow,
+                          icon: const Icon(Icons.hearing_rounded, size: 18),
+                          label: const Text('Hear mine'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -874,6 +1475,40 @@ class _AnkiStudyScreenState extends State<AnkiStudyScreen> {
       ),
       label: Text(missing ? 'Audio missing' : label),
     );
+  }
+
+  static String _plainHeadword(String text) => text
+      .replaceAll(RegExp(r'\{([^{}|]+)\|[^{}|]+\}'), r'$1')
+      .split('\n')
+      .first
+      .trim();
+
+  static String? _extractKanaLine(String backText) {
+    for (final line in backText.split('\n')) {
+      final t = line.trim();
+      if (t.isEmpty || t == '---') continue;
+      final clean = t.split(' ').first.trim();
+      if (RegExp(r'^[\u3040-\u30FFー]+$').hasMatch(clean)) {
+        return clean;
+      }
+    }
+    return null;
+  }
+
+  static String _extractEnglishCue(String frontText, String backText) {
+    final sections = _splitSections(backText);
+    final body = sections.length > 1 ? sections.sublist(1).join('\n') : backText;
+    final lines = body
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty && l != '---' && l != frontText.trim())
+        .toList();
+    for (final line in lines) {
+      if (RegExp(r'[A-Za-z]').hasMatch(line)) {
+        return line;
+      }
+    }
+    return lines.isNotEmpty ? lines.first : frontText;
   }
 
   static _CardParts _parts(String side) {

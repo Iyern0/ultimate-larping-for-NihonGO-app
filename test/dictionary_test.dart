@@ -47,5 +47,17 @@ void main() {
     expect(strokes.length, 92);
     expect(strokes['あ'], isNotEmpty);
     expect(strokes['ア'], isNotEmpty);
+
+    final taberuPitch = await dict.lookupPitch('食べる');
+    expect(taberuPitch, isNotNull);
+    expect(taberuPitch!.downstep, 2);
+
+    final hashiBridge = await dict.lookupPitch('橋', reading: 'はし');
+    expect(hashiBridge?.downstep, 2);
+    final hashiChop = await dict.lookupPitch('箸', reading: 'はし');
+    expect(hashiChop?.downstep, 1);
+
+    final chunks = await dict.spokenChunksForText('食べる');
+    expect(chunks, isNotEmpty);
   });
 }

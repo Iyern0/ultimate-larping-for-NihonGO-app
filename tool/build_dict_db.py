@@ -165,6 +165,10 @@ def ensure_downloads() -> None:
         "https://raw.githubusercontent.com/davidluzgouveia/kanji-data/master/kanji-jouyou.json",
         CACHE_DIR / "kanji-jouyou.json",
     )
+    download(
+        "https://raw.githubusercontent.com/mifunetoshiro/kanjium/master/data/source_files/raw/accents.txt",
+        CACHE_DIR / "kanjium_accents.txt",
+    )
 
 
 def load_zip_json(path: Path) -> dict:
@@ -186,6 +190,24 @@ def build() -> None:
     kradfile = load_zip_json(CACHE_DIR / "kradfile.zip")["kanji"]
     with open(CACHE_DIR / "kanji-jouyou.json", encoding="utf-8") as f:
         jouyou = json.load(f)
+
+    # Load Kanjium pitch accents: (surface, reading) -> pattern, plus table rows.
+    pitch_by_pair: dict[tuple[str, str], str] = {}
+    pitch_by_reading: dict[str, str] = {}
+    pitch_rows: list[tuple[str, str, str]] = []
+    with open(CACHE_DIR / "kanjium_accents.txt", encoding="utf-8") as f:
+        for line in f:
+            parts = line.rstrip("\r\n").split("\t")
+            if len(parts) < 3:
+                continue
+            surface, reading, raw_pat = parts[0].strip(), parts[1].strip(), parts[2].strip()
+            m = re.search(r"\d+", raw_pat)
+            if not m or not surface or not reading:
+                continue
+            pat = m.group(0)
+            pitch_rows.append((surface, reading, pat))
+            pitch_by_pair.setdefault((surface, reading), pat)
+            pitch_by_reading.setdefault(reading, pat)
 
     # Index examples by JMdict word id.
     examples_by_word: dict[str, list[tuple[str, str, str]]] = {}
@@ -217,7 +239,14 @@ def build() -> None:
           romaji TEXT NOT NULL,
           gloss TEXT NOT NULL,
           common INTEGER NOT NULL DEFAULT 1,
-          jlpt INTEGER
+          jlpt INTEGER,
+          pitch TEXT
+        );
+
+        CREATE TABLE pitch_accents (
+          surface TEXT NOT NULL,
+          reading TEXT NOT NULL,
+          pattern TEXT NOT NULL
         );
 
         CREATE TABLE kanji (
@@ -354,8 +383,14 @@ def build() -> None:
         chars = extract_kanji(primary_k or "")
         jlpt_levels = [kanji_jlpt_map[c] for c in chars if c in kanji_jlpt_map]
         word_jlpt = min(jlpt_levels) if jlpt_levels else None
+        pitch_pat = (
+            pitch_by_pair.get((primary_k or primary_r, primary_r))
+            or pitch_by_pair.get((primary_k or "", to_hiragana(primary_r)))
+            or pitch_by_reading.get(primary_r)
+            or pitch_by_reading.get(to_hiragana(primary_r))
+        )
 
-        word_rows.append((wid, primary_k, primary_r, romaji, gloss, 1, word_jlpt))
+        word_rows.append((wid, primary_k, primary_r, romaji, gloss, 1, word_jlpt, pitch_pat))
 
         # Attach up to 2 clean example sentences per common word, capped globally.
         ex_list = examples_by_word.get(str(wid), [])
@@ -374,8 +409,12 @@ def build() -> None:
             ws_links.append((wid, sid))
 
     cur.executemany(
-        "INSERT OR REPLACE INTO words (id, kanji, reading, romaji, gloss, common, jlpt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO words (id, kanji, reading, romaji, gloss, common, jlpt, pitch) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         word_rows,
+    )
+    cur.executemany(
+        "INSERT INTO pitch_accents (surface, reading, pattern) VALUES (?, ?, ?)",
+        pitch_rows,
     )
     cur.executemany(
         "INSERT OR IGNORE INTO word_sentence (word_id, sentence_id) VALUES (?, ?)",
@@ -418,6 +457,8 @@ def build() -> None:
         CREATE INDEX idx_words_romaji ON words (romaji);
         CREATE INDEX idx_words_reading ON words (reading);
         CREATE INDEX idx_words_kanji ON words (kanji);
+        CREATE INDEX idx_pitch_surface ON pitch_accents (surface);
+        CREATE INDEX idx_pitch_reading ON pitch_accents (reading);
         CREATE INDEX idx_kanji_jlpt ON kanji (jlpt);
         CREATE INDEX idx_sk_kanji ON sentence_kanji (kanji);
         CREATE INDEX idx_ws_word ON word_sentence (word_id);
@@ -432,7 +473,8 @@ def build() -> None:
     print(
         f"Built {OUT_DB} ({size_mb:.2f} MB): "
         f"{len(word_rows)} words, {len(kanji_rows)} kanji, "
-        f"{len(sentence_id_by_jp)} sentences, {len(kana_rows)} kana stroke sets"
+        f"{len(sentence_id_by_jp)} sentences, {len(kana_rows)} kana stroke sets, "
+        f"{len(pitch_rows)} pitch accents"
     )
 
 

@@ -14,5 +14,5 @@ The learner focuses on spoken fluency rather than isolated kanji rote memorizati
 
 ## Consequences
 
-- Kanji learned through vocabulary decks populate JLPT progress automatically without extra taps, while kanji learned elsewhere can still be checked off by hand.
+- Kanji learned through vocabulary decks populate JLPT progress via an explicit `Easy Kanji Picker` modal (never blindly marking every kanji on a card or example sentence), while kanji learned elsewhere can still be checked off manually.
 - An `anki_easy` mark never overwrites an existing `manual` record, and unmarking removes the row cleanly regardless of origin.

@@ -134,14 +134,14 @@ class Scheduler {
   }
 
   /// Grades `(deck, cardId)`, updates `card_state`, appends `revlog`, stores
-  /// the 1-level undo snapshot, and auto-marks kanji when grading `Easy` on an
-  /// Anki deck.
+  /// the 1-level undo snapshot, and marks ONLY the kanji explicitly listed in
+  /// [kanjiToMark] when grading `Easy` on an Anki deck.
   Future<({FsrsReviewResult result, List<String> newlyMarkedKanji})> grade(
     String deck,
     String cardId,
     FsrsGrade grade, {
     required DateTime now,
-    String? cardTextForKanji,
+    List<String>? kanjiToMark,
     bool applyFuzz = true,
   }) async {
     final target = await _db.getDoubleSetting(
@@ -210,10 +210,10 @@ class Scheduler {
     var addedKanji = const <String>[];
     if (grade == FsrsGrade.easy &&
         deck.startsWith('anki:') &&
-        cardTextForKanji != null &&
-        cardTextForKanji.isNotEmpty) {
-      addedKanji = await _db.markKanjiFromText(
-        cardTextForKanji,
+        kanjiToMark != null &&
+        kanjiToMark.isNotEmpty) {
+      addedKanji = await _db.markKanjiChars(
+        kanjiToMark,
         source: 'anki_easy',
       );
     }

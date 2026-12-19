@@ -11,6 +11,7 @@ import 'package:koe/data/database.dart';
 import 'package:koe/data/dictionary_db.dart';
 import 'package:koe/data/grammar_patterns.dart';
 import 'package:koe/screens/anki_study.dart';
+import 'package:koe/screens/deck_browser.dart';
 import 'package:koe/screens/decks.dart';
 import 'package:koe/screens/dictionary_screen.dart';
 import 'package:koe/screens/grammar_builder.dart';
@@ -139,7 +140,7 @@ void main() {
   }
 
   testWidgets(
-      'AnkiStudyScreen renders FSRS-5 4 grades, Easy auto-marks kanji, and finishes cleanly',
+      'AnkiStudyScreen renders FSRS-5 4 grades, lets user choose kanji on Easy, and supports Speak mode',
       (tester) async {
     final deckId = await tester.runAsync(() async {
       return AppDatabase.instance.replaceDeck(
@@ -176,7 +177,9 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Show answer'), findsOneWidget);
-      expect(find.text('End'), findsOneWidget);
+      expect(find.text('Standard'), findsOneWidget);
+      expect(find.text('Listen'), findsOneWidget);
+      expect(find.text('Speak'), findsOneWidget);
 
       await tester.tap(find.text('Show answer'));
       await tester.pump();
@@ -197,8 +200,14 @@ void main() {
       expect(find.text('Audio missing'), findsOneWidget);
     }
 
-    // Tap Easy -> completes batch and auto-marks 駅/電/車/来 in kanji_progress.
+    // Tap Easy -> opens selective kanji picker; choose ONLY 駅!
     await tester.tap(find.text('Easy'));
+    await flushAsync(tester);
+
+    expect(find.text('Which kanji do you know?'), findsOneWidget);
+    await tester.tap(find.text('駅').last);
+    await tester.pump();
+    await tester.tap(find.text('Mark 1 learned'));
     await flushAsync(tester);
 
     expect(tester.takeException(), isNull);
@@ -207,6 +216,9 @@ void main() {
 
     final learned = await tester.runAsync(() => AppDatabase.instance.learnedKanji());
     expect(learned?['駅'], 'anki_easy');
+    expect(learned?.containsKey('電'), isFalse);
+    expect(learned?.containsKey('車'), isFalse);
+    expect(learned?.containsKey('来'), isFalse);
 
     await tester.runAsync(() => AppDatabase.instance.deleteDeck(deckId!));
     await tester.pumpWidget(const SizedBox.shrink());
@@ -238,6 +250,7 @@ void main() {
       const GrammarHubScreen(),
       GrammarBuilderScreen(pattern: grammarPatterns.first),
       const DecksScreen(),
+      const DeckBrowserScreen(deckId: 1, deckName: 'Sample'),
       const KanjiProgressScreen(),
       const KanaLabScreen(),
       const DictionaryScreen(),

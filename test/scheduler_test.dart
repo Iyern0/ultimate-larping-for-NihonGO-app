@@ -71,18 +71,18 @@ void main() {
     expect(restored.lapses, 7);
     expect(await d.query('revlog'), isEmpty);
 
-    // Grade c-new1 as Easy -> auto-marks kanji in hybrid kanji_progress!
+    // Grade c-new1 as Easy with explicit kanji selection -> marks ONLY 食, not 飲.
     final easyRes = await scheduler.grade(
       'anki:1',
       'c-new1',
       FsrsGrade.easy,
       now: now,
-      cardTextForKanji: '食べる\n飲む',
+      kanjiToMark: const ['食'],
       applyFuzz: false,
     );
-    expect(easyRes.newlyMarkedKanji, ['食', '飲']);
+    expect(easyRes.newlyMarkedKanji, ['食']);
     final learned = await db.learnedKanji();
     expect(learned['食'], 'anki_easy');
-    expect(learned['飲'], 'anki_easy');
+    expect(learned.containsKey('飲'), isFalse);
   });
 }

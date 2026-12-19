@@ -4,6 +4,7 @@ import '../data/database.dart';
 import '../data/dictionary_db.dart';
 import '../theme.dart';
 import '../ui/page.dart';
+import '../ui/review_heatmap.dart';
 import '../ui/tokens.dart';
 import 'anki_study.dart';
 import 'dictionary_screen.dart';
@@ -49,6 +50,7 @@ class _TodayScreenState extends State<TodayScreen> {
   int _n5Learned = 0;
   int _n5Total = 79;
   int _totalKanjiLearned = 0;
+  Map<String, int> _heatmapCounts = const {};
 
   @override
   void initState() {
@@ -64,6 +66,7 @@ class _TodayScreenState extends State<TodayScreen> {
       final decks = await db.deckSummaries();
       final kana = await db.totalKanaMastery();
       final learnedKanji = await db.learnedKanji();
+      final heatmapCounts = await db.dailyReviewCounts(days: 84);
 
       var totalDue = 0;
       var totalFresh = 0;
@@ -110,6 +113,7 @@ class _TodayScreenState extends State<TodayScreen> {
         _n5Learned = n5Learned;
         _n5Total = n5Total;
         _totalKanjiLearned = learnedKanji.length;
+        _heatmapCounts = heatmapCounts;
         _loading = false;
         _error = null;
       });
@@ -357,6 +361,9 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ],
           ),
+          const SizedBox(height: KoeSpace.s12),
+
+          ReviewHeatmapCard(dailyCounts: _heatmapCounts),
           const SizedBox(height: KoeSpace.s12),
 
           // Anytime Kana Lab card (compact when mastered)

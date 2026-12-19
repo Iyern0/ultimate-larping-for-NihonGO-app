@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/database.dart';
 import '../data/dictionary_db.dart';
 import '../theme.dart';
+import 'pitch_accent.dart';
 import 'tokens.dart';
 
 /// Opens the Takoboto-style offline dictionary sheet for a word or kanji.
@@ -45,6 +46,9 @@ class _WordDetailSheetState extends State<_WordDetailSheet> {
   List<DictSentence> _examples = const [];
   List<DictWord> _relatedWords = const [];
   Map<String, String> _learned = const {};
+  int? _pitchDownstep;
+  bool _savedToDeck = false;
+  bool _savingDeck = false;
 
   @override
   void initState() {
@@ -73,8 +77,16 @@ class _WordDetailSheetState extends State<_WordDetailSheet> {
 
       List<DictSentence> examples = const [];
       List<DictWord> related = const [];
+      int? pitch = widget.word?.pitch;
       if (widget.word != null) {
         examples = await dict.examplesForWord(widget.word!, limit: 4);
+        if (pitch == null) {
+          final found = await dict.lookupPitch(
+            widget.word!.headword,
+            reading: widget.word!.reading,
+          );
+          pitch = found?.downstep;
+        }
       } else if (widget.kanjiChar != null) {
         examples = await dict.examplesForKanji(widget.kanjiChar!, limit: 4);
         related = await dict.wordsForKanji(widget.kanjiChar!, limit: 6);
@@ -83,6 +95,7 @@ class _WordDetailSheetState extends State<_WordDetailSheet> {
       if (!mounted) return;
       setState(() {
         _learned = learned;
+        _pitchDownstep = pitch;
         _kanjiInfos
           ..clear()
           ..addAll(infos);
@@ -93,6 +106,44 @@ class _WordDetailSheetState extends State<_WordDetailSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _saveToMyDeck(DictWord word) async {
+    if (_savingDeck || _savedToDeck) return;
+    setState(() => _savingDeck = true);
+    try {
+      final hasKanji = word.kanji != null &&
+          word.kanji!.isNotEmpty &&
+          word.kanji != word.reading;
+      final front = hasKanji ? '{${word.kanji}|${word.reading}}' : word.reading;
+      final pitchLine = _pitchDownstep == null ? '' : ' [Pitch $_pitchDownstep]';
+      final exLine = _examples.isEmpty
+          ? ''
+          : '\n${_examples.first.jp}\n${_examples.first.en}';
+      final back = '$front\n---\n${word.reading} (${word.romaji})$pitchLine\n${word.gloss}$exLine';
+      final res = await AppDatabase.instance.addCustomCard(
+        front: front,
+        back: back,
+      );
+      if (!mounted) return;
+      setState(() {
+        _savingDeck = false;
+        _savedToDeck = true;
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              res.alreadyExisted
+                  ? 'Already in My Speaking Deck'
+                  : 'Saved to My Speaking Deck',
+            ),
+          ),
+        );
+    } catch (_) {
+      if (mounted) setState(() => _savingDeck = false);
     }
   }
 
@@ -172,6 +223,35 @@ class _WordDetailSheetState extends State<_WordDetailSheet> {
                 ),
                 const SizedBox(height: KoeSpace.s12),
                 Text(word.gloss, style: KoeType.title.copyWith(fontSize: 18)),
+                if (_pitchDownstep != null) ...[
+                  const SizedBox(height: KoeSpace.s12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: PitchAccentBadge(
+                      reading: word.reading,
+                      downstep: _pitchDownstep!,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: KoeSpace.s16),
+                SizedBox(
+                  width: double.infinity,
+                  child: _savedToDeck
+                      ? OutlinedButton.icon(
+                          onPressed: null,
+                          icon: Icon(
+                            Icons.check_circle_rounded,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
+                          label: const Text('Saved to My Deck ✓'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: _savingDeck ? null : () => _saveToMyDeck(word),
+                          icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                          label: const Text('+ Save to My Deck'),
+                        ),
+                ),
               ] else if (singleChar != null) ...[
                 _KanjiHero(
                   char: singleChar,

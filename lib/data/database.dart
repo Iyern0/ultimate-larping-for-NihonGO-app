@@ -1030,15 +1030,26 @@ class AppDatabase {
   Future<List<String>> markKanjiFromText(
     String text, {
     String source = 'anki_easy',
+  }) =>
+      markKanjiChars(DictionaryDatabase.extractKanji(text), source: source);
+
+  /// Marks only the explicitly provided unlearned kanji characters in
+  /// `kanji_progress` and returns the newly added characters.
+  Future<List<String>> markKanjiChars(
+    Iterable<String> chars, {
+    String source = 'anki_easy',
   }) async {
-    final chars = DictionaryDatabase.extractKanji(text);
-    if (chars.isEmpty) return const [];
+    final unique = <String>{
+      for (final c in chars)
+        if (c.trim().isNotEmpty) c.trim(),
+    };
+    if (unique.isEmpty) return const [];
     final existing = await learnedKanji();
     final added = <String>[];
     final d = await db;
     final now = DateTime.now().millisecondsSinceEpoch;
     final batch = d.batch();
-    for (final ch in chars) {
+    for (final ch in unique) {
       if (!existing.containsKey(ch)) {
         added.add(ch);
         batch.insert(
@@ -1052,6 +1063,298 @@ class AppDatabase {
       await batch.commit(noResult: true);
     }
     return added;
+  }
+
+  // --------------------------------------------------- heatmap / smart queue
+
+  /// Daily review counts from `revlog` keyed by local `YYYY-MM-DD` date.
+  Future<Map<String, int>> dailyReviewCounts({int days = 84}) async {
+    final d = await db;
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: days - 1));
+    final rows = await d.query(
+      'revlog',
+      columns: ['reviewed_at'],
+      where: 'reviewed_at >= ?',
+      whereArgs: [start.millisecondsSinceEpoch],
+    );
+    final counts = <String, int>{};
+    for (final r in rows) {
+      final dt = DateTime.fromMillisecondsSinceEpoch(r['reviewed_at'] as int);
+      final key =
+          '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  /// Due/in-session learning cards first; unseen cards optionally ordered by
+  /// MorphMan-style `i+1` familiarity (fewest unknown kanji, shorter fronts).
+  Future<List<Map<String, Object?>>> dueAnkiCardsSmart(
+    int deckId, {
+    int limit = 25,
+    bool smartOrder = true,
+  }) async {
+    if (!smartOrder) {
+      return dueAnkiCards(deckId, limit: limit);
+    }
+    final d = await db;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final learnAhead = now + const Duration(minutes: 20).inMilliseconds;
+
+    final dueRows = await d.rawQuery(
+      '''
+      SELECT c.id, c.front, c.back, c.simplified
+      FROM anki_cards c
+      JOIN card_state s
+        ON s.deck = ? AND s.card_id = CAST(c.id AS TEXT)
+      WHERE c.deck_id = ?
+        AND s.suspended = 0
+        AND (
+          (s.reps > 0 AND (s.due_at IS NULL OR s.due_at <= ?))
+          OR (s.state IN (1, 3) AND s.due_at <= ?)
+        )
+      ORDER BY COALESCE(s.due_at, 0) ASC, c.id ASC
+      LIMIT ?
+      ''',
+      ['anki:$deckId', deckId, now, learnAhead, limit],
+    );
+
+    final remaining = limit - dueRows.length;
+    if (remaining <= 0) return dueRows;
+
+    final freshRows = await d.rawQuery(
+      '''
+      SELECT c.id, c.front, c.back, c.simplified
+      FROM anki_cards c
+      JOIN card_state s
+        ON s.deck = ? AND s.card_id = CAST(c.id AS TEXT)
+      WHERE c.deck_id = ?
+        AND s.suspended = 0
+        AND s.reps = 0
+        AND s.state = 0
+      ORDER BY c.id ASC
+      LIMIT 200
+      ''',
+      ['anki:$deckId', deckId],
+    );
+    if (freshRows.isEmpty) return dueRows;
+
+    final knownKanji = (await learnedKanji()).keys.toSet();
+    final scored = <({Map<String, Object?> row, int unknownKanji, int len, int id})>[];
+    for (final r in freshRows) {
+      final front = (r['front'] as String?) ?? '';
+      final plainFront = front.replaceAll(RegExp(r'\{([^{}|]+)\|[^{}|]+\}'), r'$1');
+      final kanji = DictionaryDatabase.extractKanji(plainFront);
+      final unknown = kanji.where((k) => !knownKanji.contains(k)).length;
+      scored.add((
+        row: r,
+        unknownKanji: unknown,
+        len: plainFront.runes.length,
+        id: r['id'] as int,
+      ));
+    }
+    scored.sort((a, b) {
+      // Prioritize i+1 (0 or 1 unknown kanji), then fewest unknowns, then shorter.
+      final aBucket = a.unknownKanji <= 1 ? 0 : a.unknownKanji;
+      final bBucket = b.unknownKanji <= 1 ? 0 : b.unknownKanji;
+      if (aBucket != bBucket) return aBucket.compareTo(bBucket);
+      if (a.unknownKanji != b.unknownKanji) {
+        return a.unknownKanji.compareTo(b.unknownKanji);
+      }
+      if (a.len != b.len) return a.len.compareTo(b.len);
+      return a.id.compareTo(b.id);
+    });
+
+    return [
+      ...dueRows,
+      ...scored.take(remaining).map((e) => e.row),
+    ];
+  }
+
+  // ------------------------------------------------ deck browser & custom add
+
+  Future<List<Map<String, Object?>>> deckCards(
+    int deckId, {
+    String query = '',
+    String filter = 'all',
+    int limit = 200,
+  }) async {
+    final d = await db;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final q = query.trim();
+    final whereParts = <String>['c.deck_id = ?'];
+    final args = <Object?>['anki:$deckId', deckId];
+
+    if (q.isNotEmpty) {
+      whereParts.add('(c.front LIKE ? OR c.back LIKE ?)');
+      args.addAll(['%$q%', '%$q%']);
+    }
+
+    switch (filter) {
+      case 'due':
+        whereParts.add(
+          's.suspended = 0 AND s.reps > 0 AND (s.due_at IS NULL OR s.due_at <= ?)',
+        );
+        args.add(now);
+      case 'new':
+        whereParts.add('s.suspended = 0 AND s.reps = 0');
+      case 'suspended':
+        whereParts.add('s.suspended = 1');
+    }
+    args.add(limit);
+
+    return d.rawQuery(
+      '''
+      SELECT c.id, c.front, c.back, c.simplified,
+             COALESCE(s.state, 0) AS state,
+             COALESCE(s.reps, 0) AS reps,
+             COALESCE(s.lapses, 0) AS lapses,
+             COALESCE(s.suspended, 0) AS suspended,
+             s.due_at AS due_at
+      FROM anki_cards c
+      LEFT JOIN card_state s
+        ON s.deck = ? AND s.card_id = CAST(c.id AS TEXT)
+      WHERE ${whereParts.join(' AND ')}
+      ORDER BY c.id DESC
+      LIMIT ?
+      ''',
+      args,
+    );
+  }
+
+  Future<void> updateAnkiCard(
+    int cardId, {
+    required String front,
+    required String back,
+  }) async {
+    await (await db).update(
+      'anki_cards',
+      {'front': front, 'back': back},
+      where: 'id = ?',
+      whereArgs: [cardId],
+    );
+  }
+
+  Future<void> setCardSuspended(
+    String deck,
+    String cardId, {
+    required bool suspended,
+  }) async {
+    await (await db).update(
+      'card_state',
+      {'suspended': suspended ? 1 : 0},
+      where: 'deck = ? AND card_id = ?',
+      whereArgs: [deck, cardId],
+    );
+  }
+
+  Future<void> deleteAnkiCard(int deckId, int cardId) async {
+    final d = await db;
+    await d.transaction((txn) async {
+      await txn.delete(
+        'card_state',
+        where: 'deck = ? AND card_id = ?',
+        whereArgs: ['anki:$deckId', '$cardId'],
+      );
+      await txn.delete('anki_state', where: 'id = ?', whereArgs: ['$cardId']);
+      await txn.delete('anki_cards', where: 'id = ?', whereArgs: [cardId]);
+      final remaining = Sqflite.firstIntValue(
+            await txn.rawQuery(
+              'SELECT COUNT(*) FROM anki_cards WHERE deck_id = ?',
+              [deckId],
+            ),
+          ) ??
+          0;
+      await txn.update(
+        'decks',
+        {'card_count': remaining},
+        where: 'id = ?',
+        whereArgs: [deckId],
+      );
+    });
+  }
+
+  /// Saves one custom flashcard directly into [deckName] (creating the deck if
+  /// needed and skipping exact duplicate `front` entries).
+  Future<({int deckId, int cardId, bool alreadyExisted})> addCustomCard({
+    required String front,
+    required String back,
+    String deckName = 'My Speaking Deck',
+  }) async {
+    final d = await db;
+    final cleanFront = front.trim();
+    final cleanBack = back.trim();
+    return d.transaction((txn) async {
+      final existingDeck = await txn.query(
+        'decks',
+        columns: ['id'],
+        where: 'name = ?',
+        whereArgs: [deckName],
+        limit: 1,
+      );
+      final int deckId;
+      if (existingDeck.isNotEmpty) {
+        deckId = existingDeck.first['id'] as int;
+      } else {
+        deckId = await txn.insert('decks', {
+          'name': deckName,
+          'source_file': 'koe_custom',
+          'imported_at': DateTime.now().millisecondsSinceEpoch,
+          'card_count': 0,
+        });
+      }
+
+      final dup = await txn.query(
+        'anki_cards',
+        columns: ['id'],
+        where: 'deck_id = ? AND front = ?',
+        whereArgs: [deckId, cleanFront],
+        limit: 1,
+      );
+      if (dup.isNotEmpty) {
+        return (
+          deckId: deckId,
+          cardId: dup.first['id'] as int,
+          alreadyExisted: true,
+        );
+      }
+
+      final noteId = await txn.insert('anki_notes', {
+        'deck_id': deckId,
+        'guid': 'koe-${DateTime.now().microsecondsSinceEpoch}',
+        'fields': jsonEncode([cleanFront, cleanBack]),
+        'tags': 'koe-saved',
+      });
+      final cardId = await txn.insert('anki_cards', {
+        'note_id': noteId,
+        'deck_id': deckId,
+        'ordinal': 0,
+        'front': cleanFront,
+        'back': cleanBack,
+        'simplified': 0,
+      });
+      await txn.insert('anki_state', {'id': '$cardId'});
+      await txn.insert('card_state', {
+        'deck': 'anki:$deckId',
+        'card_id': '$cardId',
+      });
+      final total = Sqflite.firstIntValue(
+            await txn.rawQuery(
+              'SELECT COUNT(*) FROM anki_cards WHERE deck_id = ?',
+              [deckId],
+            ),
+          ) ??
+          0;
+      await txn.update(
+        'decks',
+        {'card_count': total},
+        where: 'id = ?',
+        whereArgs: [deckId],
+      );
+      return (deckId: deckId, cardId: cardId, alreadyExisted: false);
+    });
   }
 
   // ------------------------------------------------------- grammar progress

@@ -259,22 +259,47 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                                 ],
                               ),
                             ),
-                            if (w.jlpt != null) ...[
+                            if (w.jlpt != null || w.pitch != null) ...[
                               const SizedBox(width: KoeSpace.s8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: koeSurface(
-                                  scheme.surfaceContainerHighest,
-                                  scheme.outline,
-                                  radius: KoeRadius.chip,
-                                ),
-                                child: Text(
-                                  'N${w.jlpt}',
-                                  style: KoeType.label(scheme.primary),
-                                ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  if (w.jlpt != null)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: koeSurface(
+                                        scheme.surfaceContainerHighest,
+                                        scheme.outline,
+                                        radius: KoeRadius.chip,
+                                      ),
+                                      child: Text(
+                                        'N${w.jlpt}',
+                                        style: KoeType.label(scheme.primary),
+                                      ),
+                                    ),
+                                  if (w.pitch != null) ...[
+                                    if (w.jlpt != null)
+                                      const SizedBox(height: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: koeSurface(
+                                        scheme.primary.withValues(alpha: 0.14),
+                                        scheme.primary.withValues(alpha: 0.4),
+                                        radius: KoeRadius.chip,
+                                      ),
+                                      child: Text(
+                                        '[${w.pitch}]',
+                                        style: KoeType.label(scheme.primary),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ],
                           ],

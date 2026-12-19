@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0 — 2026-12-19
+
+- **Easy Kanji Picker**: Grading an Anki card **Easy** when it contains multiple kanji opens a per-kanji bottom sheet so you pick which kanji to mark learned instead of assuming you know them all.
+- **Pitch Accent (P1)**: Offline Kanjium pitch accent dataset (`108,021` entries) rendered as mora pitch contours and numeric pattern badges across Anki study, Dictionary, and Word Detail Sheets.
+- **Speed Focus Mode (P2)**: Optional `5s` or `7s` countdown bar in Anki study that auto-reveals answers to keep speaking tempo brisk.
+- **12-Week Teal Review Heatmap (P3)**: Daily review cadence heatmap on the Today screen backed by `revlog`.
+- **Smart `i+1` Card Ordering (P4)**: Toggleable MorphMan-style due-card ordering on Decks that prioritizes cards introducing fewer unknown kanji.
+- **Deck Browser (P5)**: Search cards, filter by `All` / `Due` / `New` / `Suspended`, and edit, suspend, or delete individual cards.
+- **Speaking-First Vocab Modes (V1–V5)**: Added **Listen** (Audio-First) and **Speak** (Reverse Speaking) modes in Anki study, `SPOKEN CHUNKS` from Tatoeba on card reveal, 1-tap **+ Save to My Deck** from Word Detail Sheets and Grammar Builder, and a 3-word **Mini-Story Challenge** after finishing an Anki batch.
+
 ## 0.11.0
 
 - Grammar is rebuilt around six **stance lessons**: React, Ask, Explain, Soften, Compress, Connect.

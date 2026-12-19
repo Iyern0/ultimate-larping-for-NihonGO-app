@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../ui/page.dart';
 import '../ui/tokens.dart';
 import 'anki_study.dart';
+import 'deck_browser.dart';
 
 /// The deck library: everything imported from an `.apkg`, plus the one way in.
 class DecksScreen extends StatefulWidget {
@@ -32,6 +33,7 @@ class _DecksScreenState extends State<DecksScreen> {
   var _decks = <_DeckSummary>[];
   bool _loading = true;
   bool _busy = false;
+  bool _smartOrder = true;
   String? _phase;
   String? _error;
 
@@ -44,9 +46,14 @@ class _DecksScreenState extends State<DecksScreen> {
   Future<void> _load() async {
     try {
       final decks = await AppDatabase.instance.deckSummaries();
+      final smartOrder = await AppDatabase.instance.getBoolSetting(
+        'anki_smart_order',
+        defaultValue: true,
+      );
       if (!mounted) return;
       setState(() {
         _decks = decks;
+        _smartOrder = smartOrder;
         _loading = false;
         _error = null;
       });
@@ -240,8 +247,33 @@ class _DecksScreenState extends State<DecksScreen> {
             )
           else if (_decks.isEmpty)
             _empty(scheme)
-          else
+          else ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: KoeSpace.s12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Smart i+1 card order',
+                      style: KoeType.body.copyWith(
+                        fontSize: 13,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Switch.adaptive(
+                    value: _smartOrder,
+                    onChanged: (v) async {
+                      setState(() => _smartOrder = v);
+                      await AppDatabase.instance
+                          .setBoolSetting('anki_smart_order', v);
+                    },
+                  ),
+                ],
+              ),
+            ),
             for (final deck in _decks) _deckRow(deck, scheme),
+          ],
         ],
       ),
     );
@@ -363,9 +395,19 @@ class _DecksScreenState extends State<DecksScreen> {
                         Icons.more_vert_rounded,
                         color: scheme.onSurfaceVariant,
                       ),
-                      onSelected: (value) {
+                      onSelected: (value) async {
                         if (value == 'study') {
                           _study(deck.id, deck.name);
+                        } else if (value == 'browse') {
+                          await Navigator.of(context).push<bool>(
+                            MaterialPageRoute(
+                              builder: (_) => DeckBrowserScreen(
+                                deckId: deck.id,
+                                deckName: deck.name,
+                              ),
+                            ),
+                          );
+                          if (mounted) _load();
                         } else if (value == 'remove') {
                           _remove(deck.id, deck.name);
                         }
@@ -374,6 +416,10 @@ class _DecksScreenState extends State<DecksScreen> {
                         const PopupMenuItem(
                           value: 'study',
                           child: Text('Study now'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'browse',
+                          child: Text('Browse cards'),
                         ),
                         PopupMenuItem(
                           value: 'remove',

@@ -192,4 +192,49 @@ void main() {
     expect(await raw.query('anki_state'), isEmpty);
     await raw.close();
   });
+
+  test('addCustomCard, deckCards, suspend/edit/delete, smart i+1 ordering, and heatmap counts',
+      () async {
+    final db = AppDatabase.instance;
+
+    final added1 = await db.addCustomCard(
+      front: '{駅|えき}',
+      back: 'えき\nstation',
+    );
+    expect(added1.alreadyExisted, isFalse);
+    final addedDup = await db.addCustomCard(
+      front: '{駅|えき}',
+      back: 'えき\nstation',
+    );
+    expect(addedDup.alreadyExisted, isTrue);
+
+    final added2 = await db.addCustomCard(
+      front: '{電車|でんしゃ}',
+      back: 'でんしゃ\ntrain',
+    );
+    await db.markKanjiChars(['駅'], source: 'manual');
+
+    // Smart i+1 order should rank known-kanji card ({駅|えき}) ahead of 2-unknown card ({電車|でんしゃ}).
+    final smart = await db.dueAnkiCardsSmart(added1.deckId, smartOrder: true);
+    expect(smart.first['id'], added1.cardId);
+
+    // Browser suspend & edit.
+    await db.setCardSuspended('anki:${added1.deckId}', '${added2.cardId}', suspended: true);
+    final susp = await db.deckCards(added1.deckId, filter: 'suspended');
+    expect(susp, hasLength(1));
+    expect(susp.single['id'], added2.cardId);
+
+    await db.updateAnkiCard(added1.cardId, front: '駅', back: 'station updated');
+    final search = await db.deckCards(added1.deckId, query: 'updated');
+    expect(search, hasLength(1));
+
+    await db.deleteAnkiCard(added1.deckId, added2.cardId);
+    expect((await db.ankiProgress(added1.deckId)).total, 1);
+
+    await db.recordAnkiCard(added1.cardId, correct: true);
+    final heatmap = await db.dailyReviewCounts(days: 7);
+    expect(heatmap.values.fold<int>(0, (a, b) => a + b), greaterThanOrEqualTo(1));
+
+    await db.deleteDeck(added1.deckId);
+  });
 }
